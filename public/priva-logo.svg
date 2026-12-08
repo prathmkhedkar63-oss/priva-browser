@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="privaShieldGrad" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A855F7" />
+      <stop offset="52%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#5B21B6" />
+    </linearGradient>
+    <linearGradient id="privaRimGrad" x1="96" y1="48" x2="416" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFA" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#C084FC" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.15" />
+    </linearGradient>
+    <linearGradient id="privaInnerGrad" x1="160" y1="120" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFA" />
+      <stop offset="100%" stop-color="#E9D5FF" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Geometric Shield (transparent outside) -->
+  <path
+    d="M256 32L432 96C442.4 99.8 449.2 109.8 448.8 120.8C445.2 224.6 410.8 369.8 269.4 471.2C261.4 477 250.6 477 242.6 471.2C101.2 369.8 66.8 224.6 63.2 120.8C62.8 109.8 69.6 99.8 80 96L256 32Z"
+    fill="url(#privaShieldGrad)"
+  />
+
+  <!-- Crisp Inner Bevel Rim -->
+  <path
+    d="M256 48L418.4 107C424.2 109.1 428 114.6 427.8 120.7C424.3 218.2 392.1 354.6 259.6 451.4C257.4 453 254.6 453 252.4 451.4C119.9 354.6 87.7 218.2 84.2 120.7C84 114.6 87.8 109.1 93.6 107L256 48Z"
+    stroke="url(#privaRimGrad)"
+    stroke-width="4"
+    fill="none"
+  />
+
+  <!-- Subtle Dark Obsidian Core Facet -->
+  <path
+    d="M256 84L384 130.5C381 215 352 325 256 406C160 325 131 215 128 130.5L256 84Z"
+    fill="#09090B"
+    fill-opacity="0.32"
+  />
+
+  <!-- Stylized Futuristic "P" + Privacy Prism Monogram -->
+  <path
+    d="M196 148H278C323.3 148 356 177.2 356 220C356 262.8 323.3 292 278 292H238V366C238 372.6 232.6 378 226 378H208C201.4 378 196 372.6 196 366V148ZM238 188V252H275C298.8 252 314 239.4 314 220C314 200.6 298.8 188 275 188H238Z"
+    fill="url(#privaInnerGrad)"
+  />
+
+  <!-- Violet Accent Node inside the P loop -->
+  <circle cx="274" cy="220" r="14" fill="#A855F7" />
+</svg>

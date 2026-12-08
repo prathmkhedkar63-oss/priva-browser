@@ -1,0 +1,326 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { app, BrowserWindow } from 'electron';
+import type {
+  FilterListInfo,
+  PermissionType,
+  SitePermissionRecord,
+  SitePrivacySettings,
+} from '../shared/types';
+import { BookmarkService } from './browser/BookmarkService';
+import { DownloadManager } from './browser/DownloadManager';
+import { HistoryService } from './browser/HistoryService';
+import { registerBrowserIpcHandlers } from './browser/ipcHandlers';
+import { SettingsService } from './browser/SettingsService';
+import { TabManager } from './browser/TabManager';
+import { PermissionManager, type PermissionStorageAdapter } from './privacy/PermissionManager';
+import { PrivacyManager, type PrivacyStorageAdapter } from './privacy/PrivacyManager';
+import { registerPrivacyIpc } from './privacy/privacyIpc';
+import { PrivaDatabase } from './storage/database';
+
+function createPermissionStorage(db: PrivaDatabase): PermissionStorageAdapter {
+  return {
+    listPermissions(): SitePermissionRecord[] {
+      const rows = db.all<{
+        id: string;
+        origin: string;
+        permission: string;
+        decision: string;
+        updated_at: number;
+      }>('SELECT id, origin, permission, decision, updated_at FROM site_permissions ORDER BY updated_at DESC');
+      return rows.map((r) => ({
+        id: r.id,
+        origin: r.origin,
+        permission: r.permission as PermissionType,
+        decision: r.decision === 'allow' ? 'allow' : 'deny',
+        updatedAt: r.updated_at,
+      }));
+    },
+    upsertPermission(origin, permission, decision) {
+      const now = Date.now();
+      const existing = db.get<{ id: string }>(
+        'SELECT id FROM site_permissions WHERE origin = ? AND permission = ?',
+        origin,
+        permission
+      );
+      if (existing) {
+        db.run(
+          'UPDATE site_permissions SET decision = ?, updated_at = ? WHERE id = ?',
+          decision,
+          now,
+          existing.id
+        );
+      } else {
+        db.run(
+          'INSERT INTO site_permissions (id, origin, permission, decision, updated_at) VALUES (?, ?, ?, ?, ?)',
+          crypto.randomUUID(),
+          origin,
+          permission,
+          decision,
+          now
+        );
+      }
+      return this.listPermissions();
+    },
+    deletePermission(id: string) {
+      db.run('DELETE FROM site_permissions WHERE id = ?', id);
+      return this.listPermissions();
+    },
+  };
+}
+
+function createPrivacyStorage(
+  db: PrivaDatabase,
+  historyService: HistoryService,
+  downloadManager: DownloadManager
+): PrivacyStorageAdapter {
+  const filterCacheDir = path.join(app.getPath('userData'), 'filters');
+  fs.mkdirSync(filterCacheDir, { recursive: true });
+
+  return {
+    getSiteSettings(origin: string): SitePrivacySettings | null {
+      const row = db.get<{
+        origin: string;
+        shields_enabled: number;
+        block_ads: number;
+        block_trackers: number;
+        block_third_party_cookies: number;
+      }>('SELECT * FROM site_privacy WHERE origin = ?', origin);
+      if (!row) return null;
+      return {
+        origin: row.origin,
+        shieldsEnabled: row.shields_enabled === 1,
+        blockAds: row.block_ads === 1,
+        blockTrackers: row.block_trackers === 1,
+        blockThirdPartyCookies: row.block_third_party_cookies === 1,
+      };
+    },
+    setSiteSettings(s: SitePrivacySettings): SitePrivacySettings {
+      db.run(
+        `INSERT INTO site_privacy (origin, shields_enabled, block_ads, block_trackers, block_third_party_cookies)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(origin) DO UPDATE SET
+           shields_enabled = excluded.shields_enabled,
+           block_ads = excluded.block_ads,
+           block_trackers = excluded.block_trackers,
+           block_third_party_cookies = excluded.block_third_party_cookies`,
+        s.origin,
+        s.shieldsEnabled ? 1 : 0,
+        s.blockAds ? 1 : 0,
+        s.blockTrackers ? 1 : 0,
+        s.blockThirdPartyCookies ? 1 : 0
+      );
+      return s;
+    },
+    getAllowlist(): string[] {
+      const rows = db.all<{ origin: string }>('SELECT origin FROM allowlist ORDER BY origin ASC');
+      return rows.map((r) => r.origin);
+    },
+    setAllowlist(origins: string[]): void {
+      const now = Date.now();
+      db.transaction(() => {
+        db.run('DELETE FROM allowlist');
+        for (const origin of origins) {
+          db.run('INSERT OR IGNORE INTO allowlist (origin, created_at) VALUES (?, ?)', origin, now);
+        }
+      });
+    },
+    getFilterLists(): FilterListInfo[] | null {
+      const rows = db.all<{
+        id: string;
+        name: string;
+        description: string;
+        url: string;
+        enabled: number;
+        rule_count: number;
+        last_updated: number;
+        is_custom: number;
+      }>('SELECT * FROM filter_lists');
+      if (rows.length === 0) return null;
+      return rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        url: r.url,
+        enabled: r.enabled === 1,
+        ruleCount: r.rule_count,
+        lastUpdated: r.last_updated,
+        isCustom: r.is_custom === 1,
+      }));
+    },
+    saveFilterLists(lists: FilterListInfo[]): void {
+      db.transaction(() => {
+        db.run('DELETE FROM filter_lists');
+        for (const list of lists) {
+          db.run(
+            `INSERT INTO filter_lists (id, name, description, url, enabled, rule_count, last_updated, is_custom)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            list.id,
+            list.name,
+            list.description,
+            list.url,
+            list.enabled ? 1 : 0,
+            list.ruleCount,
+            list.lastUpdated,
+            list.isCustom ? 1 : 0
+          );
+        }
+      });
+    },
+    getFilterListContent(id: string): string | null {
+      const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const filePath = path.join(filterCacheDir, `${safeId}.txt`);
+      if (!fs.existsSync(filePath)) return null;
+      return fs.readFileSync(filePath, 'utf-8');
+    },
+    saveFilterListContent(id: string, text: string): void {
+      const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const filePath = path.join(filterCacheDir, `${safeId}.txt`);
+      fs.writeFileSync(filePath, text, 'utf-8');
+    },
+    clearHistory() {
+      historyService.clearRange('all');
+    },
+    clearDownloads() {
+      downloadManager.clearHistory();
+    },
+  };
+}
+
+let mainWindow: BrowserWindow | null = null;
+let db: PrivaDatabase | null = null;
+let tabManager: TabManager | null = null;
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+
+  app.whenReady().then(async () => {
+    db = new PrivaDatabase();
+    const bookmarkService = new BookmarkService(db);
+    const historyService = new HistoryService(db);
+    const settingsService = new SettingsService(db);
+    const downloadManager = new DownloadManager(db, settingsService);
+
+    const permissionManager = new PermissionManager({
+      storage: createPermissionStorage(db),
+    });
+    const privacyManager = new PrivacyManager({
+      settings: settingsService.get(),
+      permissionManager,
+      storage: createPrivacyStorage(db, historyService, downloadManager),
+    });
+
+    privacyManager.configureDnsOverHttps(app);
+
+    mainWindow = new BrowserWindow({
+      width: 1360,
+      height: 860,
+      minWidth: 900,
+      minHeight: 600,
+      frame: false,
+      titleBarStyle: 'hidden',
+      backgroundColor: '#09090B',
+      icon: path.join(__dirname, '../../assets/priva-logo.png'),
+      show: false,
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+      },
+    });
+
+    const emitToRenderer = (channel: string, payload: unknown) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send(channel, payload);
+      }
+    };
+
+    permissionManager.setRendererEmitter(emitToRenderer);
+    privacyManager.setRendererEmitter(emitToRenderer);
+    downloadManager.setMainWindow(mainWindow);
+
+    tabManager = new TabManager({
+      mainWindow,
+      historyService,
+      settingsService,
+      downloadManager,
+      onSessionCreated: (sess) => {
+        privacyManager.attachToSession(sess);
+      },
+      shouldAllowPopup: (origin) => {
+        const settings = settingsService.get();
+        if (!settings.security.blockPopups) return true;
+        return permissionManager.checkPermission(null, 'popups', origin);
+      },
+    });
+
+    privacyManager.attachCertificateErrorHandler(app);
+
+    app.on('web-contents-created', (_event, contents) => {
+      if (mainWindow && contents.id === mainWindow.webContents.id) return;
+      privacyManager.applyWebPreferencesToWebContents(contents);
+    });
+
+    registerBrowserIpcHandlers({
+      mainWindow,
+      tabManager,
+      bookmarkService,
+      historyService,
+      settingsService,
+      downloadManager,
+      onSettingsUpdated: (nextSettings) => {
+        privacyManager.updateSettings(nextSettings, app);
+      },
+    });
+
+    registerPrivacyIpc(privacyManager, permissionManager);
+
+    const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+    if (devServerUrl) {
+      await mainWindow.loadURL(devServerUrl);
+    } else {
+      await mainWindow.loadFile(path.join(__dirname, '../../dist-renderer/index.html'));
+    }
+
+    mainWindow.once('ready-to-show', () => {
+      mainWindow?.show();
+    });
+
+    const initialSettings = settingsService.get();
+    const initialUrl =
+      initialSettings.general.startupMode === 'homepage'
+        ? initialSettings.general.homepage || 'priva://newtab'
+        : 'priva://newtab';
+    await tabManager.create({ url: initialUrl, active: true });
+  });
+
+  app.on('before-quit', async () => {
+    try {
+      await tabManager?.cleanup();
+    } catch {
+      // Ignore cleanup errors on exit
+    }
+    try {
+      db?.close();
+    } catch {
+      // Ignore DB close errors on exit
+    }
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+}

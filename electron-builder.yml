@@ -1,0 +1,30 @@
+appId: org.priva.browser
+productName: PRIVA
+copyright: Copyright © 2026 prathmkhedkar63-oss
+directories:
+  output: release
+files:
+  - dist-main/**/*
+  - dist-renderer/**/*
+  - assets/**/*
+  - package.json
+win:
+  signAndEditExecutable: false
+  icon: assets/priva-logo.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+linux:
+  icon: assets/priva-logo.png
+  target:
+    - AppImage
+mac:
+  icon: assets/priva-logo.png
+  target:
+    - dmg

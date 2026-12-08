@@ -1,0 +1,700 @@
+import crypto from 'node:crypto';
+import type { App, Certificate, Session, WebContents } from 'electron';
+import { DEFAULT_FILTER_LISTS, DEFAULT_SETTINGS, DNS_PROVIDERS } from '../../shared/defaults';
+import { IPC_CHANNELS } from '../../shared/ipc';
+import type {
+  AppNotification,
+  FilterListInfo,
+  PrivaSettings,
+  PrivacyStats,
+  SitePrivacySettings,
+} from '../../shared/types';
+import { getHostnameSafe, getOriginSafe, isInternalUrl, isLocalHost } from '../../shared/url';
+import { fetchFilterList, FilterEngine, isThirdPartyRequest } from './FilterEngine';
+import { getBuiltinRulesForList, parseFilterListText, type RuleCategory } from './FilterLists';
+import type { PermissionManager } from './PermissionManager';
+
+export interface PrivacyStorageAdapter {
+  getSiteSettings?(origin: string): SitePrivacySettings | null;
+  setSiteSettings?(settings: SitePrivacySettings): SitePrivacySettings;
+  getAllowlist?(): string[];
+  setAllowlist?(origins: string[]): void;
+  getFilterLists?(): FilterListInfo[] | null;
+  saveFilterLists?(lists: FilterListInfo[]): void;
+  getFilterListContent?(id: string): string | null;
+  saveFilterListContent?(id: string, text: string): void;
+  clearHistory?(): Promise<void> | void;
+  clearDownloads?(): Promise<void> | void;
+}
+
+export interface PrivacyManagerOptions {
+  settings?: PrivaSettings;
+  permissionManager: PermissionManager;
+  storage?: PrivacyStorageAdapter;
+  sendToRenderer?: (channel: string, payload: unknown) => void;
+}
+
+const CLIENT_HINT_HEADERS = new Set([
+  'sec-ch-ua',
+  'sec-ch-ua-mobile',
+  'sec-ch-ua-platform',
+  'sec-ch-ua-arch',
+  'sec-ch-ua-bitness',
+  'sec-ch-ua-full-version',
+  'sec-ch-ua-full-version-list',
+  'sec-ch-ua-model',
+  'sec-ch-ua-platform-version',
+  'sec-ch-ua-wow64',
+]);
+
+const MAX_RECENT_BLOCKED = 100;
+const STATS_EMIT_THROTTLE_MS = 500;
+const CERT_NOTIFY_COOLDOWN_MS = 10_000;
+
+function deleteHeaderCaseInsensitive(
+  headers: Record<string, string | string[]>,
+  targetLower: string
+): boolean {
+  let deleted = false;
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === targetLower) {
+      delete headers[key];
+      deleted = true;
+    }
+  }
+  return deleted;
+}
+
+function getHeaderCaseInsensitive(
+  headers: Record<string, string | string[]>,
+  targetLower: string
+): { key: string; value: string } | null {
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === targetLower) {
+      const val = headers[key];
+      return { key, value: Array.isArray(val) ? (val[0] ?? '') : val };
+    }
+  }
+  return null;
+}
+
+export class PrivacyManager {
+  private settings: PrivaSettings;
+  private permissionManager: PermissionManager;
+  private storage: PrivacyStorageAdapter;
+  private sendToRenderer?: (channel: string, payload: unknown) => void;
+  private filterEngine = new FilterEngine();
+
+  private attachedSessions = new WeakSet<Session>();
+  private activeSessions = new Set<Session>();
+  private trackedWebContents = new Set<WebContents>();
+
+  private siteSettingsMap = new Map<string, SitePrivacySettings>();
+  private allowlistSet = new Set<string>();
+  private filterLists: FilterListInfo[] = [];
+
+  private stats: PrivacyStats = {
+    adsBlocked: 0,
+    trackersBlocked: 0,
+    requestsBlocked: 0,
+    cookiesBlocked: 0,
+    httpsUpgrades: 0,
+    sessionStart: Date.now(),
+    perSite: {},
+    recentBlocked: [],
+  };
+
+  private statsEmitTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastCertNotifyByHost = new Map<string, number>();
+  private recentUpgrades = new Map<string, number>();
+
+  constructor(options: PrivacyManagerOptions) {
+    this.settings = options.settings ?? structuredClone(DEFAULT_SETTINGS);
+    this.permissionManager = options.permissionManager;
+    this.storage = options.storage ?? {};
+    this.sendToRenderer = options.sendToRenderer;
+
+    this.initializeStateFromStorage();
+  }
+
+  private initializeStateFromStorage(): void {
+    const savedAllowlist = this.storage.getAllowlist?.();
+    if (savedAllowlist) {
+      this.allowlistSet = new Set(savedAllowlist);
+    }
+
+    const savedLists = this.storage.getFilterLists?.();
+    this.filterLists =
+      savedLists && savedLists.length > 0
+        ? savedLists.map((item) => ({ ...item }))
+        : DEFAULT_FILTER_LISTS.map((item) => ({ ...item }));
+
+    this.reloadEnabledFilterLists();
+  }
+
+  private getCategoryForList(list: FilterListInfo): RuleCategory {
+    if (list.id === 'easylist' || list.name.toLowerCase().includes('ad')) {
+      return 'ad';
+    }
+    return 'tracker';
+  }
+
+  private reloadEnabledFilterLists(): void {
+    for (const list of this.filterLists) {
+      if (!list.enabled) {
+        this.filterEngine.removeListRules(list.id);
+        continue;
+      }
+
+      const category = this.getCategoryForList(list);
+      const cachedText = this.storage.getFilterListContent?.(list.id);
+      if (cachedText) {
+        const parsed = parseFilterListText(cachedText, list.id, category);
+        this.filterEngine.loadListRules(list.id, parsed);
+        list.ruleCount = parsed.length;
+      } else {
+        const builtin = getBuiltinRulesForList(list.id);
+        this.filterEngine.loadListRules(list.id, builtin);
+        list.ruleCount = builtin.length;
+      }
+    }
+  }
+
+  setRendererEmitter(fn: (channel: string, payload: unknown) => void): void {
+    this.sendToRenderer = fn;
+  }
+
+  updateSettings(nextSettings: PrivaSettings, appInstance?: App): void {
+    const prevDns = this.settings.privacy.dnsProvider;
+    const prevCustomDoh = this.settings.privacy.customDohUrl;
+    const prevWebrtc = this.settings.privacy.webrtcPolicy;
+
+    this.settings = nextSettings;
+
+    if (prevWebrtc !== nextSettings.privacy.webrtcPolicy) {
+      for (const wc of this.trackedWebContents) {
+        if (!wc.isDestroyed()) {
+          wc.setWebRTCIPHandlingPolicy(nextSettings.privacy.webrtcPolicy);
+        }
+      }
+    }
+
+    if (
+      appInstance &&
+      (prevDns !== nextSettings.privacy.dnsProvider ||
+        prevCustomDoh !== nextSettings.privacy.customDohUrl)
+    ) {
+      this.configureDnsOverHttps(appInstance);
+    }
+  }
+
+  getStats(): PrivacyStats {
+    return {
+      ...this.stats,
+      perSite: { ...this.stats.perSite },
+      recentBlocked: [...this.stats.recentBlocked],
+    };
+  }
+
+  getSiteSettings(origin: string): SitePrivacySettings {
+    const normalized = getOriginSafe(origin) || origin;
+    const cached = this.siteSettingsMap.get(normalized);
+    if (cached) return { ...cached };
+
+    const fromStorage = this.storage.getSiteSettings?.(normalized);
+    if (fromStorage) {
+      this.siteSettingsMap.set(normalized, fromStorage);
+      return { ...fromStorage };
+    }
+
+    return {
+      origin: normalized,
+      shieldsEnabled: true,
+      blockAds: true,
+      blockTrackers: true,
+      blockThirdPartyCookies: true,
+    };
+  }
+
+  setSiteSettings(settings: SitePrivacySettings): SitePrivacySettings {
+    const normalizedOrigin = getOriginSafe(settings.origin) || settings.origin;
+    const next: SitePrivacySettings = {
+      origin: normalizedOrigin,
+      shieldsEnabled: Boolean(settings.shieldsEnabled),
+      blockAds: Boolean(settings.blockAds),
+      blockTrackers: Boolean(settings.blockTrackers),
+      blockThirdPartyCookies: Boolean(settings.blockThirdPartyCookies),
+    };
+    this.siteSettingsMap.set(normalizedOrigin, next);
+    if (this.storage.setSiteSettings) {
+      return this.storage.setSiteSettings(next);
+    }
+    return { ...next };
+  }
+
+  getFilterLists(): FilterListInfo[] {
+    return this.filterLists.map((l) => ({ ...l }));
+  }
+
+  toggleFilterList(id: string, enabled: boolean): FilterListInfo[] {
+    const target = this.filterLists.find((l) => l.id === id);
+    if (target) {
+      target.enabled = Boolean(enabled);
+      if (target.enabled) {
+        const cachedText = this.storage.getFilterListContent?.(target.id);
+        const rules = cachedText
+          ? parseFilterListText(cachedText, target.id, this.getCategoryForList(target))
+          : getBuiltinRulesForList(target.id);
+        this.filterEngine.loadListRules(target.id, rules);
+        target.ruleCount = rules.length;
+      } else {
+        this.filterEngine.removeListRules(target.id);
+      }
+      this.storage.saveFilterLists?.(this.filterLists);
+    }
+    return this.getFilterLists();
+  }
+
+  addCustomFilter(name: string, url: string): FilterListInfo[] {
+    const trimmedName = name.trim();
+    const trimmedUrl = url.trim();
+    if (!trimmedName || !trimmedUrl.startsWith('https://')) {
+      throw new Error('Custom filter list requires a name and an https:// URL.');
+    }
+    // Validate URL syntax
+    new URL(trimmedUrl);
+
+    const newList: FilterListInfo = {
+      id: `custom-${crypto.randomUUID()}`,
+      name: trimmedName,
+      description: 'User-added custom filter list',
+      url: trimmedUrl,
+      enabled: true,
+      ruleCount: 0,
+      lastUpdated: 0,
+      isCustom: true,
+    };
+    this.filterLists.push(newList);
+    this.storage.saveFilterLists?.(this.filterLists);
+    return this.getFilterLists();
+  }
+
+  async updateFilterLists(): Promise<FilterListInfo[]> {
+    for (const list of this.filterLists) {
+      if (!list.enabled || !list.url.startsWith('https://')) {
+        continue;
+      }
+      try {
+        const { text } = await fetchFilterList(list.url);
+        const category = this.getCategoryForList(list);
+        const parsed = parseFilterListText(text, list.id, category);
+        this.filterEngine.loadListRules(list.id, parsed);
+        list.ruleCount = parsed.length;
+        list.lastUpdated = Date.now();
+        this.storage.saveFilterListContent?.(list.id, text);
+      } catch (err) {
+        console.warn(`[PRIVA Privacy] Failed to update filter list "${list.name}":`, err);
+      }
+    }
+    this.storage.saveFilterLists?.(this.filterLists);
+    return this.getFilterLists();
+  }
+
+  getAllowlist(): string[] {
+    return Array.from(this.allowlistSet.values());
+  }
+
+  toggleAllowlist(origin: string): string[] {
+    const normalized = getOriginSafe(origin) || origin.trim();
+    if (!normalized) return this.getAllowlist();
+    if (this.allowlistSet.has(normalized)) {
+      this.allowlistSet.delete(normalized);
+    } else {
+      this.allowlistSet.add(normalized);
+    }
+    const list = this.getAllowlist();
+    this.storage.setAllowlist?.(list);
+    return list;
+  }
+
+  attachToSession(ses: Session, _opts?: { isPrivate?: boolean }): void {
+    if (this.attachedSessions.has(ses)) {
+      return;
+    }
+    this.attachedSessions.add(ses);
+    this.activeSessions.add(ses);
+
+    ses.setPermissionRequestHandler((wc, permission, callback, details) => {
+      const origin = details?.requestingUrl || wc?.getURL() || '';
+      this.permissionManager
+        .requestPermission(wc, permission, origin, {
+          mediaTypes: (details as { mediaTypes?: string[] } | undefined)?.mediaTypes,
+        })
+        .then((allowed) => callback(allowed))
+        .catch(() => callback(false));
+    });
+
+    ses.setPermissionCheckHandler((wc, permission, requestingOrigin, details) => {
+      return this.permissionManager.checkPermission(wc, permission, requestingOrigin, {
+        mediaType: (details as { mediaType?: string } | undefined)?.mediaType,
+      });
+    });
+
+    ses.webRequest.onBeforeRequest((details, callback) => {
+      const url = details.url;
+      if (
+        !url ||
+        isInternalUrl(url) ||
+        url.startsWith('file://') ||
+        url.startsWith('devtools://') ||
+        url.startsWith('data:') ||
+        url.startsWith('blob:')
+      ) {
+        callback({});
+        return;
+      }
+
+      // HTTPS upgrade for non-local HTTP requests
+      if (
+        this.settings.security.preferHttps &&
+        url.startsWith('http://') &&
+        (details.resourceType === 'mainFrame' || details.resourceType === 'subFrame')
+      ) {
+        const hostname = getHostnameSafe(url);
+        if (hostname && !isLocalHost(hostname)) {
+          const lastUpgrade = this.recentUpgrades.get(url) ?? 0;
+          if (Date.now() - lastUpgrade > 10_000) {
+            const upgradedUrl = `https://${url.slice('http://'.length)}`;
+            this.recentUpgrades.set(url, Date.now());
+            if (this.recentUpgrades.size > 500) {
+              this.recentUpgrades.clear();
+            }
+            this.stats.httpsUpgrades += 1;
+            this.scheduleStatsEmit();
+            callback({ redirectURL: upgradedUrl });
+            return;
+          }
+        }
+      }
+
+      const pageUrl = this.resolvePageUrl(details);
+      const siteOrigin = getOriginSafe(pageUrl) || getOriginSafe(url) || 'unknown';
+      const siteSettings = siteOrigin !== 'unknown' ? this.getSiteSettings(siteOrigin) : undefined;
+      const allowlist = this.getAllowlist();
+
+      const match = this.filterEngine.shouldBlock(
+        url,
+        pageUrl,
+        details.resourceType,
+        this.settings,
+        siteSettings,
+        allowlist
+      );
+
+      if (match.blocked && match.category) {
+        this.recordBlockedEvent(url, match.category, siteOrigin);
+        callback({ cancel: true });
+        return;
+      }
+
+      callback({});
+    });
+
+    ses.webRequest.onBeforeSendHeaders((details, callback) => {
+      const headers = { ...details.requestHeaders };
+      const url = details.url;
+
+      if (isInternalUrl(url) || url.startsWith('file://')) {
+        callback({ requestHeaders: headers });
+        return;
+      }
+
+      const pageUrl = this.resolvePageUrl(details);
+      const siteOrigin = getOriginSafe(pageUrl) || getOriginSafe(url);
+      const shieldsActive = this.areShieldsActive(siteOrigin);
+
+      if (
+        shieldsActive &&
+        this.settings.privacy.thirdPartyCookieBlocking &&
+        this.isSiteThirdPartyCookieBlocked(siteOrigin) &&
+        isThirdPartyRequest(url, pageUrl)
+      ) {
+        if (deleteHeaderCaseInsensitive(headers, 'cookie')) {
+          this.recordBlockedEvent(url, 'cookie', siteOrigin || 'unknown');
+        }
+      }
+
+      // Referrer policy enforcement
+      const refEntry = getHeaderCaseInsensitive(headers, 'referer');
+      if (refEntry) {
+        const policy = this.settings.privacy.referrerPolicy;
+        if (policy === 'no-referrer') {
+          delete headers[refEntry.key];
+        } else if (policy === 'same-origin') {
+          if (getOriginSafe(refEntry.value) !== getOriginSafe(url)) {
+            delete headers[refEntry.key];
+          }
+        } else if (policy === 'strict-origin-when-cross-origin') {
+          const refIsHttps = refEntry.value.startsWith('https://');
+          const destIsHttp = url.startsWith('http://');
+          if (refIsHttps && destIsHttp) {
+            delete headers[refEntry.key];
+          } else if (getOriginSafe(refEntry.value) !== getOriginSafe(url)) {
+            const refOrigin = getOriginSafe(refEntry.value);
+            if (refOrigin) {
+              headers[refEntry.key] = `${refOrigin}/`;
+            } else {
+              delete headers[refEntry.key];
+            }
+          }
+        }
+      }
+
+      // Do Not Track
+      if (this.settings.privacy.doNotTrack) {
+        headers['DNT'] = '1';
+      }
+
+      // Practical fingerprinting reduction: strip Client Hint headers
+      if (this.settings.privacy.fingerprintingReduction) {
+        for (const key of Object.keys(headers)) {
+          if (CLIENT_HINT_HEADERS.has(key.toLowerCase())) {
+            delete headers[key];
+          }
+        }
+      }
+
+      callback({ requestHeaders: headers });
+    });
+
+    ses.webRequest.onHeadersReceived((details, callback) => {
+      const responseHeaders = details.responseHeaders ? { ...details.responseHeaders } : undefined;
+      if (!responseHeaders) {
+        callback({});
+        return;
+      }
+
+      const url = details.url;
+      if (isInternalUrl(url) || url.startsWith('file://')) {
+        callback({ responseHeaders });
+        return;
+      }
+
+      const pageUrl = this.resolvePageUrl(details);
+      const siteOrigin = getOriginSafe(pageUrl) || getOriginSafe(url);
+      const shieldsActive = this.areShieldsActive(siteOrigin);
+
+      if (
+        shieldsActive &&
+        this.settings.privacy.thirdPartyCookieBlocking &&
+        this.isSiteThirdPartyCookieBlocked(siteOrigin) &&
+        isThirdPartyRequest(url, pageUrl)
+      ) {
+        if (deleteHeaderCaseInsensitive(responseHeaders, 'set-cookie')) {
+          this.recordBlockedEvent(url, 'cookie', siteOrigin || 'unknown');
+        }
+      }
+
+      callback({ responseHeaders });
+    });
+  }
+
+  detachSession(ses: Session): void {
+    this.activeSessions.delete(ses);
+  }
+
+  applyWebPreferencesToWebContents(wc: WebContents): void {
+    if (wc.isDestroyed()) return;
+    wc.setWebRTCIPHandlingPolicy(this.settings.privacy.webrtcPolicy);
+
+    if (!this.trackedWebContents.has(wc)) {
+      this.trackedWebContents.add(wc);
+      wc.once('destroyed', () => {
+        this.trackedWebContents.delete(wc);
+      });
+    }
+  }
+
+  /**
+   * Enforces strict TLS certificate validation: NEVER bypasses invalid certificates.
+   */
+  handleCertificateError(
+    _wc: WebContents,
+    url: string,
+    error: string,
+    _certificate: Certificate,
+    callback: (isTrusted: boolean) => void
+  ): void {
+    // Strictly reject invalid/untrusted certificates
+    callback(false);
+
+    const host = getHostnameSafe(url) || url;
+    console.warn(`[PRIVA Security] Blocked untrusted TLS certificate for ${host}: ${error}`);
+
+    const now = Date.now();
+    const lastNotified = this.lastCertNotifyByHost.get(host) ?? 0;
+    if (now - lastNotified > CERT_NOTIFY_COOLDOWN_MS && this.sendToRenderer) {
+      this.lastCertNotifyByHost.set(host, now);
+      const notification: AppNotification = {
+        id: crypto.randomUUID(),
+        type: 'error',
+        title: 'Untrusted TLS Certificate Blocked',
+        message: `Connection to ${host} was blocked because its security certificate is invalid (${error}).`,
+        timestamp: now,
+      };
+      this.sendToRenderer(IPC_CHANNELS.APP_NOTIFICATION, notification);
+    }
+  }
+
+  attachCertificateErrorHandler(appInstance: App): void {
+    appInstance.on('certificate-error', (event, webContents, url, error, certificate, callback) => {
+      event.preventDefault();
+      this.handleCertificateError(webContents, url, error, certificate, callback);
+    });
+  }
+
+  configureDnsOverHttps(appInstance: App): void {
+    const provider = this.settings.privacy.dnsProvider;
+    try {
+      if (provider === 'system') {
+        appInstance.configureHostResolver({
+          enableBuiltInResolver: false,
+          secureDnsMode: 'off',
+        });
+        return;
+      }
+
+      const dohUrl =
+        provider === 'custom'
+          ? this.settings.privacy.customDohUrl.trim()
+          : DNS_PROVIDERS[provider]?.dohUrl ?? '';
+
+      if (!dohUrl || !dohUrl.startsWith('https://')) {
+        appInstance.configureHostResolver({
+          enableBuiltInResolver: false,
+          secureDnsMode: 'off',
+        });
+        return;
+      }
+
+      appInstance.configureHostResolver({
+        enableBuiltInResolver: true,
+        secureDnsMode: 'secure',
+        secureDnsServers: [dohUrl],
+      });
+    } catch (err) {
+      console.warn('[PRIVA Privacy] Failed to configure DNS-over-HTTPS:', err);
+    }
+  }
+
+  async clearBrowsingData(opts: {
+    history: boolean;
+    cookies: boolean;
+    cache: boolean;
+    downloads: boolean;
+  }): Promise<void> {
+    const tasks: Array<Promise<unknown>> = [];
+
+    for (const ses of this.activeSessions) {
+      if (opts.cache) {
+        tasks.push(ses.clearCache());
+      }
+      if (opts.cookies) {
+        tasks.push(
+          ses.clearStorageData({
+            storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage'],
+          })
+        );
+      }
+    }
+
+    if (opts.history && this.storage.clearHistory) {
+      tasks.push(Promise.resolve(this.storage.clearHistory()));
+    }
+    if (opts.downloads && this.storage.clearDownloads) {
+      tasks.push(Promise.resolve(this.storage.clearDownloads()));
+    }
+
+    await Promise.allSettled(tasks);
+  }
+
+  private resolvePageUrl(details: {
+    url: string;
+    referrer?: string;
+    resourceType?: string;
+    webContents?: WebContents;
+  }): string {
+    if (details.resourceType === 'mainFrame') {
+      return details.url;
+    }
+    try {
+      const wcUrl = details.webContents && !details.webContents.isDestroyed()
+        ? details.webContents.getURL()
+        : '';
+      if (wcUrl && !isInternalUrl(wcUrl)) return wcUrl;
+    } catch {
+      // Ignore destroyed/unavailable webContents
+    }
+    return details.referrer || details.url;
+  }
+
+  private areShieldsActive(siteOrigin: string): boolean {
+    if (!siteOrigin) return true;
+    if (this.allowlistSet.has(siteOrigin)) return false;
+    const host = getHostnameSafe(siteOrigin);
+    if (host && this.allowlistSet.has(host)) return false;
+    const siteSettings = this.siteSettingsMap.get(siteOrigin) ?? this.storage.getSiteSettings?.(siteOrigin);
+    return siteSettings ? siteSettings.shieldsEnabled : true;
+  }
+
+  private isSiteThirdPartyCookieBlocked(siteOrigin: string): boolean {
+    if (!siteOrigin) return true;
+    const siteSettings = this.siteSettingsMap.get(siteOrigin) ?? this.storage.getSiteSettings?.(siteOrigin);
+    return siteSettings ? siteSettings.blockThirdPartyCookies : true;
+  }
+
+  private recordBlockedEvent(
+    url: string,
+    category: 'ad' | 'tracker' | 'cookie',
+    siteOrigin: string
+  ): void {
+    if (category === 'ad') {
+      this.stats.adsBlocked += 1;
+      this.stats.requestsBlocked += 1;
+    } else if (category === 'tracker') {
+      this.stats.trackersBlocked += 1;
+      this.stats.requestsBlocked += 1;
+    } else {
+      this.stats.cookiesBlocked += 1;
+    }
+
+    const siteKey = siteOrigin || 'unknown';
+    if (!this.stats.perSite[siteKey]) {
+      this.stats.perSite[siteKey] = { ads: 0, trackers: 0, cookies: 0 };
+    }
+    if (category === 'ad') this.stats.perSite[siteKey].ads += 1;
+    else if (category === 'tracker') this.stats.perSite[siteKey].trackers += 1;
+    else this.stats.perSite[siteKey].cookies += 1;
+
+    this.stats.recentBlocked.unshift({
+      url,
+      domain: getHostnameSafe(url) || url,
+      category,
+      siteOrigin: siteKey,
+      timestamp: Date.now(),
+    });
+    if (this.stats.recentBlocked.length > MAX_RECENT_BLOCKED) {
+      this.stats.recentBlocked.length = MAX_RECENT_BLOCKED;
+    }
+
+    this.scheduleStatsEmit();
+  }
+
+  private scheduleStatsEmit(): void {
+    if (!this.sendToRenderer || this.statsEmitTimer) return;
+    this.statsEmitTimer = setTimeout(() => {
+      this.statsEmitTimer = null;
+      this.sendToRenderer?.(IPC_CHANNELS.PRIVACY_STATS_UPDATED, this.getStats());
+    }, STATS_EMIT_THROTTLE_MS);
+  }
+}

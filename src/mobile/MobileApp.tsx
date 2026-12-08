@@ -1,0 +1,1366 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isPrivaNativeAvailable } from './privaNativeBrowser';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Ban,
+  Bookmark,
+  Check,
+  ChevronDown,
+  Cookie,
+  Copy,
+  Download,
+  ExternalLink,
+  EyeOff,
+  Globe,
+  History,
+  Home,
+  Lock,
+  Menu,
+  Moon,
+  Play,
+  Plus,
+  RotateCcw,
+  RotateCw,
+  Search,
+  Settings,
+  Shield,
+  ShieldCheck,
+  ShieldOff,
+  Star,
+  Sun,
+  Unlock,
+  X,
+} from 'lucide-react';
+import privaLogo from '../../assets/priva-logo.svg';
+import { DEFAULT_SETTINGS, SEARCH_ENGINES } from '../shared/defaults';
+import type {
+  BookmarkItem,
+  FilterListInfo,
+  InternalPage,
+  MediaSourcePayload,
+  PrivaSettings,
+  PrivacyStats,
+  SearchEngineId,
+  SearchSuggestion,
+  SitePrivacySettings,
+  TabInfo,
+} from '../shared/types';
+import {
+  getHostnameSafe,
+  getOriginSafe,
+  isInternalUrl,
+  normalizeInternalUrl,
+} from '../shared/url';
+import { PermissionPrompt } from '../renderer/components/PermissionPrompt';
+import { StatusNotification } from '../renderer/components/StatusNotification';
+import { VideoPlayerPage } from '../renderer/media/VideoPlayerPage';
+import { BookmarksPage } from '../renderer/pages/BookmarksPage';
+import { DownloadsPage } from '../renderer/pages/DownloadsPage';
+import { HistoryPage } from '../renderer/pages/HistoryPage';
+import { NewTabPage } from '../renderer/pages/NewTabPage';
+import { PerformancePage } from '../renderer/pages/PerformancePage';
+import { PrivacyDashboardPage } from '../renderer/pages/PrivacyDashboardPage';
+import { SettingsPage } from '../renderer/pages/SettingsPage';
+
+export function MobileApp(): React.ReactElement {
+  const [tabs, setTabs] = useState<TabInfo[]>([]);
+  const [settings, setSettings] = useState<PrivaSettings>(DEFAULT_SETTINGS);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
+  const [stats, setStats] = useState<PrivacyStats | null>(null);
+  const [filterLists, setFilterLists] = useState<FilterListInfo[]>([]);
+  const [allowlist, setAllowlist] = useState<string[]>([]);
+  const [siteSettings, setSiteSettings] = useState<SitePrivacySettings | null>(null);
+  const [pendingMedia, setPendingMedia] = useState<MediaSourcePayload | null>(null);
+
+  // Omnibox & popovers state
+  const [inputValue, setInputValue] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showSecurityPopover, setShowSecurityPopover] = useState(false);
+  const [showEngineMenu, setShowEngineMenu] = useState(false);
+  const [showShieldsPopover, setShowShieldsPopover] = useState(false);
+
+  // Mobile sheets state
+  const [showTabSwitcher, setShowTabSwitcher] = useState(false);
+  const [showMenuSheet, setShowMenuSheet] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const topChromeRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
+  const debounceRef = useRef<number | null>(null);
+  const isNativeWebView = isPrivaNativeAvailable();
+
+  const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
+  const activeUrl = activeTab?.url ?? 'priva://newtab';
+  const isInternal = isInternalUrl(activeUrl);
+  const normalizedInternal = isInternal ? normalizeInternalUrl(activeUrl) : null;
+  const isPrivate = Boolean(activeTab?.isPrivate);
+  const currentOrigin = getOriginSafe(activeUrl);
+  const currentHost = getHostnameSafe(activeUrl);
+  const existingBookmark = bookmarks.find((b) => b.url === activeUrl);
+
+  const applyTheme = useCallback(
+    (appearance: PrivaSettings['appearance'], privateMode: boolean) => {
+      const root = document.documentElement;
+      const prefersDark =
+        typeof window.matchMedia === 'function'
+          ? window.matchMedia('(prefers-color-scheme: dark)').matches
+          : true;
+      const isDark =
+        appearance.theme === 'dark' || (appearance.theme === 'system' && prefersDark);
+      root.classList.toggle('dark', isDark);
+      root.classList.toggle('light', !isDark);
+
+      if (appearance.accentColor) {
+        root.style.setProperty('--priva-accent', appearance.accentColor);
+      }
+
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute(
+          'content',
+          privateMode ? '#140B24' : isDark ? '#09090B' : '#FAFAFA'
+        );
+      }
+    },
+    []
+  );
+
+  // Bootstrap state & subscribe to bridge updates
+  useEffect(() => {
+    void window.priva.tabs.list().then(setTabs).catch(() => {});
+    void window.priva.bookmarks.list().then(setBookmarks).catch(() => {});
+    void window.priva.privacy.getStats().then(setStats).catch(() => {});
+    void window.priva.privacy.getFilterLists().then(setFilterLists).catch(() => {});
+    void window.priva.privacy.getAllowlist().then(setAllowlist).catch(() => {});
+
+    void window.priva.settings
+      .get()
+      .then((s) => {
+        setSettings(s);
+        applyTheme(s.appearance, isPrivate);
+      })
+      .catch(() => {});
+
+    const unsubTabs = window.priva.tabs.onStateChanged((nextTabs) => {
+      setTabs(nextTabs);
+    });
+    const unsubStats = window.priva.privacy.onStatsUpdated(setStats);
+    const unsubMedia = window.priva.media.onOpenInPlayer((payload) => {
+      setPendingMedia(payload);
+    });
+    const unsubSettings = window.priva.settings.onUpdated((nextSettings) => {
+      setSettings(nextSettings);
+      applyTheme(nextSettings.appearance, isPrivate);
+    });
+
+    return () => {
+      unsubTabs();
+      unsubStats();
+      unsubMedia();
+      unsubSettings();
+    };
+  }, [applyTheme, isPrivate]);
+
+  // Listen to system dark mode changes when theme === 'system'
+  useEffect(() => {
+    applyTheme(settings.appearance, isPrivate);
+    if (settings.appearance.theme !== 'system' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => applyTheme(settings.appearance, isPrivate);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, [settings.appearance, isPrivate, applyTheme]);
+
+  // Sync omnibox text with active tab URL when unfocused
+  useEffect(() => {
+    if (!isFocused) {
+      setInputValue(activeUrl === 'priva://newtab' ? '' : activeUrl);
+    }
+  }, [activeUrl, isFocused]);
+
+  // Sync per-site privacy settings & bookmarks on navigation
+  useEffect(() => {
+    void window.priva.bookmarks.list().then(setBookmarks).catch(() => {});
+    void window.priva.privacy.getAllowlist().then(setAllowlist).catch(() => {});
+    void window.priva.privacy.getFilterLists().then(setFilterLists).catch(() => {});
+
+    if (!currentOrigin || isInternal) {
+      setSiteSettings(null);
+      return;
+    }
+    void window.priva.privacy
+      .getSiteSettings(currentOrigin)
+      .then(setSiteSettings)
+      .catch(() => {});
+  }, [activeUrl, currentOrigin, isInternal]);
+
+  // Close top chrome popovers when tapping outside
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (topChromeRef.current && !topChromeRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+        setShowSecurityPopover(false);
+        setShowEngineMenu(false);
+        setShowShieldsPopover(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    window.addEventListener('touchstart', handleOutside);
+    return () => {
+      window.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('touchstart', handleOutside);
+    };
+  }, []);
+
+  const closeAllOverlays = useCallback(() => {
+    setShowSuggestions(false);
+    setShowSecurityPopover(false);
+    setShowEngineMenu(false);
+    setShowShieldsPopover(false);
+    setShowMenuSheet(false);
+  }, []);
+
+  const handleNavigate = useCallback(
+    async (input: string) => {
+      const trimmed = input.trim();
+      if (!trimmed) return;
+      closeAllOverlays();
+      inputRef.current?.blur();
+
+      if (activeTab) {
+        await window.priva.tabs.navigate(activeTab.id, trimmed);
+      } else {
+        await window.priva.tabs.create({ url: trimmed, active: true });
+      }
+    },
+    [activeTab, closeAllOverlays]
+  );
+
+  const openExternalUrl = useCallback(
+    async (url: string) => {
+      if (!url || isInternalUrl(url)) return;
+      if (isNativeWebView && activeTab) {
+        await window.priva.tabs.navigate(activeTab.id, url);
+        return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+    },
+    [activeTab, isNativeWebView]
+  );
+
+  // Sync embedded Android WebView bounds with <main> container
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el || !isNativeWebView) return;
+
+    const updateBounds = () => {
+      const rect = el.getBoundingClientRect();
+      void window.priva.view
+        .setBounds({
+          x: Math.round(rect.left),
+          y: Math.round(rect.top),
+          width: Math.max(100, Math.round(rect.width)),
+          height: Math.max(100, Math.round(rect.height)),
+        })
+        .catch(() => {});
+    };
+
+    updateBounds();
+    const observer = new ResizeObserver(updateBounds);
+    observer.observe(el);
+    window.addEventListener('resize', updateBounds);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateBounds);
+    };
+  }, [isNativeWebView, isInternal]);
+
+  const hasBlockingOverlay =
+    showTabSwitcher ||
+    showMenuSheet ||
+    showShieldsPopover ||
+    showSuggestions ||
+    showEngineMenu ||
+    showSecurityPopover;
+
+  useEffect(() => {
+    if (!isNativeWebView) return;
+    void window.priva.view
+      .setVisible(!isInternal && !hasBlockingOverlay && !activeTab?.error)
+      .catch(() => {});
+  }, [isNativeWebView, isInternal, hasBlockingOverlay, activeTab?.error]);
+
+  const fetchSuggestions = (query: string) => {
+    if (debounceRef.current) {
+      window.clearTimeout(debounceRef.current);
+    }
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setSuggestions([]);
+      return;
+    }
+    debounceRef.current = window.setTimeout(async () => {
+      try {
+        const res = await window.priva.search.getSuggestions(trimmed);
+        setSuggestions(res.slice(0, 6));
+      } catch {
+        setSuggestions([]);
+      }
+    }, 100);
+  };
+
+  const handleSelectEngine = async (engineId: SearchEngineId) => {
+    setShowEngineMenu(false);
+    const updated = await window.priva.settings.update({
+      general: { ...settings.general, searchEngine: engineId },
+    });
+    setSettings(updated);
+  };
+
+  const handleToggleBookmark = async () => {
+    if (!activeUrl || activeUrl === 'priva://newtab') return;
+    if (existingBookmark) {
+      await window.priva.bookmarks.delete(existingBookmark.id);
+    } else {
+      await window.priva.bookmarks.add({
+        title: activeTab?.title || activeUrl,
+        url: activeUrl,
+        favicon: activeTab?.favicon,
+      });
+    }
+    const updated = await window.priva.bookmarks.list();
+    setBookmarks(updated);
+  };
+
+  const handleToggleSiteShields = async () => {
+    if (!siteSettings || !currentOrigin) return;
+    const updated = await window.priva.privacy.setSiteSettings({
+      ...siteSettings,
+      shieldsEnabled: !siteSettings.shieldsEnabled,
+    });
+    setSiteSettings(updated);
+  };
+
+  const handleToggleAllowlistOrigin = async () => {
+    if (!currentOrigin || isInternal) return;
+    const updated = await window.priva.privacy.toggleAllowlist(currentOrigin);
+    setAllowlist(updated);
+  };
+
+  const handleCopyUrl = async () => {
+    if (!activeUrl) return;
+    try {
+      await navigator.clipboard?.writeText(activeUrl);
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 1800);
+    } catch {
+      // Ignore clipboard failures in restricted contexts
+    }
+  };
+
+  const handleCreateTab = async (privateMode: boolean) => {
+    setShowTabSwitcher(false);
+    setShowMenuSheet(false);
+    await window.priva.tabs.create({
+      url: 'priva://newtab',
+      isPrivate: privateMode,
+      active: true,
+    });
+  };
+
+  const handleSwitchTab = async (tabId: string) => {
+    setShowTabSwitcher(false);
+    await window.priva.tabs.switch(tabId);
+  };
+
+  const handleToggleTheme = async () => {
+    const nextTheme = settings.appearance.theme === 'dark' ? 'light' : 'dark';
+    const updated = await window.priva.settings.update({
+      appearance: { ...settings.appearance, theme: nextTheme },
+    });
+    setSettings(updated);
+  };
+
+  const currentEngine = SEARCH_ENGINES[settings.general.searchEngine] ?? SEARCH_ENGINES.duckduckgo;
+  const securityState = activeTab?.securityState ?? 'internal';
+  const isOriginAllowlisted = Boolean(
+    currentOrigin && (allowlist.includes(currentOrigin) || (currentHost && allowlist.includes(currentHost)))
+  );
+  const shieldsOn = (siteSettings ? siteSettings.shieldsEnabled : true) && !isOriginAllowlisted;
+  const siteStats = currentOrigin ? stats?.perSite[currentOrigin] : undefined;
+  const siteBlockedCount = siteStats
+    ? siteStats.ads + siteStats.trackers + siteStats.cookies
+    : 0;
+  const activeFilterRuleCount = useMemo(
+    () =>
+      filterLists
+        .filter((l) => l.enabled)
+        .reduce((sum, l) => sum + l.ruleCount, 0),
+    [filterLists]
+  );
+
+  const renderSecurityIcon = () => {
+    switch (securityState) {
+      case 'secure':
+        return <Lock className="w-4 h-4 text-emerald-400" />;
+      case 'internal':
+        return <ShieldCheck className="w-4 h-4 text-purple-400" />;
+      case 'warning':
+        return <AlertTriangle className="w-4 h-4 text-amber-400" />;
+      case 'insecure':
+        return <Unlock className="w-4 h-4 text-red-400" />;
+    }
+  };
+
+  const renderSuggestionIcon = (type: SearchSuggestion['type']) => {
+    switch (type) {
+      case 'history':
+        return <History className="w-4 h-4 text-[var(--priva-text-muted)]" />;
+      case 'bookmark':
+        return <Bookmark className="w-4 h-4 text-purple-400" />;
+      case 'url':
+        return <Globe className="w-4 h-4 text-emerald-400" />;
+      default:
+        return <Search className="w-4 h-4 text-purple-400" />;
+    }
+  };
+
+  const renderExternalViewport = () => {
+    const isBlockedByShields = Boolean(activeTab?.error?.includes('PRIVA Shields'));
+    const siteRecentBlocked = (stats?.recentBlocked ?? [])
+      .filter((entry) => !currentOrigin || entry.siteOrigin === currentOrigin)
+      .slice(0, 5);
+
+    if (activeTab?.error) {
+      return (
+        <div className="h-full w-full overflow-y-auto mobile-scroll px-4 py-6">
+          <div className="max-w-md mx-auto space-y-4">
+            <div className="p-5 rounded-2xl border border-purple-500/30 bg-[var(--priva-surface)] space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                  <Shield className="w-5 h-5 text-purple-400" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold">
+                    {isBlockedByShields ? 'Blocked by PRIVA Shields' : 'Page Unavailable'}
+                  </h2>
+                  <p className="text-xs text-[var(--priva-text-muted)] truncate">
+                    {currentHost || activeUrl}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-xs text-[var(--priva-text-muted)] leading-relaxed break-words">
+                {activeTab.error}
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {activeTab.canGoBack && (
+                  <button
+                    type="button"
+                    onClick={() => void window.priva.tabs.back(activeTab.id)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[var(--priva-text)] mobile-touch"
+                  >
+                    Go Back
+                  </button>
+                )}
+                {isBlockedByShields && currentOrigin && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleToggleAllowlistOrigin();
+                      await window.priva.tabs.reload(activeTab.id);
+                    }}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-purple-600/20 border border-purple-500/30 text-purple-300 mobile-touch"
+                  >
+                    Allow &amp; Reload
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleNavigate('priva://privacy')}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#7C3AED] text-white mobile-touch"
+                >
+                  Privacy Dashboard
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (!activeTab?.error && isNativeWebView) {
+      return (
+        <div className="h-full w-full flex flex-col items-center justify-center px-6 text-center bg-[var(--priva-bg)]">
+          <img src={privaLogo} alt="PRIVA" className="w-10 h-10 mb-3 opacity-80" />
+          <p className="text-xs font-medium text-[var(--priva-text-muted)]">
+            {activeTab?.isLoading ? `Loading ${currentHost || activeUrl}...` : currentHost || activeUrl}
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="h-full w-full overflow-y-auto mobile-scroll px-4 py-6">
+        <div className="max-w-md mx-auto space-y-4">
+          {/* External Mobile Launch Card */}
+          <div className="p-5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-purple-600/15 border border-purple-500/25 flex items-center justify-center shrink-0">
+                  <Globe className="w-5 h-5 text-purple-400" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-bold truncate">
+                      {activeTab?.title || currentHost || activeUrl}
+                    </h2>
+                    {isPrivate && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30 shrink-0">
+                        <EyeOff className="w-2.5 h-2.5" />
+                        Private
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[var(--priva-text-muted)] truncate mt-0.5">
+                    {activeUrl}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleCopyUrl()}
+                aria-label="Copy URL"
+                className="p-2 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
+              >
+                {copiedUrl ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium ${
+                  securityState === 'secure'
+                    ? 'bg-emerald-500/15 text-emerald-400'
+                    : securityState === 'insecure'
+                    ? 'bg-red-500/15 text-red-400'
+                    : 'bg-amber-500/15 text-amber-400'
+                }`}
+              >
+                {renderSecurityIcon()}
+                <span>
+                  {securityState === 'secure'
+                    ? 'HTTPS Encrypted'
+                    : securityState === 'insecure'
+                    ? 'Insecure HTTP'
+                    : 'External Link'}
+                </span>
+              </span>
+
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium ${
+                  shieldsOn
+                    ? 'bg-purple-600/15 text-purple-400'
+                    : 'bg-[var(--priva-bg)] text-[var(--priva-text-muted)]'
+                }`}
+              >
+                {shieldsOn ? <Shield className="w-3 h-3" /> : <ShieldOff className="w-3 h-3" />}
+                <span>Shields {shieldsOn ? 'Active' : 'Paused'}</span>
+              </span>
+            </div>
+
+            <p className="text-xs text-[var(--priva-text-muted)] leading-relaxed">
+              External websites cannot be reliably embedded inside mobile web iframes due to X-Frame-Options and Content-Security-Policy protections. Open this page in a new browser tab or run the PRIVA Android app for native in-app WebView browsing.
+            </p>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => void openExternalUrl(activeUrl)}
+                className="w-full py-3 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 mobile-touch transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Open in New Tab</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleToggleBookmark()}
+                  className="py-2 px-3 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)] text-xs font-medium flex items-center justify-center gap-1.5 mobile-touch"
+                >
+                  <Star
+                    className={`w-3.5 h-3.5 ${
+                      existingBookmark ? 'text-purple-400 fill-purple-400' : 'text-[var(--priva-text-muted)]'
+                    }`}
+                  />
+                  <span>{existingBookmark ? 'Bookmarked' : 'Bookmark'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => activeTab && void window.priva.tabs.home(activeTab.id)}
+                  className="py-2 px-3 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)] text-xs font-medium flex items-center justify-center gap-1.5 mobile-touch"
+                >
+                  <Home className="w-3.5 h-3.5 text-purple-400" />
+                  <span>New Tab Home</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Live Blocked-Tracker & Filter Preview Card */}
+          <div className="p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-purple-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--priva-text-muted)]">
+                  Live Privacy Preview
+                </h3>
+              </div>
+              <span className="text-[11px] font-mono text-purple-400">
+                {activeFilterRuleCount.toLocaleString()} rules active
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="p-2.5 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-center">
+                <div className="text-base font-bold text-purple-400">
+                  {siteStats?.ads ?? 0}
+                </div>
+                <div className="text-[10px] text-[var(--priva-text-muted)]">Site Ads</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-center">
+                <div className="text-base font-bold text-violet-400">
+                  {siteStats?.trackers ?? 0}
+                </div>
+                <div className="text-[10px] text-[var(--priva-text-muted)]">Site Trackers</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-center">
+                <div className="text-base font-bold text-emerald-400">
+                  {stats?.httpsUpgrades ?? 0}
+                </div>
+                <div className="text-[10px] text-[var(--priva-text-muted)]">HTTPS Upgrades</div>
+              </div>
+            </div>
+
+            {siteRecentBlocked.length > 0 ? (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[11px] font-semibold text-[var(--priva-text-muted)]">
+                  Blocked Events
+                </p>
+                {siteRecentBlocked.map((ev, idx) => (
+                  <div
+                    key={`${ev.timestamp}-${idx}`}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--priva-bg)] text-[11px]"
+                  >
+                    <span className="truncate font-mono">{ev.domain}</span>
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] uppercase bg-purple-600/20 text-purple-400 shrink-0">
+                      {ev.category}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-[var(--priva-text-muted)]">
+                Navigation filter checks are active for {currentHost || 'this destination'}. Subresource blocking inside native SFSafariViewController / Chrome Custom Tabs is managed by the OS browser sandbox.
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void handleNavigate('priva://privacy')}
+              className="w-full py-2 rounded-xl text-xs font-medium bg-purple-600/15 text-purple-400 hover:bg-purple-600/25 transition-colors mobile-touch"
+            >
+              Open Privacy Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderInternalPage = () => {
+    switch (normalizedInternal) {
+      case 'priva://privacy':
+        return <PrivacyDashboardPage />;
+      case 'priva://settings':
+        return <SettingsPage activeTabId={activeTab?.id} />;
+      case 'priva://history':
+        return <HistoryPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+      case 'priva://bookmarks':
+        return <BookmarksPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+      case 'priva://downloads':
+        return <DownloadsPage />;
+      case 'priva://player':
+        return (
+          <VideoPlayerPage
+            initialMedia={pendingMedia}
+            playerSettings={settings.player}
+          />
+        );
+      case 'priva://performance':
+        return <PerformancePage />;
+      case 'priva://newtab':
+      default:
+        return <NewTabPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+    }
+  };
+
+  const menuDestinations: Array<{
+    label: string;
+    url: InternalPage;
+    icon: React.ReactNode;
+  }> = [
+    { label: 'Privacy Dashboard', url: 'priva://privacy', icon: <Shield className="w-4 h-4 text-purple-400" /> },
+    { label: 'Bookmarks', url: 'priva://bookmarks', icon: <Bookmark className="w-4 h-4 text-purple-400" /> },
+    { label: 'History', url: 'priva://history', icon: <History className="w-4 h-4 text-purple-400" /> },
+    { label: 'Downloads', url: 'priva://downloads', icon: <Download className="w-4 h-4 text-purple-400" /> },
+    { label: 'PRIVA Player', url: 'priva://player', icon: <Play className="w-4 h-4 text-purple-400" /> },
+    { label: 'Performance', url: 'priva://performance', icon: <Activity className="w-4 h-4 text-purple-400" /> },
+    { label: 'Settings', url: 'priva://settings', icon: <Settings className="w-4 h-4 text-purple-400" /> },
+    { label: 'New Tab', url: 'priva://newtab', icon: <Home className="w-4 h-4 text-purple-400" /> },
+  ];
+
+  return (
+    <div className="flex flex-col h-full w-full overflow-hidden bg-[var(--priva-bg)] text-[var(--priva-text)] select-none">
+      {/* Top Mobile Chrome */}
+      <header
+        ref={topChromeRef}
+        className={`mobile-header shrink-0 mobile-safe-top mobile-safe-x border-b transition-colors ${
+          isPrivate
+            ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
+            : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
+        }`}
+      >
+        {/* Brand Row */}
+        <div className="flex items-center justify-between px-3 py-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain shrink-0" />
+            <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#A855F7] to-[#7C3AED] bg-clip-text text-transparent">
+              PRIVA
+            </span>
+            {isPrivate && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30">
+                <EyeOff className="w-2.5 h-2.5" />
+                Private Mode
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void handleToggleBookmark()}
+              disabled={!activeUrl || activeUrl === 'priva://newtab'}
+              aria-label={existingBookmark ? 'Remove bookmark' : 'Bookmark page'}
+              className="p-2 rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
+            >
+              <Star
+                className={`w-4 h-4 ${
+                  existingBookmark ? 'text-purple-400 fill-purple-400' : ''
+                }`}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => activeTab && void window.priva.tabs.reload(activeTab.id)}
+              aria-label="Reload page"
+              className="p-2 rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+            >
+              <RotateCw className={`w-4 h-4 ${activeTab?.isLoading ? 'animate-spin text-purple-400' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Omnibox + Shields Row */}
+        <div className="relative flex items-center gap-2 px-3 mobile-pb-2">
+          <div
+            className={`flex-1 min-w-0 flex items-center gap-1.5 h-10 px-2.5 rounded-2xl border transition-all ${
+              isFocused
+                ? 'border-purple-500/70 bg-[var(--priva-surface)] ring-2 ring-purple-500/20'
+                : 'border-[var(--priva-border)] bg-[var(--priva-surface)]/85'
+            }`}
+          >
+            {/* Security Indicator */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowSecurityPopover((prev) => !prev);
+                setShowEngineMenu(false);
+                setShowShieldsPopover(false);
+              }}
+              aria-label="Connection security details"
+              className="p-1.5 rounded-lg hover:bg-[var(--priva-surface-elevated)] mobile-touch shrink-0"
+            >
+              {renderSecurityIcon()}
+            </button>
+
+            {/* Search Engine Badge */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowEngineMenu((prev) => !prev);
+                setShowSecurityPopover(false);
+                setShowShieldsPopover(false);
+              }}
+              aria-label={`Search engine: ${currentEngine.name}`}
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-purple-600/15 text-purple-400 mobile-touch shrink-0"
+            >
+              <span className="truncate mobile-engine-name">{currentEngine.name}</span>
+              <ChevronDown className="w-3 h-3 opacity-75" />
+            </button>
+
+            {/* Address / Search Input */}
+            <input
+              ref={inputRef}
+              type="text"
+              value={inputValue}
+              onFocus={(e) => {
+                setIsFocused(true);
+                setShowSecurityPopover(false);
+                setShowEngineMenu(false);
+                setShowShieldsPopover(false);
+                e.currentTarget.select();
+                if (inputValue.trim()) {
+                  setShowSuggestions(true);
+                  fetchSuggestions(inputValue);
+                }
+              }}
+              onBlur={() => {
+                setIsFocused(false);
+              }}
+              onChange={(e) => {
+                const val = e.target.value;
+                setInputValue(val);
+                setShowSuggestions(Boolean(val.trim()));
+                fetchSuggestions(val);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleNavigate(inputValue);
+                } else if (e.key === 'Escape') {
+                  setShowSuggestions(false);
+                  setInputValue(activeUrl === 'priva://newtab' ? '' : activeUrl);
+                  inputRef.current?.blur();
+                }
+              }}
+              placeholder={`Search with ${currentEngine.name} or URL...`}
+              className="flex-1 min-w-0 bg-transparent text-sm text-[var(--priva-text)] placeholder:text-[var(--priva-text-muted)] focus:outline-none"
+              spellCheck={false}
+              autoComplete="off"
+              autoCapitalize="none"
+              enterKeyHint="go"
+            />
+
+            {/* Clear Input Button */}
+            {inputValue && (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setInputValue('');
+                  setSuggestions([]);
+                  setShowSuggestions(false);
+                  inputRef.current?.focus();
+                }}
+                aria-label="Clear address bar"
+                className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* PRIVA Shields Button */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowShieldsPopover((prev) => !prev);
+              setShowSecurityPopover(false);
+              setShowEngineMenu(false);
+              setShowSuggestions(false);
+            }}
+            aria-label="PRIVA Shields"
+            className={`relative h-10 px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-semibold mobile-touch shrink-0 transition-colors ${
+              shieldsOn
+                ? 'border-purple-500/30 bg-purple-600/15 text-purple-400'
+                : 'border-[var(--priva-border)] bg-[var(--priva-surface)] text-[var(--priva-text-muted)]'
+            }`}
+          >
+            {shieldsOn ? <Shield className="w-4 h-4" /> : <ShieldOff className="w-4 h-4" />}
+            {siteBlockedCount > 0 && (
+              <span className="text-[10px] font-mono bg-purple-600 text-white px-1.5 py-0.5 rounded-full leading-tight">
+                {siteBlockedCount}
+              </span>
+            )}
+          </button>
+
+          {/* Security Details Popover */}
+          {showSecurityPopover && (
+            <div className="mobile-omnibox-popover p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-2xl text-[var(--priva-text)] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {renderSecurityIcon()}
+                  <span className="text-xs font-bold">
+                    {securityState === 'secure'
+                      ? 'Connection is secure (HTTPS)'
+                      : securityState === 'internal'
+                      ? 'PRIVA Internal Page'
+                      : securityState === 'warning'
+                      ? 'Security warning'
+                      : 'Connection is not secure (HTTP)'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSecurityPopover(false)}
+                  aria-label="Close security popover"
+                  className="p-1 rounded-lg text-[var(--priva-text-muted)]"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-xs text-[var(--priva-text-muted)]">
+                {securityState === 'internal'
+                  ? 'Rendered locally inside PRIVA Mobile.'
+                  : securityState === 'insecure'
+                  ? 'Traffic over HTTP is unencrypted. Avoid entering passwords or payment info.'
+                  : 'TLS verification is enforced by your platform network stack.'}
+              </p>
+            </div>
+          )}
+
+          {/* Search Engine Menu Popover */}
+          {showEngineMenu && (
+            <div className="mobile-engine-popover w-52 py-1.5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-2xl">
+              {Object.values(SEARCH_ENGINES).map((eng) => (
+                <button
+                  key={eng.id}
+                  type="button"
+                  onClick={() => void handleSelectEngine(eng.id)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2 text-xs mobile-touch transition-colors ${
+                    eng.id === settings.general.searchEngine
+                      ? 'bg-purple-600/20 text-purple-400 font-semibold'
+                      : 'text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)]'
+                  }`}
+                >
+                  <span>{eng.name}</span>
+                  {eng.id === settings.general.searchEngine && (
+                    <span className="w-2 h-2 rounded-full bg-purple-400" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Shields Quick Popover */}
+          {showShieldsPopover && (
+            <div className="mobile-omnibox-popover p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-2xl text-[var(--priva-text)] space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-purple-400" />
+                  <span className="text-sm font-bold">PRIVA Shields</span>
+                </div>
+                {!isInternal && siteSettings && (
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleSiteShields()}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold mobile-touch transition-colors ${
+                      siteSettings.shieldsEnabled
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-[var(--priva-surface-elevated)] text-[var(--priva-text-muted)]'
+                    }`}
+                  >
+                    {siteSettings.shieldsEnabled ? 'ON' : 'OFF'}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-[var(--priva-text-muted)]">
+                <span className="truncate">
+                  {isInternal ? 'Internal PRIVA Page' : currentOrigin || 'No active site'}
+                </span>
+                <span className="font-mono text-purple-400 shrink-0 ml-2">
+                  {activeFilterRuleCount.toLocaleString()} rules
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="p-2.5 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-center">
+                  <div className="flex items-center justify-center gap-1 text-sm font-bold text-purple-400">
+                    <Ban className="w-3 h-3" />
+                    <span>{stats?.adsBlocked ?? 0}</span>
+                  </div>
+                  <div className="text-[10px] text-[var(--priva-text-muted)] mt-0.5">Ads</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-center">
+                  <div className="flex items-center justify-center gap-1 text-sm font-bold text-violet-400">
+                    <Shield className="w-3 h-3" />
+                    <span>{stats?.trackersBlocked ?? 0}</span>
+                  </div>
+                  <div className="text-[10px] text-[var(--priva-text-muted)] mt-0.5">Trackers</div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-center">
+                  <div className="flex items-center justify-center gap-1 text-sm font-bold text-emerald-400">
+                    <Cookie className="w-3 h-3" />
+                    <span>{stats?.httpsUpgrades ?? 0}</span>
+                  </div>
+                  <div className="text-[10px] text-[var(--priva-text-muted)] mt-0.5">HTTPS</div>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                {!isInternal && currentOrigin && (
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleAllowlistOrigin()}
+                    className="flex-1 py-2 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text)] mobile-touch"
+                  >
+                    {isOriginAllowlisted ? 'Remove Allowlist' : 'Allowlist Site'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleNavigate('priva://privacy')}
+                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30 mobile-touch"
+                >
+                  Privacy Dashboard
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Suggestions Dropdown */}
+          {showSuggestions && suggestions.length > 0 && (
+            <div className="mobile-omnibox-popover py-1.5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-2xl overflow-hidden">
+              {suggestions.map((s, idx) => (
+                <button
+                  key={`${s.type}-${s.url}-${idx}`}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    void handleNavigate(s.url);
+                  }}
+                  className="w-full flex items-center gap-3 px-3.5 py-2 text-left text-xs text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)] mobile-touch transition-colors"
+                >
+                  <span className="shrink-0">{renderSuggestionIcon(s.type)}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium truncate">{s.title}</p>
+                    <p className="text-[11px] text-[var(--priva-text-muted)] truncate">{s.url}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Main Viewport */}
+      <main
+        ref={contentRef}
+        className="flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)]"
+      >
+        {isInternal ? renderInternalPage() : renderExternalViewport()}
+      </main>
+
+      {/* Bottom Thumb Navigation Bar */}
+      <nav
+        aria-label="Mobile browser navigation"
+        className={`shrink-0 border-t mobile-safe-bottom mobile-safe-x px-2 py-1 flex items-center justify-between transition-colors ${
+          isPrivate
+            ? 'bg-gradient-to-r from-purple-950/25 via-[var(--priva-bg)] to-purple-950/25 border-purple-500/30'
+            : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
+        }`}
+      >
+        <button
+          type="button"
+          disabled={!activeTab?.canGoBack}
+          onClick={() => activeTab && void window.priva.tabs.back(activeTab.id)}
+          aria-label="Back"
+          className="flex-1 flex items-center justify-center mobile-tap-target rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 disabled:pointer-events-none mobile-touch"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+
+        <button
+          type="button"
+          disabled={!activeTab?.canGoForward}
+          onClick={() => activeTab && void window.priva.tabs.forward(activeTab.id)}
+          aria-label="Forward"
+          className="flex-1 flex items-center justify-center mobile-tap-target rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 disabled:pointer-events-none mobile-touch"
+        >
+          <ArrowRight className="w-5 h-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => activeTab && void window.priva.tabs.home(activeTab.id)}
+          aria-label="Home"
+          className="flex-1 flex items-center justify-center mobile-tap-target rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+        >
+          <Home className="w-5 h-5" />
+        </button>
+
+        {/* Tab Count Pill Switcher */}
+        <button
+          type="button"
+          onClick={() => {
+            setShowMenuSheet(false);
+            setShowTabSwitcher(true);
+          }}
+          aria-label={`Open tab switcher (${tabs.length} tabs)`}
+          className="flex-1 flex items-center justify-center mobile-tap-target rounded-xl mobile-touch"
+        >
+          <span
+            className={`mobile-tab-badge h-7 px-2 rounded-lg border text-xs font-bold flex items-center justify-center transition-all ${
+              isPrivate
+                ? 'border-purple-500 bg-purple-600/25 text-purple-200 mobile-private-glow'
+                : 'border-[var(--priva-text-muted)] text-[var(--priva-text)]'
+            }`}
+          >
+            {tabs.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setShowTabSwitcher(false);
+            setShowMenuSheet(true);
+          }}
+          aria-label="Open browser menu"
+          className="flex-1 flex items-center justify-center mobile-tap-target rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+      </nav>
+
+      {/* Mobile Tab Switcher Sheet (2-column card grid) */}
+      {showTabSwitcher && (
+        <div className="mobile-overlay">
+          <div className="mobile-tab-switcher mobile-safe-top mobile-safe-bottom mobile-safe-x">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--priva-border)]">
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-bold">Open Tabs ({tabs.length})</h2>
+                {isPrivate && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30">
+                    <EyeOff className="w-2.5 h-2.5" />
+                    Private
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void window.priva.tabs.restoreClosed()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-surface)] text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Restore</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowTabSwitcher(false)}
+                  aria-label="Close tab switcher"
+                  className="p-2 rounded-xl bg-[var(--priva-surface)] border border-[var(--priva-border)] mobile-touch"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto mobile-scroll p-4">
+              <div className="grid grid-cols-2 gap-3">
+                {tabs.map((tab) => {
+                  const tabInternal = isInternalUrl(tab.url);
+                  const tabHost = getHostnameSafe(tab.url);
+                  return (
+                    <div
+                      key={tab.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => void handleSwitchTab(tab.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          void handleSwitchTab(tab.id);
+                        }
+                      }}
+                      className={`mobile-tab-card relative flex flex-col justify-between p-3 rounded-2xl border text-left mobile-touch transition-all ${
+                        tab.isPrivate
+                          ? tab.active
+                            ? 'bg-purple-950/50 border-purple-500 text-purple-100 mobile-private-glow'
+                            : 'bg-purple-950/25 border-purple-500/30 text-purple-200'
+                          : tab.active
+                          ? 'bg-[var(--priva-surface)] border-purple-500 text-[var(--priva-text)] shadow-lg'
+                          : 'bg-[var(--priva-surface)]/80 border-[var(--priva-border)] text-[var(--priva-text)]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {tab.isPrivate ? (
+                            <EyeOff className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                          ) : tabInternal ? (
+                            <Shield className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                          ) : (
+                            <Globe className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                          )}
+                          <span className="text-xs font-semibold truncate">
+                            {tab.title || 'New Tab'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void window.priva.tabs.close(tab.id);
+                          }}
+                          aria-label={`Close ${tab.title || 'tab'}`}
+                          className="p-1.5 rounded-lg bg-[var(--priva-bg)]/70 text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="mt-4 space-y-1">
+                        {tab.isPrivate && (
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/30 text-purple-200">
+                            Private Tab
+                          </span>
+                        )}
+                        <p className="text-[11px] text-[var(--priva-text-muted)] truncate">
+                          {tabInternal ? tab.url : tabHost || tab.url}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-3 border-t border-[var(--priva-border)] grid grid-cols-2 gap-3 bg-[var(--priva-bg)]">
+              <button
+                type="button"
+                onClick={() => void handleCreateTab(false)}
+                className="py-3 px-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] text-xs font-semibold flex items-center justify-center gap-2 mobile-touch"
+              >
+                <Plus className="w-4 h-4 text-purple-400" />
+                <span>+ New Tab</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCreateTab(true)}
+                className="py-3 px-4 rounded-2xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-2 mobile-touch"
+              >
+                <EyeOff className="w-4 h-4" />
+                <span>+ Private Tab</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Menu Bottom Sheet */}
+      {showMenuSheet && (
+        <div
+          className="mobile-overlay"
+          onClick={() => setShowMenuSheet(false)}
+        >
+          <div
+            className="mobile-sheet mobile-safe-bottom mobile-safe-x"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex flex-col items-center py-2">
+              <span className="mobile-sheet-handle" />
+            </div>
+
+            <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--priva-border)]">
+              <div className="flex items-center gap-2">
+                <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain" />
+                <span className="text-sm font-bold">PRIVA Menu</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMenuSheet(false)}
+                aria-label="Close menu"
+                className="p-2 rounded-xl text-[var(--priva-text-muted)] mobile-touch"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto mobile-scroll space-y-4">
+              {/* Quick Actions */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void handleCreateTab(true)}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-purple-600/15 border border-purple-500/30 text-purple-300 text-xs font-semibold mobile-touch"
+                >
+                  <EyeOff className="w-4 h-4 shrink-0" />
+                  <span>New Private Tab</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleTheme()}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-xs font-semibold mobile-touch"
+                >
+                  {settings.appearance.theme === 'dark' ? (
+                    <Sun className="w-4 h-4 text-amber-400 shrink-0" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-purple-400 shrink-0" />
+                  )}
+                  <span>
+                    {settings.appearance.theme === 'dark' ? 'Light Theme' : 'Dark Theme'}
+                  </span>
+                </button>
+              </div>
+
+              {/* Navigation Destinations */}
+              <div className="grid grid-cols-2 gap-2.5">
+                {menuDestinations.map((dest) => {
+                  const isActiveDest = activeUrl.startsWith(dest.url);
+                  return (
+                    <button
+                      key={dest.url}
+                      type="button"
+                      onClick={() => void handleNavigate(dest.url)}
+                      className={`flex items-center gap-2.5 p-3 rounded-2xl border text-left text-xs font-medium mobile-touch transition-colors ${
+                        isActiveDest
+                          ? 'bg-purple-600/20 border-purple-500/40 text-purple-300 font-semibold'
+                          : 'bg-[var(--priva-bg)]/80 border-[var(--priva-border)] text-[var(--priva-text)]'
+                      }`}
+                    >
+                      <span className="shrink-0">{dest.icon}</span>
+                      <span className="truncate">{dest.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <PermissionPrompt />
+      <StatusNotification />
+    </div>
+  );
+}
+
+export default MobileApp;

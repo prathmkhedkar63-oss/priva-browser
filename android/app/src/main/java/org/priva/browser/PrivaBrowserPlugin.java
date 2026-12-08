@@ -1,0 +1,598 @@
+package org.priva.browser;
+
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
+import android.net.http.SslError;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.SslErrorHandler;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebStorage;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayInputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.json.JSONException;
+
+@CapacitorPlugin(name = "PrivaBrowser")
+public class PrivaBrowserPlugin extends Plugin {
+
+    private static final String TAG = "PrivaBrowserPlugin";
+
+    private final Map<String, WebView> tabViews = new HashMap<>();
+    private final Map<String, Boolean> tabPrivateFlags = new HashMap<>();
+    // Thread-safe URL cache so shouldInterceptRequest on IO thread NEVER calls WebView.getUrl()
+    private final Map<String, String> tabCurrentUrls = new ConcurrentHashMap<>();
+    private final Set<String> blockedDomains = ConcurrentHashMap.newKeySet();
+    private final Set<String> allowlistOrigins = ConcurrentHashMap.newKeySet();
+
+    private FrameLayout overlayContainer = null;
+
+    private volatile boolean shieldsEnabled = true;
+    private volatile boolean blockAds = true;
+    private volatile boolean blockTrackers = true;
+    private volatile boolean blockThirdPartyCookies = true;
+    private volatile boolean preferHttps = true;
+
+    private String activeTabId = null;
+    private boolean containerVisible = false;
+    private int boundsX = 0;
+    private int boundsY = 180;
+    private int boundsWidth = 1080;
+    private int boundsHeight = 1600;
+
+    @PluginMethod
+    public void syncPrivacyConfig(PluginCall call) {
+        shieldsEnabled = call.getBoolean("shieldsEnabled", true);
+        blockAds = call.getBoolean("blockAds", true);
+        blockTrackers = call.getBoolean("blockTrackers", true);
+        blockThirdPartyCookies = call.getBoolean("blockThirdPartyCookies", true);
+        preferHttps = call.getBoolean("preferHttps", true);
+
+        JSArray domains = call.getArray("blockedDomains");
+        if (domains != null) {
+            blockedDomains.clear();
+            for (int i = 0; i < domains.length(); i++) {
+                try {
+                    String d = domains.getString(i);
+                    if (d != null && !d.isEmpty()) {
+                        blockedDomains.add(d.toLowerCase());
+                    }
+                } catch (JSONException ignored) {
+                }
+            }
+        }
+
+        JSArray allow = call.getArray("allowlist");
+        if (allow != null) {
+            allowlistOrigins.clear();
+            for (int i = 0; i < allow.length(); i++) {
+                try {
+                    String o = allow.getString(i);
+                    if (o != null && !o.isEmpty()) {
+                        allowlistOrigins.add(o.toLowerCase());
+                    }
+                } catch (JSONException ignored) {
+                }
+            }
+        }
+
+        getActivity().runOnUiThread(() -> {
+            try {
+                CookieManager cm = CookieManager.getInstance();
+                for (WebView wv : tabViews.values()) {
+                    cm.setAcceptThirdPartyCookies(wv, !blockThirdPartyCookies);
+                    wv.getSettings().setMixedContentMode(
+                        preferHttps
+                            ? WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                            : WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                    );
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to update WebView privacy config", e);
+            }
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setBounds(PluginCall call) {
+        final float density = getContext().getResources().getDisplayMetrics().density;
+        final int x = Math.max(0, Math.round(call.getFloat("x", 0f) * density));
+        final int y = Math.max(0, Math.round(call.getFloat("y", 0f) * density));
+        final int w = Math.max(100, Math.round(call.getFloat("width", 360f) * density));
+        final int h = Math.max(100, Math.round(call.getFloat("height", 600f) * density));
+
+        boundsX = x;
+        boundsY = y;
+        boundsWidth = w;
+        boundsHeight = h;
+
+        getActivity().runOnUiThread(this::syncViewVisibilityAndBounds);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setVisible(PluginCall call) {
+        containerVisible = call.getBoolean("visible", false);
+        getActivity().runOnUiThread(this::syncViewVisibilityAndBounds);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void loadUrl(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        final String url = call.getString("url");
+        final boolean isPrivate = call.getBoolean("isPrivate", false);
+        if (tabId == null || url == null) {
+            call.reject("Missing tabId or url");
+            return;
+        }
+
+        getActivity().runOnUiThread(() -> {
+            try {
+                activeTabId = tabId;
+                tabCurrentUrls.put(tabId, url);
+                WebView webView = getOrCreateWebView(tabId, isPrivate);
+                webView.loadUrl(url);
+                syncViewVisibilityAndBounds();
+                call.resolve();
+            } catch (Exception e) {
+                Log.e(TAG, "loadUrl failed", e);
+                call.reject("Failed to load URL: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void switchTab(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        if (tabId == null) {
+            call.reject("Missing tabId");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            activeTabId = tabId;
+            syncViewVisibilityAndBounds();
+            WebView wv = tabViews.get(tabId);
+            if (wv != null) {
+                emitNavState(tabId, wv, false);
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void goBack(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(tabId);
+            boolean handled = false;
+            if (wv != null && wv.canGoBack()) {
+                wv.goBack();
+                handled = true;
+            }
+            JSObject res = new JSObject();
+            res.put("handled", handled);
+            call.resolve(res);
+        });
+    }
+
+    @PluginMethod
+    public void goForward(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(tabId);
+            boolean handled = false;
+            if (wv != null && wv.canGoForward()) {
+                wv.goForward();
+                handled = true;
+            }
+            JSObject res = new JSObject();
+            res.put("handled", handled);
+            call.resolve(res);
+        });
+    }
+
+    @PluginMethod
+    public void reload(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(tabId);
+            if (wv != null) {
+                wv.reload();
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void stopLoading(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(tabId);
+            if (wv != null) {
+                wv.stopLoading();
+                emitNavState(tabId, wv, false);
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void closeTab(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        if (tabId == null) {
+            call.resolve();
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.remove(tabId);
+            Boolean wasPrivate = tabPrivateFlags.remove(tabId);
+            tabCurrentUrls.remove(tabId);
+            if (wv != null) {
+                if (Boolean.TRUE.equals(wasPrivate)) {
+                    wv.clearCache(true);
+                    wv.clearHistory();
+                    wv.clearFormData();
+                }
+                ViewGroup parent = (ViewGroup) wv.getParent();
+                if (parent != null) {
+                    parent.removeView(wv);
+                }
+                wv.destroy();
+            }
+            if (Boolean.TRUE.equals(wasPrivate) && !hasPrivateTabs()) {
+                CookieManager.getInstance().removeSessionCookies(null);
+                WebStorage.getInstance().deleteAllData();
+            }
+            if (tabId.equals(activeTabId)) {
+                activeTabId = null;
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void clearBrowsingData(PluginCall call) {
+        final boolean clearCookies = call.getBoolean("cookies", true);
+        final boolean clearCache = call.getBoolean("cache", true);
+        getActivity().runOnUiThread(() -> {
+            if (clearCookies) {
+                CookieManager.getInstance().removeAllCookies(null);
+                CookieManager.getInstance().flush();
+                WebStorage.getInstance().deleteAllData();
+            }
+            if (clearCache) {
+                for (WebView wv : tabViews.values()) {
+                    wv.clearCache(true);
+                }
+            }
+            call.resolve();
+        });
+    }
+
+    public boolean handleHardwareBackPressed() {
+        if (!containerVisible || activeTabId == null) {
+            return false;
+        }
+        WebView active = tabViews.get(activeTabId);
+        if (active != null && active.canGoBack()) {
+            active.goBack();
+            return true;
+        }
+        return false;
+    }
+
+    private boolean hasPrivateTabs() {
+        for (Boolean b : tabPrivateFlags.values()) {
+            if (Boolean.TRUE.equals(b)) return true;
+        }
+        return false;
+    }
+
+    private FrameLayout ensureOverlayContainer() {
+        if (overlayContainer != null && overlayContainer.getParent() != null) {
+            return overlayContainer;
+        }
+
+        overlayContainer = new FrameLayout(getContext());
+        overlayContainer.setVisibility(View.GONE);
+        overlayContainer.setBackgroundColor(Color.TRANSPARENT);
+        overlayContainer.setClickable(false);
+        overlayContainer.setFocusable(false);
+
+        WebView capView = getBridge().getWebView();
+        ViewGroup root = (capView != null && capView.getParent() instanceof ViewGroup)
+            ? (ViewGroup) capView.getParent()
+            : getActivity().findViewById(android.R.id.content);
+
+        if (root instanceof CoordinatorLayout) {
+            CoordinatorLayout.LayoutParams rootLp = new CoordinatorLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            );
+            root.addView(overlayContainer, rootLp);
+        } else if (root instanceof FrameLayout) {
+            FrameLayout.LayoutParams rootLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            );
+            root.addView(overlayContainer, rootLp);
+        } else {
+            ViewGroup.LayoutParams rootLp = new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            );
+            root.addView(overlayContainer, rootLp);
+        }
+
+        return overlayContainer;
+    }
+
+    private WebView getOrCreateWebView(final String tabId, final boolean isPrivate) {
+        WebView existing = tabViews.get(tabId);
+        if (existing != null) {
+            return existing;
+        }
+
+        WebView webView = new WebView(getContext());
+        webView.setBackgroundColor(Color.parseColor("#09090B"));
+        webView.setVisibility(View.GONE);
+        webView.setFocusable(true);
+        webView.setFocusableInTouchMode(true);
+
+        WebSettings ws = webView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setDatabaseEnabled(!isPrivate);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+        ws.setBuiltInZoomControls(true);
+        ws.setDisplayZoomControls(false);
+        ws.setUseWideViewPort(true);
+        ws.setLoadWithOverviewMode(true);
+        ws.setSupportMultipleWindows(false);
+        ws.setMixedContentMode(
+            preferHttps
+                ? WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                : WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        );
+        if (isPrivate) {
+            ws.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        }
+
+        CookieManager cm = CookieManager.getInstance();
+        cm.setAcceptCookie(true);
+        cm.setAcceptThirdPartyCookies(webView, !blockThirdPartyCookies);
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri == null) return false;
+                String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+                if ("http".equals(scheme) || "https".equals(scheme)) {
+                    // Stay strictly inside PRIVA WebView (never launch Chrome)
+                    tabCurrentUrls.put(tabId, uri.toString());
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                try {
+                    Uri reqUri = request.getUrl();
+                    if (reqUri == null || request.isForMainFrame()) {
+                        return super.shouldInterceptRequest(view, request);
+                    }
+                    if (!shieldsEnabled || (!blockAds && !blockTrackers)) {
+                        return super.shouldInterceptRequest(view, request);
+                    }
+                    String host = reqUri.getHost() != null ? reqUri.getHost().toLowerCase() : "";
+                    if (host.isEmpty()) {
+                        return super.shouldInterceptRequest(view, request);
+                    }
+
+                    // Read cached URL safely from ConcurrentHashMap (never call view.getUrl() on IO thread!)
+                    String pageUrl = tabCurrentUrls.getOrDefault(tabId, "");
+                    String pageOrigin = extractOrigin(pageUrl);
+                    if (!pageOrigin.isEmpty() && allowlistOrigins.contains(pageOrigin)) {
+                        return super.shouldInterceptRequest(view, request);
+                    }
+                    String pageHost = extractHost(pageUrl);
+                    if (isSameSiteOrSubdomain(host, pageHost)) {
+                        return super.shouldInterceptRequest(view, request);
+                    }
+
+                    if (matchesBlockedDomain(host)) {
+                        final String blockedUrl = reqUri.toString();
+                        final String blockedHost = host;
+                        final String siteOrig = pageOrigin;
+                        getActivity().runOnUiThread(() ->
+                            emitBlockedEvent(blockedUrl, blockedHost, siteOrig)
+                        );
+                        return new WebResourceResponse(
+                            "text/plain",
+                            "utf-8",
+                            new ByteArrayInputStream(new byte[0])
+                        );
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "shouldInterceptRequest error", e);
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                if (url != null) {
+                    tabCurrentUrls.put(tabId, url);
+                }
+                emitNavState(tabId, view, true);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null) {
+                    tabCurrentUrls.put(tabId, url);
+                }
+                emitNavState(tabId, view, false);
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                // Strictly reject untrusted TLS certificates
+                handler.cancel();
+                JSObject payload = new JSObject();
+                payload.put("tabId", tabId);
+                payload.put("url", error != null && error.getUrl() != null ? error.getUrl() : "");
+                payload.put("error", "Untrusted TLS certificate rejected");
+                notifyListeners("sslError", payload);
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onReceivedTitle(WebView view, String title) {
+                super.onReceivedTitle(view, title);
+                emitNavState(tabId, view, false);
+            }
+        });
+
+        FrameLayout container = ensureOverlayContainer();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(boundsWidth, boundsHeight);
+        lp.leftMargin = boundsX;
+        lp.topMargin = boundsY;
+        container.addView(webView, lp);
+
+        tabViews.put(tabId, webView);
+        tabPrivateFlags.put(tabId, isPrivate);
+        return webView;
+    }
+
+    private void syncViewVisibilityAndBounds() {
+        FrameLayout container = overlayContainer;
+        if (container == null) return;
+
+        WebView capView = getBridge() != null ? getBridge().getWebView() : null;
+        int offsetX = capView != null ? capView.getLeft() : 0;
+        int offsetY = capView != null ? capView.getTop() : 0;
+
+        boolean anyVisible = false;
+        for (Map.Entry<String, WebView> entry : tabViews.entrySet()) {
+            WebView wv = entry.getValue();
+            boolean shouldShow = containerVisible && entry.getKey().equals(activeTabId);
+            if (shouldShow) {
+                anyVisible = true;
+                ViewGroup.LayoutParams rawLp = wv.getLayoutParams();
+                if (rawLp instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
+                    lp.width = boundsWidth;
+                    lp.height = boundsHeight;
+                    lp.leftMargin = offsetX + boundsX;
+                    lp.topMargin = offsetY + boundsY;
+                    wv.setLayoutParams(lp);
+                }
+                if (wv.getVisibility() != View.VISIBLE) {
+                    wv.setVisibility(View.VISIBLE);
+                    wv.bringToFront();
+                }
+            } else {
+                if (wv.getVisibility() != View.GONE) {
+                    wv.setVisibility(View.GONE);
+                }
+            }
+        }
+
+        if (anyVisible) {
+            container.setVisibility(View.VISIBLE);
+            container.bringToFront();
+        } else {
+            container.setVisibility(View.GONE);
+        }
+    }
+
+    private void emitNavState(String tabId, WebView view, boolean isLoading) {
+        JSObject data = new JSObject();
+        data.put("tabId", tabId);
+        data.put("url", view.getUrl() != null ? view.getUrl() : "");
+        data.put("title", view.getTitle() != null ? view.getTitle() : "");
+        data.put("isLoading", isLoading);
+        data.put("canGoBack", view.canGoBack());
+        data.put("canGoForward", view.canGoForward());
+        notifyListeners("tabNavigationState", data);
+    }
+
+    private void emitBlockedEvent(String url, String domain, String siteOrigin) {
+        JSObject data = new JSObject();
+        data.put("url", url);
+        data.put("domain", domain);
+        data.put("siteOrigin", siteOrigin);
+        data.put("category", "tracker");
+        notifyListeners("requestBlocked", data);
+    }
+
+    private boolean matchesBlockedDomain(String host) {
+        String candidate = host;
+        while (!candidate.isEmpty()) {
+            if (blockedDomains.contains(candidate)) {
+                return true;
+            }
+            int dot = candidate.indexOf('.');
+            if (dot < 0 || dot == candidate.length() - 1) break;
+            candidate = candidate.substring(dot + 1);
+        }
+        return false;
+    }
+
+    private static boolean isSameSiteOrSubdomain(String hostA, String hostB) {
+        if (hostA.isEmpty() || hostB.isEmpty()) return false;
+        return hostA.equals(hostB) || hostA.endsWith("." + hostB) || hostB.endsWith("." + hostA);
+    }
+
+    private static String extractHost(String url) {
+        if (url == null || url.isEmpty()) return "";
+        try {
+            String host = Uri.parse(url).getHost();
+            return host != null ? host.toLowerCase() : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String extractOrigin(String url) {
+        if (url == null || url.isEmpty()) return "";
+        try {
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null) return "";
+            int port = uri.getPort();
+            String base = scheme.toLowerCase() + "://" + host.toLowerCase();
+            return port > 0 ? base + ":" + port : base;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+}

@@ -1,0 +1,120 @@
+.mobile-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.mobile-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-safe-x {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.mobile-touch {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.mobile-tap-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.mobile-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+.mobile-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background-color: rgba(9, 9, 11, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.mobile-sheet {
+  width: 100%;
+  max-height: 86vh;
+  border-top-left-radius: 1.5rem;
+  border-top-right-radius: 1.5rem;
+  border-top: 1px solid var(--priva-border);
+  background-color: var(--priva-surface);
+  color: var(--priva-text);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.mobile-tab-switcher {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--priva-bg);
+  color: var(--priva-text);
+}
+
+.mobile-pb-2 {
+  padding-bottom: 0.5rem;
+}
+
+.mobile-header {
+  position: relative;
+  z-index: 30;
+}
+
+.mobile-omnibox-popover {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  top: 3rem;
+  z-index: 50;
+}
+
+.mobile-engine-popover {
+  position: absolute;
+  left: 0.75rem;
+  top: 3rem;
+  z-index: 50;
+}
+
+.mobile-engine-name {
+  max-width: 72px;
+}
+
+.mobile-tab-badge {
+  min-width: 28px;
+}
+
+.mobile-tab-card {
+  min-height: 124px;
+}
+
+.mobile-sheet-handle {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+  background-color: rgba(161, 161, 170, 0.4);
+}
+
+.mobile-private-glow {
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.48);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

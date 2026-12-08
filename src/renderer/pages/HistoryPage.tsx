@@ -1,0 +1,157 @@
+import React, { useEffect, useState } from 'react';
+import { History, Search, Trash2, Globe } from 'lucide-react';
+import type { HistoryEntry } from '../../shared/types';
+
+export interface HistoryPageProps {
+  activeTabId?: string;
+  onNavigate?: (url: string) => void;
+}
+
+export const HistoryPage: React.FC<HistoryPageProps> = ({ activeTabId, onNavigate }) => {
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [query, setQuery] = useState('');
+
+  const loadHistory = async (searchQuery = '') => {
+    try {
+      const list = searchQuery.trim()
+        ? await window.priva.history.search(searchQuery.trim())
+        : await window.priva.history.list(200);
+      setEntries(list);
+    } catch {
+      setEntries([]);
+    }
+  };
+
+  useEffect(() => {
+    void loadHistory(query);
+  }, [query]);
+
+  const navigate = async (url: string) => {
+    if (onNavigate) {
+      onNavigate(url);
+      return;
+    }
+    if (activeTabId) {
+      await window.priva.tabs.navigate(activeTabId, url);
+      return;
+    }
+    const tabs = await window.priva.tabs.list();
+    const active = tabs.find((t) => t.active) ?? tabs[0];
+    if (active) {
+      await window.priva.tabs.navigate(active.id, url);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    await window.priva.history.delete(id);
+    setEntries((prev) => prev.filter((e) => e.id !== id));
+  };
+
+  const handleClearRange = async (range: 'hour' | 'day' | 'week' | 'all') => {
+    await window.priva.history.clearRange(range);
+    await loadHistory(query);
+  };
+
+  return (
+    <div className="h-full w-full overflow-y-auto bg-[var(--priva-bg)] text-[var(--priva-text)] p-6">
+      <div className="max-w-4xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-purple-600/15 border border-purple-500/25 flex items-center justify-center">
+              <History className="w-5 h-5 text-purple-400" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold">History</h1>
+              <p className="text-xs text-[var(--priva-text-muted)]">
+                {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['hour', 'day', 'week', 'all'] as const).map((range) => (
+              <button
+                key={range}
+                type="button"
+                onClick={() => void handleClearRange(range)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                  range === 'all'
+                    ? 'border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+                    : 'border-[var(--priva-border)] bg-[var(--priva-surface)] hover:border-purple-500/40'
+                }`}
+              >
+                {range === 'hour'
+                  ? 'Clear Last Hour'
+                  : range === 'day'
+                  ? 'Clear 24h'
+                  : range === 'week'
+                  ? 'Clear 7d'
+                  : 'Clear All'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Search */}
+        <div className="flex items-center gap-2.5 px-3.5 h-10 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)]">
+          <Search className="w-4 h-4 text-[var(--priva-text-muted)]" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search history by title or URL..."
+            className="flex-1 bg-transparent text-xs focus:outline-none"
+          />
+        </div>
+
+        {/* List */}
+        {entries.length === 0 ? (
+          <div className="p-10 text-center rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] text-xs text-[var(--priva-text-muted)]">
+            No browsing history found.
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] divide-y divide-[var(--priva-border)]">
+            {entries.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--priva-bg)]/40 transition-colors"
+              >
+                <button
+                  type="button"
+                  onClick={() => void navigate(item.url)}
+                  className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                >
+                  <Globe className="w-4 h-4 text-purple-400 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium truncate">
+                      {item.title || item.url}
+                    </p>
+                    <p className="text-[11px] text-[var(--priva-text-muted)] truncate">
+                      {item.url}
+                    </p>
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-[11px] text-[var(--priva-text-muted)] hidden sm:inline">
+                    {new Date(item.visitedAt).toLocaleString()}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(item.id)}
+                    title="Delete entry"
+                    className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default HistoryPage;

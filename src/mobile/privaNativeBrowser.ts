@@ -1,0 +1,57 @@
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+
+export interface PrivaNativeBrowserPlugin {
+  syncPrivacyConfig(options: {
+    shieldsEnabled: boolean;
+    blockAds: boolean;
+    blockTrackers: boolean;
+    blockThirdPartyCookies: boolean;
+    preferHttps: boolean;
+    blockedDomains: string[];
+    allowlist: string[];
+  }): Promise<void>;
+  setBounds(bounds: { x: number; y: number; width: number; height: number }): Promise<void>;
+  setVisible(options: { visible: boolean }): Promise<void>;
+  loadUrl(options: { tabId: string; url: string; isPrivate: boolean }): Promise<void>;
+  switchTab(options: { tabId: string }): Promise<void>;
+  goBack(options: { tabId: string }): Promise<{ handled: boolean }>;
+  goForward(options: { tabId: string }): Promise<{ handled: boolean }>;
+  reload(options: { tabId: string }): Promise<void>;
+  stopLoading(options: { tabId: string }): Promise<void>;
+  closeTab(options: { tabId: string }): Promise<void>;
+  clearBrowsingData(options: { cookies: boolean; cache: boolean }): Promise<void>;
+  addListener(
+    eventName: 'tabNavigationState',
+    listenerFunc: (data: {
+      tabId: string;
+      url: string;
+      title: string;
+      isLoading: boolean;
+      canGoBack: boolean;
+      canGoForward: boolean;
+    }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'requestBlocked',
+    listenerFunc: (data: {
+      url: string;
+      domain: string;
+      siteOrigin: string;
+      category: 'ad' | 'tracker';
+    }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'sslError',
+    listenerFunc: (data: { tabId: string; url: string; error: string }) => void
+  ): Promise<PluginListenerHandle>;
+}
+
+export const PrivaNativeBrowser = registerPlugin<PrivaNativeBrowserPlugin>('PrivaBrowser');
+
+export function isPrivaNativeAvailable(): boolean {
+  try {
+    return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('PrivaBrowser');
+  } catch {
+    return false;
+  }
+}

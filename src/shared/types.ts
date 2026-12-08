@@ -1,0 +1,235 @@
+export type ThemeMode = 'dark' | 'light' | 'system';
+
+export type SearchEngineId = 'duckduckgo' | 'brave' | 'startpage' | 'google' | 'custom';
+
+export interface SearchEngineConfig {
+  id: SearchEngineId;
+  name: string;
+  searchUrl: string; // Use {query} placeholder
+  suggestUrl?: string;
+}
+
+export type DnsProviderId = 'system' | 'cloudflare' | 'quad9' | 'mullvad' | 'custom';
+
+export interface DnsProviderConfig {
+  id: DnsProviderId;
+  name: string;
+  dohUrl: string;
+  description: string;
+}
+
+export type InternalPage =
+  | 'priva://newtab'
+  | 'priva://privacy'
+  | 'priva://settings'
+  | 'priva://history'
+  | 'priva://bookmarks'
+  | 'priva://downloads'
+  | 'priva://player'
+  | 'priva://performance';
+
+export interface TabInfo {
+  id: string;
+  title: string;
+  url: string;
+  favicon?: string;
+  isLoading: boolean;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  isPinned: boolean;
+  isPrivate: boolean;
+  isAudible: boolean;
+  isMuted: boolean;
+  securityState: 'secure' | 'insecure' | 'internal' | 'warning';
+  certificateInfo?: CertificateSummary;
+  error?: string;
+  active: boolean;
+}
+
+export interface CertificateSummary {
+  subjectName: string;
+  issuerName: string;
+  validStart: number;
+  validExpiry: number;
+}
+
+export interface ClosedTabEntry {
+  url: string;
+  title: string;
+  favicon?: string;
+  closedAt: number;
+}
+
+export interface BookmarkItem {
+  id: string;
+  title: string;
+  url: string;
+  folder: string;
+  favicon?: string;
+  createdAt: number;
+}
+
+export interface HistoryEntry {
+  id: string;
+  url: string;
+  title: string;
+  favicon?: string;
+  visitedAt: number;
+  visitCount: number;
+}
+
+export type DownloadState = 'progressing' | 'paused' | 'completed' | 'cancelled' | 'interrupted';
+
+export interface DownloadItemInfo {
+  id: string;
+  filename: string;
+  url: string;
+  savePath: string;
+  receivedBytes: number;
+  totalBytes: number;
+  speedBytesPerSec: number;
+  state: DownloadState;
+  startedAt: number;
+  completedAt?: number;
+  isPrivate: boolean;
+  canResume: boolean;
+}
+
+export type PermissionType =
+  | 'camera'
+  | 'microphone'
+  | 'geolocation'
+  | 'notifications'
+  | 'clipboard'
+  | 'popups'
+  | 'downloads'
+  | 'media';
+
+export type PermissionDecision = 'allow' | 'allow-once' | 'deny';
+
+export interface PermissionRequestPayload {
+  id: string;
+  origin: string;
+  permission: PermissionType;
+  tabId: string;
+}
+
+export interface SitePermissionRecord {
+  id: string;
+  origin: string;
+  permission: PermissionType;
+  decision: 'allow' | 'deny';
+  updatedAt: number;
+}
+
+export interface FilterListInfo {
+  id: string;
+  name: string;
+  description: string;
+  url: string;
+  enabled: boolean;
+  ruleCount: number;
+  lastUpdated: number;
+  isCustom?: boolean;
+}
+
+export interface PrivacyStats {
+  adsBlocked: number;
+  trackersBlocked: number;
+  requestsBlocked: number;
+  cookiesBlocked: number;
+  httpsUpgrades: number;
+  sessionStart: number;
+  perSite: Record<string, { ads: number; trackers: number; cookies: number }>;
+  recentBlocked: Array<{
+    url: string;
+    domain: string;
+    category: 'ad' | 'tracker' | 'cookie';
+    siteOrigin: string;
+    timestamp: number;
+  }>;
+}
+
+export interface SitePrivacySettings {
+  origin: string;
+  shieldsEnabled: boolean;
+  blockAds: boolean;
+  blockTrackers: boolean;
+  blockThirdPartyCookies: boolean;
+}
+
+export interface PrivaSettings {
+  general: {
+    homepage: string;
+    startupMode: 'newtab' | 'homepage' | 'restore';
+    searchEngine: SearchEngineId;
+    customSearchUrl: string;
+    language: string;
+    downloadDirectory: string;
+    askWhereToSave: boolean;
+  };
+  privacy: {
+    adBlocking: boolean;
+    trackerBlocking: boolean;
+    thirdPartyCookieBlocking: boolean;
+    referrerPolicy: 'strict-origin-when-cross-origin' | 'no-referrer' | 'same-origin';
+    webrtcPolicy: 'default' | 'disable_non_proxied_udp';
+    fingerprintingReduction: boolean;
+    dnsProvider: DnsProviderId;
+    customDohUrl: string;
+    doNotTrack: boolean;
+  };
+  security: {
+    preferHttps: boolean;
+    warnInsecureHttp: boolean;
+    blockPopups: boolean;
+  };
+  appearance: {
+    theme: ThemeMode;
+    accentColor: string;
+    showBookmarkBar: boolean;
+    showSidebar: boolean;
+    compactMode: boolean;
+    wallpaper: string;
+  };
+  player: {
+    defaultSpeed: number;
+    autoplay: boolean;
+    subtitlesEnabled: boolean;
+  };
+}
+
+export interface ShortcutItem {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface PerformanceMetrics {
+  cpuPercent: number;
+  memoryMB: number;
+  totalPrivateMemoryMB: number;
+  activeTabs: number;
+  processCount: number;
+  timestamp: number;
+}
+
+export interface SearchSuggestion {
+  type: 'history' | 'bookmark' | 'search' | 'url';
+  title: string;
+  url: string;
+}
+
+export interface MediaSourcePayload {
+  url: string;
+  title?: string;
+  subtitleUrl?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  type: 'info' | 'warning' | 'error' | 'success';
+  title: string;
+  message: string;
+  timestamp: number;
+}
