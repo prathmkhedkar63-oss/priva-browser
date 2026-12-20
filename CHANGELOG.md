@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.5
+- Android: Kept the address/search bar at the bottom regardless of legacy saved position settings, and removed the obsolete top-position controls.
+- Android: Added bottom safe-area padding to the navigation bar so controls remain clear of the system home indicator.
+
 ## 1.4.4
 - Android: Fixed edge-to-edge `WindowInsets` (`systemBars`, `displayCutout`, and `ime`) in `MainActivity.java` so nothing overlaps the top status bar, notification shade, camera cutout, or bottom system navigation bar.
 - Android: Kept the bottom navigation taskbar (`min-h-[52px]`) always visible above system bars with matching `#09090B` dark system bar styling and zero white launch flash.

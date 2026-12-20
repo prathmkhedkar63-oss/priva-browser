@@ -483,7 +483,6 @@ export function MobileApp(): React.ReactElement {
   };
 
   const currentEngine = SEARCH_ENGINES[settings.general.searchEngine] ?? SEARCH_ENGINES.google;
-  const isBottomOmnibox = settings.appearance.omniboxPosition !== 'top';
   const showOnboarding = !settings.appearance.onboardingDone;
   const securityState = activeTab?.securityState ?? 'internal';
   const isOriginAllowlisted = Boolean(
@@ -827,7 +826,7 @@ export function MobileApp(): React.ReactElement {
     }
   };
 
-  // Move omnibox header to bottom when omniboxPosition === 'bottom' (default)
+  // Keep the mobile omnibox at the bottom for one-handed access.
   const visibleTabs = useMemo(() => {
     const q = tabSearch.trim().toLowerCase();
     return tabs.filter((t) => {
@@ -901,12 +900,10 @@ export function MobileApp(): React.ReactElement {
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-[var(--priva-bg)] text-[var(--priva-text)] select-none">
-      {/* Mobile Chrome (Top or Bottom depending on omniboxPosition) */}
+      {/* Mobile Chrome with a fixed bottom omnibox */}
       <header
         ref={topChromeRef}
-        className={`mobile-header shrink-0 ${
-          isBottomOmnibox ? 'mobile-omnibox-bottom order-2 border-t' : 'order-1 mobile-safe-top border-b'
-        } mobile-safe-x transition-colors ${
+        className={`mobile-header mobile-omnibox-bottom order-2 shrink-0 border-t mobile-safe-x transition-colors ${
           isPrivate
             ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -1323,9 +1320,7 @@ export function MobileApp(): React.ReactElement {
       {/* Main Viewport */}
       <main
         ref={contentRef}
-        className={`flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)] ${
-          isBottomOmnibox ? 'order-1 mobile-safe-top' : 'order-2'
-        }`}
+        className="order-1 mobile-safe-top flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)]"
       >
         {isInternal ? renderInternalPage() : renderExternalViewport()}
       </main>
@@ -1335,7 +1330,7 @@ export function MobileApp(): React.ReactElement {
         aria-label="Mobile browser navigation"
         onTouchStart={handleBottomSwipeStart}
         onTouchEnd={handleBottomSwipeEnd}
-        className={`order-3 shrink-0 min-h-[52px] border-t mobile-safe-x px-2 py-1 flex items-center justify-between transition-colors ${
+        className={`order-3 shrink-0 min-h-[52px] border-t mobile-safe-bottom mobile-safe-x px-2 py-1 flex items-center justify-between transition-colors ${
           isPrivate
             ? 'bg-gradient-to-r from-purple-950/35 via-[var(--priva-bg)] to-purple-950/35 border-purple-500/35'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -1630,7 +1625,7 @@ export function MobileApp(): React.ReactElement {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5">
                 <button
                   type="button"
                   onClick={() => void handleToggleTheme()}
@@ -1646,26 +1641,6 @@ export function MobileApp(): React.ReactElement {
                       ? 'Light Theme'
                       : 'Dark Theme'}
                   </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const updated = await window.priva.settings.update({
-                      appearance: {
-                        ...settings.appearance,
-                        omniboxPosition: isBottomOmnibox ? 'top' : 'bottom',
-                      },
-                    });
-                    setSettings(updated);
-                  }}
-                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-xs font-semibold mobile-touch"
-                >
-                  {isBottomOmnibox ? (
-                    <ChevronUp className="w-4 h-4 text-purple-400 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-purple-400 shrink-0" />
-                  )}
-                  <span>{isBottomOmnibox ? 'Bar at Top' : 'Bar at Bottom'}</span>
                 </button>
               </div>
 
@@ -1797,33 +1772,6 @@ export function MobileApp(): React.ReactElement {
                     }`}
                   >
                     {id === 'google' ? 'Google' : id === 'duckduckgo' ? 'DDG' : 'Brave'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--priva-text-muted)]">
-                Address Bar
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {(['bottom', 'top'] as const).map((pos) => (
-                  <button
-                    key={pos}
-                    type="button"
-                    onClick={() =>
-                      setSettings((prev) => ({
-                        ...prev,
-                        appearance: { ...prev.appearance, omniboxPosition: pos },
-                      }))
-                    }
-                    className={`py-2 rounded-xl text-xs font-semibold capitalize border mobile-touch ${
-                      (settings.appearance.omniboxPosition ?? 'bottom') === pos
-                        ? 'bg-[#7C3AED] border-purple-400 text-white'
-                        : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
-                    }`}
-                  >
-                    {pos}
                   </button>
                 ))}
               </div>
