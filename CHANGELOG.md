@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1
+- Android: Fixed release signing pipeline so tagged releases are consistently signed with the permanent release keystore (enables in-place updates without uninstalling).
+- Android: Added fullscreen HTML5 / YouTube video playback (`onShowCustomView` / `onHideCustomView`) with hardware back exit.
+- Android: Fixed same-site YouTube and streaming pre-roll ad blocking paths while preserving `googlevideo.com` / `ytimg.com` / `ttvnw.net` / `vimeocdn.com` / `dmcdn.net`.
+- Android: Fixed premature loading spinner / progress bar flicker on `onReceivedTitle`.
+- Privacy: Live Force Dark Sites toggling without page reload, and restored video `muted` / `playbackRate` state after skipped ads.
+- Privacy: Removed `.ytp-ad-module` from CSS hiding so skip buttons remain clickable if an ad appears.
+- Desktop: Fixed horizontal unified tab bar drag-region overflow behavior.
+
 ## 1.4.0
 - UI: Website favicons with initial fallbacks across tabs, shortcuts, bookmarks, history, address bar suggestions, and the mobile tab grid.
 - UI: Google set as default search engine with colored engine badge and one-tap switcher (still customizable to DuckDuckGo, Brave, Startpage, or Custom).

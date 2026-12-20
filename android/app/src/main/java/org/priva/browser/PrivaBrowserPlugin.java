@@ -54,6 +54,8 @@ public class PrivaBrowserPlugin extends Plugin {
     private final Set<String> allowlistOrigins = ConcurrentHashMap.newKeySet();
 
     private FrameLayout overlayContainer = null;
+    private View customVideoView = null;
+    private WebChromeClient.CustomViewCallback customVideoCallback = null;
 
     private volatile boolean shieldsEnabled = true;
     private volatile boolean blockAds = true;
@@ -119,6 +121,12 @@ public class PrivaBrowserPlugin extends Plugin {
                             ? WebSettings.MIXED_CONTENT_NEVER_ALLOW
                             : WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                     );
+                }
+                if (activeTabId != null) {
+                    WebView active = tabViews.get(activeTabId);
+                    if (active != null) {
+                        injectPageScript(active, active.getUrl());
+                    }
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Failed to update WebView privacy config", e);
@@ -440,6 +448,10 @@ public class PrivaBrowserPlugin extends Plugin {
     }
 
     public boolean handleHardwareBackPressed() {
+        if (customVideoView != null) {
+            hideCustomVideoView();
+            return true;
+        }
         if (!containerVisible || activeTabId == null) {
             return false;
         }
@@ -574,6 +586,27 @@ public class PrivaBrowserPlugin extends Plugin {
                     if (!pageOrigin.isEmpty() && allowlistOrigins.contains(pageOrigin)) {
                         return super.shouldInterceptRequest(view, request);
                     }
+                    // Never block legitimate video streaming CDNs
+                    if (isAllowedMediaCdn(host)) {
+                        return super.shouldInterceptRequest(view, request);
+                    }
+
+                    // Block known YouTube & streaming pre-roll ad paths even on first-party domains
+                    String reqPath = reqUri.getPath() != null ? reqUri.getPath().toLowerCase() : "";
+                    if (matchesAdPath(host, reqPath)) {
+                        final String blockedUrl = reqUri.toString();
+                        final String blockedHost = host;
+                        final String siteOrig = pageOrigin;
+                        getActivity().runOnUiThread(() ->
+                            emitBlockedEvent(blockedUrl, blockedHost, siteOrig)
+                        );
+                        return new WebResourceResponse(
+                            "text/plain",
+                            "utf-8",
+                            new ByteArrayInputStream(new byte[0])
+                        );
+                    }
+
                     String pageHost = extractHost(pageUrl);
                     if (isSameSiteOrSubdomain(host, pageHost)) {
                         return super.shouldInterceptRequest(view, request);
@@ -645,7 +678,35 @@ public class PrivaBrowserPlugin extends Plugin {
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);
-                emitNavState(tabId, view, false);
+                emitNavState(tabId, view, view.getProgress() < 100);
+            }
+
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (customVideoView != null) {
+                    callback.onCustomViewHidden();
+                    return;
+                }
+                customVideoView = view;
+                customVideoCallback = callback;
+                ViewGroup decor = (ViewGroup) getActivity().getWindow().getDecorView();
+                decor.addView(
+                    customVideoView,
+                    new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                );
+                decor.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                );
+            }
+
+            @Override
+            public void onHideCustomView() {
+                hideCustomVideoView();
             }
 
             @Override
@@ -776,6 +837,43 @@ public class PrivaBrowserPlugin extends Plugin {
         data.put("siteOrigin", siteOrigin);
         data.put("category", "tracker");
         notifyListeners("requestBlocked", data);
+    }
+
+    private void hideCustomVideoView() {
+        if (customVideoView == null) return;
+        ViewGroup decor = (ViewGroup) getActivity().getWindow().getDecorView();
+        decor.removeView(customVideoView);
+        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        if (customVideoCallback != null) {
+            customVideoCallback.onCustomViewHidden();
+            customVideoCallback = null;
+        }
+        customVideoView = null;
+    }
+
+    private static boolean isAllowedMediaCdn(String host) {
+        return host.endsWith("googlevideo.com")
+            || host.endsWith("ytimg.com")
+            || host.endsWith("ggpht.com")
+            || host.endsWith("ttvnw.net")
+            || host.endsWith("vimeocdn.com")
+            || host.endsWith("dmcdn.net");
+    }
+
+    private static boolean matchesAdPath(String host, String path) {
+        if (host.contains("youtube.com") || host.contains("youtu.be")) {
+            if (path.contains("/pagead/")
+                || path.contains("/api/stats/ads")
+                || path.contains("/ptracking")
+                || path.contains("/get_midroll_info")
+                || path.contains("/youtubei/v1/player/ad_break")) {
+                return true;
+            }
+        }
+        return path.contains("/vast.xml")
+            || path.contains("/vmap.xml")
+            || path.contains("/preroll")
+            || path.contains("/midroll");
     }
 
     private boolean matchesBlockedDomain(String host) {

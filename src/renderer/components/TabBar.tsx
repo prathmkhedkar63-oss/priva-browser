@@ -374,7 +374,7 @@ export const TabBar: React.FC<TabBarProps> = ({
 
   return (
     <div
-      className={`${unified ? 'app-drag' : ''} w-full flex items-center gap-1.5 px-2 border-b bg-[var(--priva-bg)] select-none overflow-x-auto ${
+      className={`${unified ? 'app-drag' : ''} w-full flex items-center gap-1.5 px-2 border-b bg-[var(--priva-bg)] select-none overflow-hidden ${
         isPrivate && unified
           ? 'bg-gradient-to-r from-[#140B24] via-[var(--priva-bg)] to-[#140B24] border-purple-500/30'
           : 'border-[var(--priva-border)]'

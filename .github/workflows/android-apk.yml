@@ -58,7 +58,11 @@ jobs:
             rm -f "$PRIVA_KEYSTORE_PATH"
             cp android/app/build/outputs/apk/release/app-release.apk "PRIVA-${REF_SAFE}-android-release.apk"
           else
-            echo "::warning::Release signing secrets not set; building unsigned debug APK."
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+              echo "::error::Release signing secrets are missing or empty for tag ${GITHUB_REF_NAME}. Refusing to publish a debug-signed release APK."
+              exit 1
+            fi
+            echo "::warning::Release signing secrets not set; building unsigned debug APK for non-tag ref."
             cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon $VER_ARGS
             cd ..
             cp android/app/build/outputs/apk/debug/app-debug.apk "PRIVA-${REF_SAFE}-android-debug.apk"

@@ -1,6 +1,6 @@
 /** Selector data for page cleanup; edit here when YouTube / CMP markup changes. */
 export const YT_HIDE = [
-  '#player-ads', '#masthead-ad', '.ytp-ad-module', '.ytp-ad-overlay-container', '.ytp-ad-image-overlay',
+  '#player-ads', '#masthead-ad', '.ytp-ad-overlay-container', '.ytp-ad-image-overlay',
   'ytd-ad-slot-renderer', 'ytd-in-feed-ad-layout-renderer', 'ytd-display-ad-renderer',
   'ytd-promoted-sparkles-web-renderer', 'ytd-promoted-video-renderer', 'ytd-banner-promo-renderer',
   'ytd-statement-banner-renderer', 'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer',
