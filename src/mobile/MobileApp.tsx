@@ -420,38 +420,7 @@ export function MobileApp(): React.ReactElement {
       .catch(() => {});
   }, [isNativeWebView, isInternal, hasBlockingOverlay, activeTab?.error]);
 
-  // Android hardware/gesture back: close UI layers first, then navigate, then minimize
-  const backStateRef = useRef({ tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal });
-  backStateRef.current = { tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal };
-  useEffect(() => {
-    if (!isNativeWebView) return;
-    let handle: { remove: () => Promise<void> } | undefined;
-    let cancelled = false;
-    void PrivaNativeBrowser.addListener('hardwareBack', () => {
-      const st = backStateRef.current;
-      if (st.showTabSwitcher) return setShowTabSwitcher(false);
-      if (st.showMenuSheet) return setShowMenuSheet(false);
-      if (st.showFindBar) return handleCloseFindBar();
-      if (showSuggestions || showEngineMenu || showSecurityPopover || showShieldsPopover) {
-        return closeAllOverlays();
-      }
-      if (st.activeTab?.canGoBack) return void window.priva.tabs.back(st.activeTab.id);
-      if (st.isInternal && st.normalizedInternal !== 'priva://newtab' && st.activeTab) {
-        return void window.priva.tabs.navigate(st.activeTab.id, 'priva://newtab');
-      }
-      if (st.tabs.length > 1 && st.activeTab) return void window.priva.tabs.close(st.activeTab.id);
-      void PrivaNativeBrowser.exitApp().catch(() => {});
-    }).then((h) => {
-      if (cancelled) void h.remove();
-      else handle = h;
-    });
-    return () => {
-      cancelled = true;
-      void handle?.remove();
-    };
-  }, [isNativeWebView, showSuggestions, showEngineMenu, showSecurityPopover, showShieldsPopover]);
-
-  const fetchSuggestions = (query: string) => {
+const fetchSuggestions = (query: string) => {
     if (debounceRef.current) {
       window.clearTimeout(debounceRef.current);
     }
@@ -608,6 +577,45 @@ export function MobileApp(): React.ReactElement {
       void window.priva.tabs.stopFindInPage(activeTab.id);
     }
   }, [activeTab]);
+
+  // Android hardware/gesture back: close UI layers first, then navigate, then minimize
+  const backStateRef = useRef({ tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal });
+  backStateRef.current = { tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal };
+  useEffect(() => {
+    if (!isNativeWebView) return;
+    let handle: { remove: () => Promise<void> } | undefined;
+    let cancelled = false;
+    void PrivaNativeBrowser.addListener('hardwareBack', () => {
+      const st = backStateRef.current;
+      if (st.showTabSwitcher) return setShowTabSwitcher(false);
+      if (st.showMenuSheet) return setShowMenuSheet(false);
+      if (st.showFindBar) return handleCloseFindBar();
+      if (showSuggestions || showEngineMenu || showSecurityPopover || showShieldsPopover) {
+        return closeAllOverlays();
+      }
+      if (st.activeTab?.canGoBack) return void window.priva.tabs.back(st.activeTab.id);
+      if (st.isInternal && st.normalizedInternal !== 'priva://newtab' && st.activeTab) {
+        return void window.priva.tabs.navigate(st.activeTab.id, 'priva://newtab');
+      }
+      if (st.tabs.length > 1 && st.activeTab) return void window.priva.tabs.close(st.activeTab.id);
+      void PrivaNativeBrowser.exitApp().catch(() => {});
+    }).then((h) => {
+      if (cancelled) void h.remove();
+      else handle = h;
+    });
+    return () => {
+      cancelled = true;
+      void handle?.remove();
+    };
+  }, [
+    isNativeWebView,
+    showSuggestions,
+    showEngineMenu,
+    showSecurityPopover,
+    showShieldsPopover,
+    closeAllOverlays,
+    handleCloseFindBar,
+  ]);
 
   const handleNativeBackAction = useCallback(
     (action: string) => {
