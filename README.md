@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://github.com/prathmkhedkar63-oss/priva-browser">
-    <img src="assets/priva-header.svg" alt="PRIVA Browser" width="100%" />
+    <img src="assets/gifs/priva-hero.gif" alt="PRIVA Browser" width="100%" />
   </a>
 
   <br />
@@ -22,6 +22,14 @@
 </div>
 
 <br />
+
+<p align="center">
+  <img src="assets/gifs/priva-shields.gif" alt="PRIVA Shields Animated Demo" width="100%" />
+</p>
+
+<p align="center">
+  <img src="assets/gifs/priva-platforms.gif" alt="PRIVA Cross-Platform Architecture" width="100%" />
+</p>
 
 <p align="center">
   <img src="assets/github-showcase.png" alt="PRIVA Desktop and Android Preview" width="100%" />
