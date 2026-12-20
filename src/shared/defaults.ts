@@ -140,7 +140,7 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     compactMode: false,
     wallpaper: 'aurora',
     tabLayout: 'horizontal',
-    omniboxPosition: 'bottom',
+    omniboxPosition: 'auto',
     forceDarkSites: false,
     onboardingDone: false,
   },

@@ -7,12 +7,16 @@ import {
 } from '../src/shared/favicons';
 
 describe('favicons helpers', () => {
-  it('returns high-res favicon URLs for external http(s) sites', () => {
+  it('uses only same-origin or local favicons and avoids external lookup requests', () => {
     expect(getFaviconUrl('https://github.com/prathmkhedkar63-oss/priva-browser')).toBe(
-      'https://www.google.com/s2/favicons?domain=github.com&sz=64'
+      ''
     );
-    expect(getFaviconUrl('https://example.com', 'https://cdn.example.com/icon.png')).toBe(
-      'https://cdn.example.com/icon.png'
+    expect(getFaviconUrl('https://example.com', 'https://example.com/icon.png')).toBe(
+      'https://example.com/icon.png'
+    );
+    expect(getFaviconUrl('https://example.com', 'https://cdn.example.com/icon.png')).toBe('');
+    expect(getFaviconUrl('https://example.com', 'data:image/png;base64,abc')).toBe(
+      'data:image/png;base64,abc'
     );
   });
 

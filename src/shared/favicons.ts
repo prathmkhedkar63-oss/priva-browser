@@ -1,13 +1,10 @@
-import { getHostnameSafe, isInternalUrl } from './url';
+import { getHostnameSafe, getOriginSafe, isInternalUrl } from './url';
 
 /**
- * Returns a clean high-resolution favicon URL for external http(s) URLs.
- * Callers should attach an `onError` fallback to initials when offline or blocked.
+ * Uses only a page's own favicon or an already-local image; never sends UI-only
+ * favicon lookups to an external aggregation service.
  */
-export function getFaviconUrl(url: string, explicitFavicon?: string, size = 64): string {
-  if (explicitFavicon && /^https?:\/\//i.test(explicitFavicon)) {
-    return explicitFavicon;
-  }
+export function getFaviconUrl(url: string, explicitFavicon?: string): string {
   if (!url || isInternalUrl(url) || url.startsWith('file://')) {
     return '';
   }
@@ -15,7 +12,10 @@ export function getFaviconUrl(url: string, explicitFavicon?: string, size = 64):
   if (!host || host === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
     return '';
   }
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=${size}`;
+  if (!explicitFavicon) return '';
+  if (/^(?:data:image\/|blob:)/i.test(explicitFavicon)) return explicitFavicon;
+  if (!/^https?:\/\//i.test(explicitFavicon)) return '';
+  return getOriginSafe(explicitFavicon) === getOriginSafe(url) ? explicitFavicon : '';
 }
 
 export function getSiteInitial(titleOrUrl: string): string {

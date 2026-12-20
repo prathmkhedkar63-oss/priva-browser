@@ -1,6 +1,7 @@
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
 import { buildPageScript } from '../shared/pageScripts';
 import { getNavigationErrorMessage } from './navigationErrorMessage';
+import { getMobilePerformanceMetrics } from './mobilePerformance';
 import {
   DEFAULT_FILTER_LISTS,
   DEFAULT_SETTINGS,
@@ -470,6 +471,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
   const permissionPromptListeners = new Set<(req: PermissionRequestPayload) => void>();
   const mediaListeners = new Set<(payload: MediaSourcePayload) => void>();
   const notificationListeners = new Set<(n: AppNotification) => void>();
+  const lastProgressEmit = new Map<string, number>();
 
   // Load persisted state
   const loadSettings = (): PrivaSettings => {
@@ -577,15 +579,20 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
     }
   };
 
+  let statsUpdateTimer: ReturnType<typeof setTimeout> | null = null;
   const emitStatsUpdated = (): void => {
-    const snapshot: PrivacyStats = {
-      ...stats,
-      perSite: { ...stats.perSite },
-      recentBlocked: [...stats.recentBlocked],
-    };
-    for (const cb of statsListeners) {
-      cb(snapshot);
-    }
+    if (statsUpdateTimer) return;
+    statsUpdateTimer = setTimeout(() => {
+      statsUpdateTimer = null;
+      const snapshot: PrivacyStats = {
+        ...stats,
+        perSite: { ...stats.perSite },
+        recentBlocked: [...stats.recentBlocked],
+      };
+      for (const cb of statsListeners) {
+        cb(snapshot);
+      }
+    }, 100);
   };
 
   const recordBlockedEvent = (
@@ -760,12 +767,18 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
     writeJson(store, STORAGE_KEYS.tabs, normalTabs);
   };
 
+  let tabsUpdateScheduled = false;
   const emitTabsChanged = () => {
-    persistNonPrivateTabs();
-    const snapshot = tabs.map((t) => ({ ...t }));
-    for (const cb of tabListeners) {
-      cb(snapshot);
-    }
+    if (tabsUpdateScheduled) return;
+    tabsUpdateScheduled = true;
+    queueMicrotask(() => {
+      tabsUpdateScheduled = false;
+      persistNonPrivateTabs();
+      const snapshot = tabs.map((t) => ({ ...t }));
+      for (const cb of tabListeners) {
+        cb(snapshot);
+      }
+    });
   };
 
   const syncTabNavigationFlags = (tab: TabInfo) => {
@@ -1040,6 +1053,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
 
         const [removed] = tabs.splice(index, 1);
         historyStacks.delete(tabId);
+        lastProgressEmit.delete(tabId);
         if (isNativePlatform()) {
           void PrivaNativeBrowser.closeTab({ tabId });
         }
@@ -1984,25 +1998,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
                 | undefined)
             : undefined;
 
-        let memoryMB = 36 + tabs.length * 14;
-        let totalPrivateMemoryMB = memoryMB;
-
-        if (perf?.memory && typeof perf.memory.usedJSHeapSize === 'number') {
-          memoryMB = Math.round((perf.memory.usedJSHeapSize / (1024 * 1024)) * 10) / 10;
-          totalPrivateMemoryMB =
-            typeof perf.memory.totalJSHeapSize === 'number'
-              ? Math.round((perf.memory.totalJSHeapSize / (1024 * 1024)) * 10) / 10
-              : memoryMB;
-        }
-
-        return {
-          cpuPercent: 0,
-          memoryMB,
-          totalPrivateMemoryMB,
-          activeTabs: tabs.length,
-          processCount: 1,
-          timestamp: Date.now(),
-        };
+        return getMobilePerformanceMetrics(tabs.length, perf?.memory);
       },
     },
 
@@ -2085,6 +2081,10 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       const target = tabs.find((t) => t.id === data.tabId);
       if (!target) return;
       const clamped = Math.max(0, Math.min(1, Number(data.progress) || 0));
+      const now = Date.now();
+      if (clamped < 1 && now - (lastProgressEmit.get(data.tabId) ?? 0) < 100) return;
+      if (clamped >= 1) lastProgressEmit.delete(data.tabId);
+      else lastProgressEmit.set(data.tabId, now);
       target.progress = clamped;
       target.isLoading = clamped < 1;
       emitTabsChanged();

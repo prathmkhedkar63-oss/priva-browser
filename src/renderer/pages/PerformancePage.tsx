@@ -5,6 +5,7 @@ import type { PerformanceMetrics } from '../../shared/types';
 export const PerformancePage: React.FC = () => {
   const [metrics, setMetrics] = useState<PerformanceMetrics | null>(null);
   const [history, setHistory] = useState<PerformanceMetrics[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -13,10 +14,12 @@ export const PerformancePage: React.FC = () => {
       try {
         const data = await window.priva.performance.getMetrics();
         if (!active) return;
+        setError(null);
         setMetrics(data);
         setHistory((prev) => [...prev.slice(-29), data]);
-      } catch {
-        // Ignore
+      } catch (caught) {
+        if (!active) return;
+        setError(caught instanceof Error ? caught.message : 'Unable to load performance metrics.');
       }
     };
 
@@ -59,6 +62,12 @@ export const PerformancePage: React.FC = () => {
           </div>
         </div>
 
+        {error && (
+          <p role="alert" className="text-sm text-red-400">
+            Performance data unavailable: {error}
+          </p>
+        )}
+
         {/* Metric Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]">
@@ -67,21 +76,32 @@ export const PerformancePage: React.FC = () => {
               <span>CPU Usage</span>
             </div>
             <div className="text-2xl font-bold mt-2 text-purple-400">
-              {metrics ? `${metrics.cpuPercent.toFixed(1)}%` : '--'}
+              {metrics
+                ? metrics.cpuAvailable === false
+                  ? 'N/A'
+                  : `${metrics.cpuPercent.toFixed(1)}%`
+                : '--'}
             </div>
           </div>
 
           <div className="p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]">
             <div className="flex items-center gap-2 text-xs text-[var(--priva-text-muted)]">
               <HardDrive className="w-4 h-4 text-violet-400" />
-              <span>Memory (Working Set)</span>
+              <span>
+                {metrics?.cpuAvailable === false ? 'JavaScript Heap' : 'Memory (Working Set)'}
+              </span>
             </div>
             <div className="text-2xl font-bold mt-2 text-violet-400">
-              {metrics ? `${Math.round(metrics.memoryMB)} MB` : '--'}
+              {metrics?.memoryAvailable === false
+                ? 'N/A'
+                : metrics
+                  ? `${Math.round(metrics.memoryMB)} MB`
+                  : '--'}
             </div>
-            {metrics && (
+            {metrics?.memoryAvailable !== false && metrics && (
               <p className="text-[10px] text-[var(--priva-text-muted)] mt-1">
-                Private: {Math.round(metrics.totalPrivateMemoryMB)} MB
+                {metrics.memorySource === 'js-heap' ? 'Total heap' : 'Private'}:{' '}
+                {Math.round(metrics.totalPrivateMemoryMB)} MB
               </p>
             )}
           </div>
@@ -118,16 +138,22 @@ export const PerformancePage: React.FC = () => {
                 {metrics ? `${metrics.cpuPercent.toFixed(1)}%` : '--'}
               </span>
             </div>
-            <svg viewBox="0 0 100 44" className="w-full h-24 overflow-visible">
-              <polyline
-                fill="none"
-                stroke="#A855F7"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={buildSparklinePoints(cpuValues, 100)}
-              />
-            </svg>
+            {metrics?.cpuAvailable === false ? (
+              <p className="py-8 text-center text-xs text-[var(--priva-text-muted)]">
+                CPU metrics are not exposed by the Android WebView.
+              </p>
+            ) : (
+              <svg viewBox="0 0 100 44" className="w-full h-24 overflow-visible">
+                <polyline
+                  fill="none"
+                  stroke="#A855F7"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={buildSparklinePoints(cpuValues, 100)}
+                />
+              </svg>
+            )}
           </div>
 
           <div className="p-5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]">
@@ -139,16 +165,22 @@ export const PerformancePage: React.FC = () => {
                 {metrics ? `${Math.round(metrics.memoryMB)} MB` : '--'}
               </span>
             </div>
-            <svg viewBox="0 0 100 44" className="w-full h-24 overflow-visible">
-              <polyline
-                fill="none"
-                stroke="#7C3AED"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={buildSparklinePoints(memValues, maxMem)}
-              />
-            </svg>
+            {metrics?.memoryAvailable === false ? (
+              <p className="py-8 text-center text-xs text-[var(--priva-text-muted)]">
+                JavaScript heap metrics are not exposed by this WebView.
+              </p>
+            ) : (
+              <svg viewBox="0 0 100 44" className="w-full h-24 overflow-visible">
+                <polyline
+                  fill="none"
+                  stroke="#7C3AED"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={buildSparklinePoints(memValues, maxMem)}
+                />
+              </svg>
+            )}
           </div>
         </div>
       </div>

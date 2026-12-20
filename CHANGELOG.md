@@ -1,6 +1,11 @@
 # Changelog
 
 ## 1.5.0
+- Performance: Split secondary pages into lazy-loaded routes and add mobile/desktop chunk reports; mobile initial entry plus preloads fell from 106.8 KB to 90.1 KB gzip (15.7%), below the 250 KB target.
+- Performance: Coalesce same-tick mobile tab updates, batch privacy-stat notifications, and throttle native progress updates; Android metrics no longer present estimated memory or zero CPU as measured values.
+- Privacy: Stop sending UI-only favicon lookups to Google's external favicon service; use same-origin or already-local icons with an initials fallback.
+- Android: Add automatic top-bar placement on tablets and bottom placement on phones, with a saved Top/Bottom/Automatic setting and popovers opening into available space.
+- Android: Show retryable DNS/network error pages and synchronize status/navigation bar icon contrast with the selected light or dark theme.
 - Mobile UI: Include mobile sources in Tailwind scanning so production flex ordering and the one-handed bottom omnibox layout are applied correctly.
 - Android: Route hardware Back through open sheets, find controls, omnibox popovers, page history, new tab, and tab closing before minimizing; refresh native WebView bounds on keyboard, viewport, and orientation changes.
 - Mobile: Add app/internal-page recovery boundaries and keep permission prompts and notifications clear of safe areas and the bottom omnibox.

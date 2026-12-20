@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
 import { getMobileBackAction } from './mobileBackAction';
+import { resolveOmniboxPosition } from './mobileLayout';
 import {
   Activity,
   AlertTriangle,
@@ -63,15 +64,35 @@ import {
 } from '../shared/url';
 import { PermissionPrompt } from '../renderer/components/PermissionPrompt';
 import { StatusNotification } from '../renderer/components/StatusNotification';
-import { VideoPlayerPage } from '../renderer/media/VideoPlayerPage';
-import { BookmarksPage } from '../renderer/pages/BookmarksPage';
 import { AppErrorBoundary } from '../renderer/components/AppErrorBoundary';
-import { DownloadsPage } from '../renderer/pages/DownloadsPage';
-import { HistoryPage } from '../renderer/pages/HistoryPage';
+import { PageLoadingFallback } from '../renderer/components/PageLoadingFallback';
 import { NewTabPage } from '../renderer/pages/NewTabPage';
-import { PerformancePage } from '../renderer/pages/PerformancePage';
-import { PrivacyDashboardPage } from '../renderer/pages/PrivacyDashboardPage';
-import { SettingsPage } from '../renderer/pages/SettingsPage';
+
+const BookmarksPage = lazy(() =>
+  import('../renderer/pages/BookmarksPage').then((module) => ({ default: module.BookmarksPage }))
+);
+const DownloadsPage = lazy(() =>
+  import('../renderer/pages/DownloadsPage').then((module) => ({ default: module.DownloadsPage }))
+);
+const HistoryPage = lazy(() =>
+  import('../renderer/pages/HistoryPage').then((module) => ({ default: module.HistoryPage }))
+);
+const PerformancePage = lazy(() =>
+  import('../renderer/pages/PerformancePage').then((module) => ({ default: module.PerformancePage }))
+);
+const PrivacyDashboardPage = lazy(() =>
+  import('../renderer/pages/PrivacyDashboardPage').then((module) => ({
+    default: module.PrivacyDashboardPage,
+  }))
+);
+const SettingsPage = lazy(() =>
+  import('../renderer/pages/SettingsPage').then((module) => ({ default: module.SettingsPage }))
+);
+const VideoPlayerPage = lazy(() =>
+  import('../renderer/media/VideoPlayerPage').then((module) => ({
+    default: module.VideoPlayerPage,
+  }))
+);
 
 export function MobileApp(): React.ReactElement {
   const [tabs, setTabs] = useState<TabInfo[]>([]);
@@ -82,6 +103,9 @@ export function MobileApp(): React.ReactElement {
   const [allowlist, setAllowlist] = useState<string[]>([]);
   const [siteSettings, setSiteSettings] = useState<SitePrivacySettings | null>(null);
   const [pendingMedia, setPendingMedia] = useState<MediaSourcePayload | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(
+    () => (typeof window === 'undefined' ? 0 : window.innerWidth)
+  );
 
   // Omnibox & popovers state
   const [inputValue, setInputValue] = useState('');
@@ -115,6 +139,12 @@ export function MobileApp(): React.ReactElement {
   const debounceRef = useRef<number | null>(null);
   const isNativeWebView = isPrivaNativeAvailable();
 
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', updateViewportWidth);
+    return () => window.removeEventListener('resize', updateViewportWidth);
+  }, []);
+
   const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
   const activeUrl = activeTab?.url ?? 'priva://newtab';
   const isInternal = isInternalUrl(activeUrl);
@@ -123,6 +153,8 @@ export function MobileApp(): React.ReactElement {
   const currentOrigin = getOriginSafe(activeUrl);
   const currentHost = getHostnameSafe(activeUrl);
   const existingBookmark = bookmarks.find((b) => b.url === activeUrl);
+  const isBottomOmnibox =
+    resolveOmniboxPosition(settings.appearance.omniboxPosition, viewportWidth) === 'bottom';
   const backAction = useMemo(
     () =>
       getMobileBackAction({
@@ -1047,7 +1079,11 @@ export function MobileApp(): React.ReactElement {
       {/* Mobile Chrome with a fixed bottom omnibox */}
       <header
         ref={topChromeRef}
-        className={`mobile-header mobile-omnibox-bottom order-2 shrink-0 border-t mobile-safe-x transition-colors ${
+        className={`mobile-header shrink-0 mobile-safe-x transition-colors ${
+          isBottomOmnibox
+            ? 'mobile-omnibox-bottom order-2 border-t'
+            : 'order-1 border-b mobile-safe-top'
+        } ${
           isPrivate
             ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -1464,9 +1500,15 @@ export function MobileApp(): React.ReactElement {
       {/* Main Viewport */}
       <main
         ref={contentRef}
-        className="order-1 mobile-safe-top flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)]"
+        className={`flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)] ${
+          isBottomOmnibox ? 'order-1 mobile-safe-top' : 'order-2'
+        }`}
       >
-        {isInternal ? renderInternalPage() : renderExternalViewport()}
+        {isInternal ? (
+          <Suspense fallback={<PageLoadingFallback />}>{renderInternalPage()}</Suspense>
+        ) : (
+          renderExternalViewport()
+        )}
       </main>
 
       {/* Bottom Thumb Navigation Bar (swipe left/right to switch tabs, swipe up for tab grid) */}

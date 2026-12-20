@@ -117,6 +117,16 @@ body,
   bottom: 3.35rem;
 }
 
+.mobile-omnibox-bottom .mobile-omnibox-popover {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.mobile-omnibox-popover {
+  display: flex;
+  flex-direction: column;
+}
+
 .mobile-omnibox-bottom .mobile-progress-track {
   bottom: auto;
   top: 0;

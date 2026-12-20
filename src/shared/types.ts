@@ -235,7 +235,7 @@ export interface PrivaSettings {
     compactMode: boolean;
     wallpaper: string;
     tabLayout: 'horizontal' | 'vertical';
-    omniboxPosition: 'top' | 'bottom';
+    omniboxPosition: 'auto' | 'top' | 'bottom';
     forceDarkSites: boolean;
     onboardingDone: boolean;
   };
@@ -259,6 +259,9 @@ export interface PerformanceMetrics {
   activeTabs: number;
   processCount: number;
   timestamp: number;
+  cpuAvailable?: boolean;
+  memoryAvailable?: boolean;
+  memorySource?: 'process' | 'js-heap';
 }
 
 export interface SearchSuggestion {

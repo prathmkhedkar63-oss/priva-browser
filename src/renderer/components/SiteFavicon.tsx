@@ -18,7 +18,7 @@ export const SiteFavicon: React.FC<SiteFaviconProps> = ({
   className = 'w-4 h-4 rounded-sm object-contain shrink-0',
   fallbackClassName = 'w-4 h-4 rounded-sm bg-purple-600/20 text-purple-300 text-[10px] font-semibold flex items-center justify-center shrink-0',
 }) => {
-  const src = getFaviconUrl(url, favicon, Math.max(32, size * 2));
+  const src = getFaviconUrl(url, favicon);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

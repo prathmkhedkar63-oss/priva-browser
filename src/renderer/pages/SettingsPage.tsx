@@ -614,6 +614,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                       <option value="vertical">Vertical</option>
                     </select>
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-medium mb-1">
+                      Mobile Address Bar Position
+                    </label>
+                    <select
+                      value={settings.appearance.omniboxPosition}
+                      onChange={(e) =>
+                        void updateSettings({
+                          appearance: {
+                            ...settings.appearance,
+                            omniboxPosition: e.target.value as 'auto' | 'top' | 'bottom',
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)]"
+                    >
+                      <option value="auto">Automatic (bottom on phones, top on tablets)</option>
+                      <option value="top">Top</option>
+                      <option value="bottom">Bottom</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
