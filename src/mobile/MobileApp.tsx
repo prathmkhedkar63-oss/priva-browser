@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
 import {
   Activity,
@@ -370,7 +370,6 @@ export function MobileApp(): React.ReactElement {
       cancelled = true;
       void handle?.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNativeWebView, showSuggestions, showEngineMenu, showSecurityPopover, showShieldsPopover]);
 
   const fetchSuggestions = (query: string) => {
@@ -1786,7 +1785,7 @@ export function MobileApp(): React.ReactElement {
               <img src={privaLogo} alt="PRIVA" className="w-11 h-11 object-contain" />
               <h2 className="text-base font-bold">Welcome to PRIVA</h2>
               <p className="text-xs text-[var(--priva-text-muted)]">
-                Quick setup — you can change these anytime in Settings.
+                Quick setup â€” you can change these anytime in Settings.
               </p>
             </div>
 
