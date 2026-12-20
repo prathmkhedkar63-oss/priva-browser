@@ -1,12 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_SETTINGS } from '../shared/defaults';
-import type { MediaSourcePayload, PrivaSettings, ReaderArticle, TabInfo } from '../shared/types';
+import type {
+  MediaSourcePayload,
+  PrivaSettings,
+  PrivacyStats,
+  ReaderArticle,
+  TabInfo,
+} from '../shared/types';
 import { isInternalUrl, normalizeInternalUrl } from '../shared/url';
 import { BookmarkBar } from './components/BookmarkBar';
+import { CommandPalette } from './components/CommandPalette';
 import { FindBar } from './components/FindBar';
 import { PermissionPrompt } from './components/PermissionPrompt';
 import { ReaderOverlay } from './components/ReaderOverlay';
 import { Sidebar } from './components/Sidebar';
+import { StatusBar } from './components/StatusBar';
 import { StatusNotification } from './components/StatusNotification';
 import { TabBar } from './components/TabBar';
 import { TitleBar } from './components/TitleBar';
@@ -23,12 +31,15 @@ import { SettingsPage } from './pages/SettingsPage';
 export function App(): React.ReactElement {
   const [tabs, setTabs] = useState<TabInfo[]>([]);
   const [settings, setSettings] = useState<PrivaSettings>(DEFAULT_SETTINGS);
+  const [stats, setStats] = useState<PrivacyStats | null>(null);
   const [showSidebar, setShowSidebar] = useState(true);
   const [pendingMedia, setPendingMedia] = useState<MediaSourcePayload | null>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [readerOpen, setReaderOpen] = useState(false);
   const [readerLoading, setReaderLoading] = useState(false);
   const [readerArticle, setReaderArticle] = useState<ReaderArticle | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [toolbarOverlayOpen, setToolbarOverlayOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
@@ -52,6 +63,7 @@ export function App(): React.ReactElement {
 
   useEffect(() => {
     void window.priva.tabs.list().then(setTabs).catch(() => {});
+    void window.priva.privacy.getStats().then(setStats).catch(() => {});
     void window.priva.settings
       .get()
       .then((s) => {
@@ -65,6 +77,8 @@ export function App(): React.ReactElement {
       setTabs(nextTabs);
     });
 
+    const unsubStats = window.priva.privacy.onStatsUpdated(setStats);
+
     const unsubMedia = window.priva.media.onOpenInPlayer((payload) => {
       setPendingMedia(payload);
     });
@@ -77,6 +91,7 @@ export function App(): React.ReactElement {
 
     return () => {
       unsubTabs();
+      unsubStats();
       unsubMedia();
       unsubSettings();
     };
@@ -89,12 +104,14 @@ export function App(): React.ReactElement {
 
     const updateBounds = () => {
       const rect = el.getBoundingClientRect();
+      // Shift native WebContentsView down when FindBar is open so matches stay visible
+      const findOffset = findOpen && !isInternal ? 48 : 0;
       void window.priva.view
         .setBounds({
           x: Math.round(rect.left),
-          y: Math.round(rect.top),
+          y: Math.round(rect.top + findOffset),
           width: Math.max(100, Math.round(rect.width)),
-          height: Math.max(100, Math.round(rect.height)),
+          height: Math.max(100, Math.round(rect.height - findOffset)),
         })
         .catch(() => {});
     };
@@ -113,11 +130,20 @@ export function App(): React.ReactElement {
     settings.appearance.showBookmarkBar,
     settings.appearance.compactMode,
     settings.appearance.tabLayout,
+    findOpen,
+    isInternal,
   ]);
 
+  // Auto-close ReaderOverlay when switching tabs or navigating away
   useEffect(() => {
-    void window.priva.view.setVisible(!isInternal && !readerOpen).catch(() => {});
-  }, [isInternal, readerOpen]);
+    setReaderOpen(false);
+    setReaderArticle(null);
+  }, [activeTab?.id, activeUrl]);
+
+  useEffect(() => {
+    const shouldShowView = !isInternal && !readerOpen && !paletteOpen && !toolbarOverlayOpen;
+    void window.priva.view.setVisible(shouldShowView).catch(() => {});
+  }, [isInternal, readerOpen, paletteOpen, toolbarOverlayOpen]);
 
   const handleOpenReader = useCallback(async () => {
     if (!activeTab || isInternal) return;
@@ -138,35 +164,40 @@ export function App(): React.ReactElement {
     void window.priva.window.toggleFullscreen().catch(() => {});
   }, []);
 
+  const handlePanicWipe = useCallback(() => {
+    void (async () => {
+      const all = await window.priva.tabs.list();
+      for (const t of all) {
+        await window.priva.tabs.navigate(t.id, 'priva://newtab');
+        await window.priva.tabs.close(t.id);
+      }
+      await window.priva.privacy.clearBrowsingData({
+        history: true,
+        cookies: true,
+        cache: true,
+        downloads: true,
+      });
+    })().catch(() => {});
+  }, []);
+
   // Global browser keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
 
-      if (mod && !e.shiftKey && key === 't') {
+      if (mod && !e.shiftKey && key === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      } else if (mod && !e.shiftKey && key === 't') {
         e.preventDefault();
         void window.priva.tabs.create({ url: 'priva://newtab', active: true });
       } else if (mod && e.shiftKey && key === 'n') {
         e.preventDefault();
         void window.priva.tabs.create({ url: 'priva://newtab', isPrivate: true, active: true });
       } else if (mod && e.shiftKey && e.key === 'Backspace') {
-        // Panic Wipe: close every tab, erase history/cookies/cache/downloads
         e.preventDefault();
-        void (async () => {
-          const all = await window.priva.tabs.list();
-          for (const t of all) {
-            // blank the tab first so "restore closed tab" cannot reopen a wiped URL
-            await window.priva.tabs.navigate(t.id, 'priva://newtab');
-            await window.priva.tabs.close(t.id);
-          }
-          await window.priva.privacy.clearBrowsingData({
-            history: true,
-            cookies: true,
-            cache: true,
-            downloads: true,
-          });
-        })().catch(() => {});
+        handlePanicWipe();
       } else if (mod && e.shiftKey && key === 't') {
         e.preventDefault();
         void window.priva.tabs.restoreClosed();
@@ -231,7 +262,7 @@ export function App(): React.ReactElement {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, isInternal, tabs, handleToggleFullscreen]);
+  }, [activeTab, isInternal, tabs, handleToggleFullscreen, handlePanicWipe]);
 
   const handleNavigate = useCallback(
     async (input: string) => {
@@ -311,6 +342,7 @@ export function App(): React.ReactElement {
         onOpenFind={() => setFindOpen(true)}
         onOpenReader={() => void handleOpenReader()}
         onToggleFullscreen={handleToggleFullscreen}
+        onOverlayChange={setToolbarOverlayOpen}
       />
 
       {settings.appearance.showBookmarkBar && (
@@ -331,7 +363,7 @@ export function App(): React.ReactElement {
           />
         )}
 
-        {showSidebar && (
+        {showSidebar && !isVerticalTabs && (
           <Sidebar
             activeUrl={activeUrl}
             activeTabId={activeTab?.id}
@@ -345,14 +377,14 @@ export function App(): React.ReactElement {
           ) : (
             <div className="w-full h-full flex items-center justify-center text-xs text-[var(--priva-text-muted)]">
               {activeTab?.error ? (
-                <div className="max-w-md p-6 rounded-2xl bg-[var(--priva-surface)] border border-[var(--priva-border)] text-center space-y-3">
+                <div className="max-w-md p-6 rounded-xl bg-[var(--priva-surface)] border border-[var(--priva-border)] text-center space-y-3">
                   <div className="text-sm font-semibold text-red-400">Page Failed to Load</div>
                   <div className="text-xs text-[var(--priva-text-muted)] break-all">
                     {activeTab.error}
                   </div>
                   <button
                     onClick={() => activeTab && void window.priva.tabs.reload(activeTab.id)}
-                    className="px-4 py-1.5 rounded-lg bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-medium transition-colors"
+                    className="px-4 py-1.5 rounded-lg bg-[var(--priva-accent)] hover:opacity-90 text-white text-xs font-medium"
                   >
                     Retry
                   </button>
@@ -364,6 +396,30 @@ export function App(): React.ReactElement {
           )}
         </main>
       </div>
+
+      <StatusBar
+        activeTab={activeTab}
+        stats={stats}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onOpenPrivacy={() => void handleNavigate('priva://privacy')}
+        onResetZoom={() =>
+          activeTab && void window.priva.tabs.setZoom(activeTab.id, 1).catch(() => {})
+        }
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        tabs={tabs}
+        activeTab={activeTab}
+        settings={settings}
+        onNavigate={(url) => void handleNavigate(url)}
+        onOpenFind={() => setFindOpen(true)}
+        onOpenReader={() => void handleOpenReader()}
+        onToggleFullscreen={handleToggleFullscreen}
+        onToggleSidebar={handleToggleSidebar}
+        onPanicWipe={handlePanicWipe}
+      />
 
       <FindBar
         isOpen={findOpen}

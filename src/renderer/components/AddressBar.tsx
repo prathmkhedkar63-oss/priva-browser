@@ -19,6 +19,7 @@ export interface AddressBarProps {
   searchEngine?: SearchEngineId;
   onNavigate?: (input: string) => void;
   onSearchEngineChange?: (engine: SearchEngineId) => void;
+  onOverlayChange?: (open: boolean) => void;
 }
 
 export const AddressBar: React.FC<AddressBarProps> = ({
@@ -26,6 +27,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   searchEngine: propSearchEngine,
   onNavigate,
   onSearchEngineChange,
+  onOverlayChange,
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -49,6 +51,12 @@ export const AddressBar: React.FC<AddressBarProps> = ({
       setEngineId(s.general.searchEngine);
     });
   }, [propSearchEngine]);
+
+  const anyOverlayOpen =
+    showEngineMenu || showSecurityPopover || (showSuggestions && suggestions.length > 0);
+  useEffect(() => {
+    onOverlayChange?.(anyOverlayOpen);
+  }, [anyOverlayOpen, onOverlayChange]);
 
   useEffect(() => {
     if (!isFocused) {
@@ -228,27 +236,29 @@ export const AddressBar: React.FC<AddressBarProps> = ({
               setShowSecurityPopover(false);
             }}
             title={`Search engine: ${currentEngine.name}`}
-            className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-600/15 text-purple-400 hover:bg-purple-600/25 transition-colors"
+            className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--priva-accent-soft)] text-[var(--priva-accent)] hover:opacity-90 transition-opacity"
           >
             <span className="truncate max-w-[78px]">{currentEngine.name}</span>
             <ChevronDown className="w-3 h-3 opacity-75" />
           </button>
 
           {showEngineMenu && (
-            <div className="absolute left-0 top-9 z-50 w-44 py-1 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-2xl">
+            <div className="priva-popover absolute left-0 top-9 z-50 w-44 py-1 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)]/95 shadow-2xl">
               {Object.values(SEARCH_ENGINES).map((eng) => (
                 <button
                   key={eng.id}
                   type="button"
                   onClick={() => void handleSelectEngine(eng.id)}
-                  className={`w-full flex items-center justify-between px-3 py-1.5 text-xs transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-1.5 text-xs ${
                     eng.id === engineId
-                      ? 'bg-purple-600/20 text-purple-400 font-semibold'
+                      ? 'bg-[var(--priva-accent-soft)] text-[var(--priva-accent)] font-semibold'
                       : 'text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)]'
                   }`}
                 >
                   <span>{eng.name}</span>
-                  {eng.id === engineId && <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />}
+                  {eng.id === engineId && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--priva-accent)]" />
+                  )}
                 </button>
               ))}
             </div>
@@ -347,7 +357,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
 
       {/* Search Suggestions Dropdown */}
       {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute left-0 right-0 top-10 z-50 py-1.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl overflow-hidden transition-all duration-150">
+        <div className="priva-popover absolute left-0 right-0 top-10 z-50 py-1.5 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)]/95 shadow-2xl overflow-hidden">
           {suggestions.map((s, idx) => (
             <button
               key={`${s.type}-${s.url}-${idx}`}
@@ -356,9 +366,9 @@ export const AddressBar: React.FC<AddressBarProps> = ({
                 e.preventDefault();
                 void navigateTo(s.url);
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs transition-colors ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs ${
                 idx === selectedIndex
-                  ? 'bg-purple-600/20 text-purple-300'
+                  ? 'bg-[var(--priva-accent-soft)] text-[var(--priva-text)] font-medium'
                   : 'text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)]'
               }`}
             >

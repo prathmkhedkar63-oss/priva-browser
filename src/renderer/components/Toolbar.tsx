@@ -41,6 +41,7 @@ export interface ToolbarProps {
   onOpenFind?: () => void;
   onOpenReader?: () => void;
   onToggleFullscreen?: () => void;
+  onOverlayChange?: (open: boolean) => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -52,15 +53,22 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onOpenFind,
   onOpenReader,
   onToggleFullscreen,
+  onOverlayChange,
 }) => {
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [stats, setStats] = useState<PrivacyStats | null>(null);
   const [siteSettings, setSiteSettings] = useState<SitePrivacySettings | null>(null);
   const [showShieldsPopover, setShowShieldsPopover] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [addressOverlayOpen, setAddressOverlayOpen] = useState(false);
   const [hasActiveDownload, setHasActiveDownload] = useState(false);
   const shieldsRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+
+  const anyOverlayOpen = showShieldsPopover || showMoreMenu || addressOverlayOpen;
+  useEffect(() => {
+    onOverlayChange?.(anyOverlayOpen);
+  }, [anyOverlayOpen, onOverlayChange]);
 
   const currentUrl = activeTab?.url ?? '';
   const currentOrigin = getOriginSafe(currentUrl);
@@ -240,13 +248,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         activeTab={activeTab}
         searchEngine={searchEngine}
         onNavigate={onNavigate}
+        onOverlayChange={setAddressOverlayOpen}
       />
 
       {/* Right Action Controls */}
       <div className="flex items-center gap-1 shrink-0">
         {/* Compact Zoom Pill */}
         {showZoomPill && activeTab && (
-          <div className="flex items-center gap-0.5 h-7 px-1 rounded-lg border border-purple-500/30 bg-purple-600/10 text-[11px] font-mono text-purple-400">
+          <div className="flex items-center gap-0.5 h-7 px-1 rounded-lg border border-[var(--priva-border-strong)] bg-[var(--priva-accent-soft)] text-[11px] font-mono tabular-nums text-[var(--priva-accent)]">
             <button
               type="button"
               onClick={() => handleZoom(-0.1)}

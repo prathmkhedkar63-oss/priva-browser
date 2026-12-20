@@ -4,22 +4,37 @@
 
 :root {
   --priva-accent: #7C3AED;
-  --priva-accent-hover: #A855F7;
-  --priva-bg: #09090B;
+  --priva-accent-hover: #8B5CF6;
+  --priva-accent-soft: rgba(124, 58, 237, 0.14);
+  --priva-bg: #0D0D0F;
+  --priva-chrome: #111114;
   --priva-surface: #18181B;
-  --priva-surface-elevated: #27272A;
-  --priva-text: #FAFAFA;
-  --priva-text-muted: #A1A1AA;
+  --priva-surface-elevated: #222226;
+  --priva-text: #F4F4F5;
+  --priva-text-muted: #9898A0;
   --priva-border: rgba(255, 255, 255, 0.08);
+  --priva-border-strong: rgba(255, 255, 255, 0.14);
 }
 
 html.light {
-  --priva-bg: #FAFAFA;
-  --priva-surface: #F4F4F5;
-  --priva-surface-elevated: #E4E4E7;
-  --priva-text: #09090B;
-  --priva-text-muted: #52525B;
-  --priva-border: rgba(9, 9, 11, 0.1);
+  --priva-accent-soft: rgba(124, 58, 237, 0.1);
+  --priva-bg: #FFFFFF;
+  --priva-chrome: #F4F4F6;
+  --priva-surface: #FFFFFF;
+  --priva-surface-elevated: #EAEAEF;
+  --priva-text: #111113;
+  --priva-text-muted: #5C5C66;
+  --priva-border: rgba(17, 17, 19, 0.09);
+  --priva-border-strong: rgba(17, 17, 19, 0.16);
+}
+
+html.amoled {
+  --priva-bg: #000000;
+  --priva-chrome: #050506;
+  --priva-surface: #0B0B0D;
+  --priva-surface-elevated: #151518;
+  --priva-border: rgba(255, 255, 255, 0.07);
+  --priva-border-strong: rgba(255, 255, 255, 0.13);
 }
 
 * {
@@ -36,7 +51,9 @@ body,
   overflow: hidden;
   background-color: var(--priva-bg);
   color: var(--priva-text);
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .app-drag {
@@ -47,7 +64,11 @@ body,
   -webkit-app-region: no-drag;
 }
 
-/* Custom minimal scrollbar */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp native-feeling scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -58,32 +79,69 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.25);
+  background: rgba(152, 152, 160, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(168, 85, 247, 0.5);
+  background: rgba(152, 152, 160, 0.45);
 }
 
-/* ---- PRIVA motion (pure CSS, respects reduced-motion) ---- */
-@keyframes priva-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes priva-rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes priva-pop-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
-@keyframes priva-tab-in { from { opacity: 0; transform: translateX(-10px) scale(0.92); } to { opacity: 1; transform: none; } }
-@keyframes priva-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); } 50% { box-shadow: 0 0 14px 0 rgba(168, 85, 247, 0.35); } }
-@keyframes priva-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+/* Hide horizontal scrollbar on tab strip while keeping scroll usable */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Restrained, tactile motion */
+@keyframes priva-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes priva-pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @keyframes priva-progress-indeterminate {
-  0% { transform: translateX(-100%); width: 35%; }
-  50% { transform: translateX(65%); width: 45%; }
-  100% { transform: translateX(260%); width: 35%; }
+  0% { transform: translateX(-100%); width: 32%; }
+  50% { transform: translateX(70%); width: 42%; }
+  100% { transform: translateX(270%); width: 32%; }
 }
 
 .priva-loading-bar {
-  background: linear-gradient(90deg, transparent, #7C3AED, #A855F7, #C084FC, transparent);
-  animation: priva-progress-indeterminate 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, var(--priva-accent), #A855F7, transparent);
+  animation: priva-progress-indeterminate 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+.priva-popover {
+  animation: priva-pop-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  backdrop-filter: blur(14px);
+}
+
+button,
+a,
+[role='button'],
+input,
+select {
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--priva-accent);
+  outline-offset: 1px;
+}
+
+/* Reader Mode typography */
 .priva-reader-content h1,
 .priva-reader-content h2,
 .priva-reader-content h3,
@@ -106,77 +164,41 @@ body,
 .priva-reader-content ol { list-style-type: decimal; }
 .priva-reader-content li { margin: 0.35em 0; }
 .priva-reader-content blockquote {
-  border-left: 3px solid #A855F7;
+  border-left: 3px solid var(--priva-accent);
   padding: 0.4em 1em;
   margin: 1.1em 0;
   opacity: 0.88;
   font-style: italic;
 }
 .priva-reader-content a {
-  color: #A855F7;
+  color: var(--priva-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 .priva-reader-content img {
   max-width: 100%;
   height: auto;
-  border-radius: 0.75rem;
+  border-radius: 0.6rem;
   margin: 1.25em auto;
   display: block;
 }
 .priva-reader-content pre,
 .priva-reader-content code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
   font-size: 0.9em;
 }
 .priva-reader-content pre {
   padding: 0.9em 1em;
-  border-radius: 0.75rem;
-  background: rgba(124, 58, 237, 0.12);
+  border-radius: 0.6rem;
+  background: var(--priva-accent-soft);
   overflow-x: auto;
   margin: 1em 0;
 }
 
-#root main { animation: priva-fade-in 0.25s ease-out; }
-button, a, [role='button'], input, select {
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
-    transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-}
-button:not(:disabled):active, [role='button']:active { transform: scale(0.95); }
-button:not(:disabled):hover { box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.25); }
-[role='menu'], [role='dialog'], [role='listbox'], .absolute.z-50, .fixed.z-50 {
-  animation: priva-pop-in 0.16s ease-out;
-}
-
-/* new tabs slide in; cards and grid items rise with a gentle stagger */
-.group.relative.cursor-pointer.shrink-0 { animation: priva-tab-in 0.22s ease-out; }
-.rounded-xl, .rounded-2xl { animation: priva-rise-in 0.3s ease-out backwards; }
-.grid > * { animation: priva-rise-in 0.35s ease-out backwards; }
-.grid > *:nth-child(2) { animation-delay: 0.04s; }
-.grid > *:nth-child(3) { animation-delay: 0.08s; }
-.grid > *:nth-child(4) { animation-delay: 0.12s; }
-.grid > *:nth-child(5) { animation-delay: 0.16s; }
-.grid > *:nth-child(6) { animation-delay: 0.20s; }
-.grid > *:nth-child(n+7) { animation-delay: 0.24s; }
-
-/* hover lift on cards/links, pulsing glow on the primary accent button */
-a.rounded-xl:hover, a.rounded-2xl:hover, button.rounded-xl:hover, button.rounded-2xl:hover {
-  transform: translateY(-2px);
-}
-.animate-pulse { animation-duration: 1.4s; }
-.animate-spin { animation-duration: 0.8s; }
-input:focus { box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.35); }
-.bg-purple-600:not(:disabled):hover { animation: priva-glow 1.6s ease-in-out infinite; }
-img { animation: priva-fade-in 0.3s ease-out; }
-html { scroll-behavior: smooth; }
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
-}
-
-.amoled {
-  --priva-bg: #000000;
-  --priva-surface: #0A0A0C;
-  --priva-surface-elevated: #16161A;
-  --priva-border: rgba(255, 255, 255, 0.06);
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+- UI: Cleaned up global hover/focus CSS noise, added Command Palette (Ctrl+K), bottom Status Bar, and fixed WebContentsView popover/FindBar clipping.
+- UI: Fixed stale Reader Mode state across tab switches and prevented double-sidebar clutter with Vertical Tabs.
+- Android: Automatic in-place upgrade versioning synced from `package.json` (`versionCode` and `versionName`).
+
 ## 1.3.0
 - Desktop: Find in Page (Ctrl+F), Zoom controls (Ctrl+=/-/0), Fullscreen (F11), Print (Ctrl+P), Save as PDF, and tab session restore on startup.
 - Desktop: Vertical tabs layout, tab groups, loading progress bars, and Ctrl+Tab / Ctrl+1-9 shortcuts.
