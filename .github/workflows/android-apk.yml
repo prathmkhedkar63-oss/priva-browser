@@ -38,19 +38,35 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run mobile:sync
-      - run: |
+      - name: Build Android APK (signed release if secrets configured, else debug)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PRIVA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PRIVA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PRIVA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          VER_ARGS=""
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-            cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -PversionName="$VER"
-          else
-            cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+            VER_ARGS="-PversionName=${GITHUB_REF_NAME#v}"
           fi
-      - name: Name the APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "PRIVA-${GITHUB_REF_NAME//\//-}-android-debug.apk"
+          REF_SAFE="${GITHUB_REF_NAME//\//-}"
+          if [[ -n "$KEYSTORE_B64" && -n "$PRIVA_KEYSTORE_PASSWORD" && -n "$PRIVA_KEY_ALIAS" && -n "$PRIVA_KEY_PASSWORD" ]]; then
+            export PRIVA_KEYSTORE_PATH="${RUNNER_TEMP}/priva-release.jks"
+            echo "$KEYSTORE_B64" | base64 -d > "$PRIVA_KEYSTORE_PATH"
+            cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon $VER_ARGS
+            cd ..
+            rm -f "$PRIVA_KEYSTORE_PATH"
+            cp android/app/build/outputs/apk/release/app-release.apk "PRIVA-${REF_SAFE}-android-release.apk"
+          else
+            echo "::warning::Release signing secrets not set; building unsigned debug APK."
+            cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon $VER_ARGS
+            cd ..
+            cp android/app/build/outputs/apk/debug/app-debug.apk "PRIVA-${REF_SAFE}-android-debug.apk"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: priva-android-debug-apk
-          path: PRIVA-*-android-debug.apk
+          name: priva-android-apk
+          path: PRIVA-*-android-*.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -58,4 +74,4 @@ jobs:
           name: PRIVA ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build {0} ({1})', github.run_number, github.ref_name) }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-          files: PRIVA-*-android-debug.apk
+          files: PRIVA-*-android-*.apk

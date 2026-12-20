@@ -42,10 +42,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def ksPath = System.getenv('PRIVA_KEYSTORE_PATH') ?: (project.hasProperty('privaKeystorePath') ? project.property('privaKeystorePath') : null)
+            def ksPass = System.getenv('PRIVA_KEYSTORE_PASSWORD') ?: (project.hasProperty('privaKeystorePassword') ? project.property('privaKeystorePassword') : null)
+            def kAlias = System.getenv('PRIVA_KEY_ALIAS') ?: (project.hasProperty('privaKeyAlias') ? project.property('privaKeyAlias') : null)
+            def kPass = System.getenv('PRIVA_KEY_PASSWORD') ?: (project.hasProperty('privaKeyPassword') ? project.property('privaKeyPassword') : null)
+            if (ksPath && ksPass && kAlias && kPass && file(ksPath).exists()) {
+                storeFile file(ksPath)
+                storePassword ksPass
+                keyAlias kAlias
+                keyPassword kPass
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

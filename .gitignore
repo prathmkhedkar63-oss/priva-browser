@@ -14,6 +14,8 @@ Thumbs.db
 *.db
 *.db-shm
 *.db-wal
+*.jks
+*.keystore
 .env
 .env.local
 coverage/
