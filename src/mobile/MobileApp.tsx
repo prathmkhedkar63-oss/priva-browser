@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
 import {
   Activity,
@@ -70,6 +70,9 @@ import { NewTabPage } from '../renderer/pages/NewTabPage';
 import { PerformancePage } from '../renderer/pages/PerformancePage';
 import { PrivacyDashboardPage } from '../renderer/pages/PrivacyDashboardPage';
 import { SettingsPage } from '../renderer/pages/SettingsPage';
+
+// true = address bar at bottom (popups open upward), false = at top (popups open downward)
+const OMNIBOX_AT_BOTTOM = false;
 
 export function MobileApp(): React.ReactElement {
   const [tabs, setTabs] = useState<TabInfo[]>([]);
@@ -367,6 +370,7 @@ export function MobileApp(): React.ReactElement {
       cancelled = true;
       void handle?.remove();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNativeWebView, showSuggestions, showEngineMenu, showSecurityPopover, showShieldsPopover]);
 
   const fetchSuggestions = (query: string) => {
@@ -953,7 +957,9 @@ export function MobileApp(): React.ReactElement {
       {/* Mobile Chrome with a fixed bottom omnibox */}
       <header
         ref={topChromeRef}
-        className={`mobile-header mobile-omnibox-bottom order-2 shrink-0 border-t mobile-safe-x transition-colors ${
+        className={`mobile-header ${
+          OMNIBOX_AT_BOTTOM ? 'mobile-omnibox-bottom order-2 border-t' : 'order-none border-b'
+        } shrink-0 mobile-safe-x transition-colors ${
           isPrivate
             ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -1278,7 +1284,7 @@ export function MobileApp(): React.ReactElement {
           {/* Suggestions Dropdown */}
           {showSuggestions && suggestions.length > 0 && (
             <div className="mobile-omnibox-popover py-1.5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-2xl overflow-hidden">
-              {suggestions.map((s, idx) => (
+              {(OMNIBOX_AT_BOTTOM ? [...suggestions].reverse() : suggestions).map((s, idx) => (
                 <button
                   key={`${s.type}-${s.url}-${idx}`}
                   type="button"
@@ -1780,7 +1786,7 @@ export function MobileApp(): React.ReactElement {
               <img src={privaLogo} alt="PRIVA" className="w-11 h-11 object-contain" />
               <h2 className="text-base font-bold">Welcome to PRIVA</h2>
               <p className="text-xs text-[var(--priva-text-muted)]">
-                Quick setup â€” you can change these anytime in Settings.
+                Quick setup — you can change these anytime in Settings.
               </p>
             </div>
 
