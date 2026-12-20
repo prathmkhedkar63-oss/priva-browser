@@ -309,6 +309,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                     }
                   />
                   <ToggleRow
+                    label="Clean Tracking Links"
+                    description="Strip utm_*, fbclid, gclid and similar tracking parameters from URLs"
+                    checked={settings.privacy.stripTrackingParams}
+                    onChange={(val) =>
+                      void updateSettings({
+                        privacy: { ...settings.privacy, stripTrackingParams: val },
+                      })
+                    }
+                  />
+                  <ToggleRow
                     label="Send Do Not Track (DNT) Header"
                     checked={settings.privacy.doNotTrack}
                     onChange={(val) =>

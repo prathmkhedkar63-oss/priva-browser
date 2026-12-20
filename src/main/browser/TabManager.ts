@@ -11,7 +11,13 @@ import {
 } from 'electron';
 import { IPC_CHANNELS, isValidHttpOrInternalUrl } from '../../shared/ipc';
 import type { ClosedTabEntry, MediaSourcePayload, TabInfo } from '../../shared/types';
-import { isInternalUrl, isLocalHost, normalizeInternalUrl, resolveNavigationInput } from '../../shared/url';
+import {
+  isInternalUrl,
+  isLocalHost,
+  normalizeInternalUrl,
+  resolveNavigationInput,
+  stripTrackingParams,
+} from '../../shared/url';
 import type { DownloadManager } from './DownloadManager';
 import type { HistoryService } from './HistoryService';
 import type { SettingsService } from './SettingsService';
@@ -314,6 +320,10 @@ export class TabManager {
       return this.list();
     }
 
+    if (parsed.kind === 'url' && settings.privacy.stripTrackingParams) {
+      parsed.url = stripTrackingParams(parsed.url);
+    }
+
     const view = this.ensureView(tab);
     tab.url = parsed.url;
     tab.error = undefined;
@@ -500,6 +510,15 @@ export class TabManager {
       }
       this.emitStateChanged();
     };
+
+    wc.on('will-navigate', (event, url) => {
+      if (!this.settingsService.get().privacy.stripTrackingParams) return;
+      const clean = stripTrackingParams(url);
+      if (clean !== url && isValidHttpOrInternalUrl(clean)) {
+        event.preventDefault();
+        void wc.loadURL(clean).catch(() => {});
+      }
+    });
 
     wc.on('did-navigate', (_event, url) => handleNav(url));
     wc.on('did-navigate-in-page', (_event, url) => handleNav(url));

@@ -34,6 +34,7 @@ import {
   isLocalHost,
   normalizeInternalUrl,
   resolveNavigationInput,
+  stripTrackingParams,
 } from '../shared/url';
 import {
   getBuiltinRulesForList,
@@ -823,6 +824,10 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
 
     if (!isValidHttpOrInternalUrl(parsed.url)) {
       return;
+    }
+
+    if (parsed.kind === 'url' && settings.privacy.stripTrackingParams) {
+      parsed.url = stripTrackingParams(parsed.url);
     }
 
     if (parsed.url.startsWith('file://')) {

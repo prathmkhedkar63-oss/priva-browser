@@ -115,6 +115,23 @@ export function App(): React.ReactElement {
       } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'n') {
         e.preventDefault();
         void window.priva.tabs.create({ url: 'priva://newtab', isPrivate: true, active: true });
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Backspace') {
+        // Panic Wipe: close every tab, erase history/cookies/cache/downloads
+        e.preventDefault();
+        void (async () => {
+          const all = await window.priva.tabs.list();
+          for (const t of all) {
+            // blank the tab first so "restore closed tab" cannot reopen a wiped URL
+            await window.priva.tabs.navigate(t.id, 'priva://newtab');
+            await window.priva.tabs.close(t.id);
+          }
+          await window.priva.privacy.clearBrowsingData({
+            history: true,
+            cookies: true,
+            cache: true,
+            downloads: true,
+          });
+        })().catch(() => {});
       } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 't') {
         e.preventDefault();
         void window.priva.tabs.restoreClosed();

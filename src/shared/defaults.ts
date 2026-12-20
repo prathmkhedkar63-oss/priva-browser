@@ -119,6 +119,7 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     dnsProvider: 'cloudflare',
     customDohUrl: '',
     doNotTrack: true,
+    stripTrackingParams: true,
   },
   security: {
     preferHttps: true,

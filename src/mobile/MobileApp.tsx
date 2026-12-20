@@ -31,6 +31,7 @@ import {
   ShieldOff,
   Star,
   Sun,
+  Trash2,
   Unlock,
   X,
 } from 'lucide-react';
@@ -379,6 +380,21 @@ export function MobileApp(): React.ReactElement {
   const handleSwitchTab = async (tabId: string) => {
     setShowTabSwitcher(false);
     await window.priva.tabs.switch(tabId);
+  };
+
+  const handlePanicWipe = async () => {
+    const all = await window.priva.tabs.list();
+    for (const t of all) {
+      await window.priva.tabs.navigate(t.id, 'priva://newtab');
+      await window.priva.tabs.close(t.id);
+    }
+    await window.priva.privacy.clearBrowsingData({
+      history: true,
+      cookies: true,
+      cache: true,
+      downloads: true,
+    });
+    setShowMenuSheet(false);
   };
 
   const handleToggleTheme = async () => {
@@ -1330,6 +1346,15 @@ export function MobileApp(): React.ReactElement {
                   </span>
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => void handlePanicWipe()}
+                className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-red-600/15 border border-red-500/40 text-red-300 text-xs font-semibold mobile-touch"
+              >
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>Panic Wipe (close all tabs and erase data)</span>
+              </button>
 
               {/* Navigation Destinations */}
               <div className="grid grid-cols-2 gap-2.5">

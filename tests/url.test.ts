@@ -6,6 +6,7 @@ import {
   isLocalHost,
   normalizeInternalUrl,
   resolveNavigationInput,
+  stripTrackingParams,
 } from '../src/shared/url';
 
 describe('URL utilities & navigation input resolution', () => {
@@ -139,6 +140,22 @@ describe('URL utilities & navigation input resolution', () => {
         url: 'https://search.example.org/?term=custom%20test',
         query: 'custom test',
       });
+    });
+  });
+
+  describe('stripTrackingParams & local host detection', () => {
+    it('removes tracking params but keeps real ones', () => {
+      expect(stripTrackingParams('https://a.com/p?id=7&utm_source=x&fbclid=abc')).toBe('https://a.com/p?id=7');
+      expect(stripTrackingParams('https://a.com/p?q=1')).toBe('https://a.com/p?q=1');
+      expect(stripTrackingParams('priva://settings?utm_x=1')).toBe('priva://settings?utm_x=1');
+    });
+
+    it('does not treat domains starting with 10. or 192.168. as local', () => {
+      expect(resolveNavigationInput('10.com').url).toBe('https://10.com');
+      expect(resolveNavigationInput('10.0.0.5:8080').url).toBe('http://10.0.0.5:8080');
+      expect(isLocalHost('172.20.1.1')).toBe(true);
+      expect(isLocalHost('172.40.1.1')).toBe(false);
+      expect(isLocalHost('10.example.com')).toBe(false);
     });
   });
 });

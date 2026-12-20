@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+- New: Clean Tracking Links - strips utm_*, fbclid, gclid etc. on typed URLs and link clicks (Settings > Privacy).
+- New: Panic Wipe (Ctrl+Shift+Backspace) - closes all tabs and erases history, cookies, cache and downloads.
+- Android: tracking-link cleaning on address-bar navigation and a Panic Wipe button in the menu.
+- Fix: domains like `10.com` were treated as local and opened over http; private ranges (incl. 172.16-31.x) now detected properly.
+
 ## 1.0.0
 - Initial release for Windows x64 and Android.
 - Multi-tab Chromium browsing on desktop and embedded native WebView on Android.
