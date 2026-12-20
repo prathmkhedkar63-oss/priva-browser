@@ -1,6 +1,16 @@
 package org.priva.browser;
 
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
@@ -292,6 +302,73 @@ public class PrivaBrowserPlugin extends Plugin {
             }
             call.resolve();
         });
+    }
+
+    @PluginMethod
+    public void getAppInfo(PluginCall call) {
+        try {
+            PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            JSObject r = new JSObject();
+            r.put("versionCode", Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+            r.put("versionName", pi.versionName);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Version unavailable");
+        }
+    }
+
+    @PluginMethod
+    public void downloadAndInstall(PluginCall call) {
+        final String url = call.getString("url", "");
+        if (!url.startsWith("https://github.com/prathmkhedkar63-oss/priva-browser/releases/download/")) {
+            call.reject("Untrusted update URL");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
+            Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.reject("Allow \"Install unknown apps\" for PRIVA, then tap Update again");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "updates");
+                dir.mkdirs();
+                File apk = new File(dir, "PRIVA-update.apk");
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setInstanceFollowRedirects(true);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                long total = c.getContentLengthLong();
+                long done = 0;
+                int last = -1;
+                try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
+                    byte[] buf = new byte[32768];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                        if (pct != last) {
+                            last = pct;
+                            JSObject d = new JSObject();
+                            d.put("percent", pct);
+                            notifyListeners("updateProgress", d);
+                        }
+                    }
+                }
+                Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk);
+                Intent install = new Intent(Intent.ACTION_VIEW);
+                install.setDataAndType(uri, "application/vnd.android.package-archive");
+                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(install);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("Download failed: " + e.getMessage());
+            }
+        }).start();
     }
 
     private void injectPageScript(WebView view, String url) {

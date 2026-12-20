@@ -143,3 +143,13 @@ export function stripTrackingParams(url: string): string {
     return url;
   }
 }
+
+/** Opera-style display: "https://www.example.com/a?b" -> "example.com"; non-http input is returned unchanged. */
+export function displayHost(value: string): string {
+  if (!/^https?:\/\//i.test(value)) return value;
+  try {
+    return new URL(value).hostname.replace(/^www\./, '');
+  } catch {
+    return value;
+  }
+}

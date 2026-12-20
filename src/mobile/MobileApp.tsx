@@ -62,6 +62,7 @@ import { BookmarksPage } from '../renderer/pages/BookmarksPage';
 import { DownloadsPage } from '../renderer/pages/DownloadsPage';
 import { HistoryPage } from '../renderer/pages/HistoryPage';
 import { NewTabPage } from '../renderer/pages/NewTabPage';
+import { displayHost } from '../shared/url';
 import { PerformancePage } from '../renderer/pages/PerformancePage';
 import { PrivacyDashboardPage } from '../renderer/pages/PrivacyDashboardPage';
 import { SettingsPage } from '../renderer/pages/SettingsPage';
@@ -826,6 +827,7 @@ export function MobileApp(): React.ReactElement {
             </button>
 
             {/* Search Engine Badge */}
+            {(isFocused || showEngineMenu) && (
             <button
               type="button"
               onClick={() => {
@@ -839,12 +841,13 @@ export function MobileApp(): React.ReactElement {
               <span className="truncate mobile-engine-name">{currentEngine.name}</span>
               <ChevronDown className="w-3 h-3 opacity-75" />
             </button>
+            )}
 
             {/* Address / Search Input */}
             <input
               ref={inputRef}
               type="text"
-              value={inputValue}
+              value={isFocused ? inputValue : displayHost(inputValue)}
               onFocus={(e) => {
                 setIsFocused(true);
                 setShowSecurityPopover(false);
@@ -857,7 +860,7 @@ export function MobileApp(): React.ReactElement {
                 }
               }}
               onBlur={() => {
-                setIsFocused(false);
+                window.setTimeout(() => setIsFocused(false), 180);
               }}
               onChange={(e) => {
                 const val = e.target.value;
@@ -875,7 +878,7 @@ export function MobileApp(): React.ReactElement {
                   inputRef.current?.blur();
                 }
               }}
-              placeholder={`Search with ${currentEngine.name} or URL...`}
+              placeholder="Search or enter address"
               className="flex-1 min-w-0 bg-transparent text-sm text-[var(--priva-text)] placeholder:text-[var(--priva-text-muted)] focus:outline-none"
               spellCheck={false}
               autoComplete="off"

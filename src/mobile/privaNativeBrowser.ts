@@ -21,6 +21,8 @@ export interface PrivaNativeBrowserPlugin {
   reload(options: { tabId: string }): Promise<void>;
   stopLoading(options: { tabId: string }): Promise<void>;
   closeTab(options: { tabId: string }): Promise<void>;
+  getAppInfo(): Promise<{ versionCode: number; versionName: string }>;
+  downloadAndInstall(options: { url: string }): Promise<void>;
   clearBrowsingData(options: { cookies: boolean; cache: boolean }): Promise<void>;
   addListener(
     eventName: 'tabNavigationState',
@@ -45,6 +47,10 @@ export interface PrivaNativeBrowserPlugin {
   addListener(
     eventName: 'pageEvent',
     listenerFunc: (data: { kind: 'ad' | 'cmp' }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'updateProgress',
+    listenerFunc: (data: { percent: number }) => void
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: 'sslError',

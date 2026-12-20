@@ -38,9 +38,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run mobile:sync
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Version
+        run: |
+          echo "VC=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VN=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"; else echo "VN=1.2.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"; fi
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -PverCode=$VC -PverName=$VN
       - name: Name the APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "PRIVA-${GITHUB_REF_NAME//\//-}-android-debug.apk"
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "PRIVA-${GITHUB_REF_NAME//\//-}-vc${VC}-android-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: priva-android-debug-apk

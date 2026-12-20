@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { UpdateCard } from '../../mobile/UpdateCard';
 import {
   Settings,
   Shield,
@@ -153,6 +154,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
           <div className="flex-1 p-5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] space-y-5">
             {activeSection === 'general' && (
               <div className="space-y-4">
+                <UpdateCard />
                 <h2 className="text-sm font-bold">General</h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

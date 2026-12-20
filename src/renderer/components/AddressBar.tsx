@@ -11,6 +11,7 @@ import {
   Bookmark,
   ChevronDown,
 } from 'lucide-react';
+import { displayHost } from '../../shared/url';
 import type { SearchEngineId, SearchSuggestion, TabInfo } from '../../shared/types';
 import { SEARCH_ENGINES } from '../../shared/defaults';
 
@@ -200,7 +201,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   return (
     <div ref={containerRef} className="relative flex-1 max-w-3xl mx-auto">
       <div
-        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-xl border transition-all focus-within:border-[var(--priva-accent)] ${
+        className={`flex items-center gap-1.5 h-9 px-3 rounded-full border transition-all focus-within:border-[var(--priva-accent)] ${
           isFocused
             ? 'border-[var(--priva-accent)] bg-[var(--priva-surface)] ring-2 ring-purple-500/20'
             : 'border-[var(--priva-border)] bg-[var(--priva-surface)]/75 hover:bg-[var(--priva-surface)]'
@@ -219,8 +220,9 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           {renderSecurityIcon()}
         </button>
 
-        {/* Search Engine Pill */}
-        <div className="relative shrink-0">
+        {/* Search Engine Pill (only while editing) */}
+        {(isFocused || showEngineMenu) && (
+        <div className="relative shrink-0" onMouseDown={(e) => e.preventDefault()}>
           <button
             type="button"
             onClick={() => {
@@ -254,12 +256,13 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             </div>
           )}
         </div>
+        )}
 
         {/* URL / Search Input */}
         <input
           ref={inputRef}
           type="text"
-          value={inputValue}
+          value={isFocused ? inputValue : displayHost(inputValue)}
           onFocus={(e) => {
             setIsFocused(true);
             e.currentTarget.select();
@@ -269,7 +272,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             }
           }}
           onBlur={() => {
-            setIsFocused(false);
+            window.setTimeout(() => setIsFocused(false), 180);
           }}
           onChange={(e) => {
             const val = e.target.value;
@@ -278,7 +281,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             fetchSuggestions(val);
           }}
           onKeyDown={handleKeyDown}
-          placeholder={`Search with ${currentEngine.name} or enter URL...`}
+          placeholder="Search or enter address"
           className="flex-1 min-w-0 bg-transparent text-xs text-[var(--priva-text)] placeholder:text-[var(--priva-text-muted)] focus:outline-none"
           spellCheck={false}
           autoComplete="off"
