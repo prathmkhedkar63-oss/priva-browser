@@ -9,6 +9,7 @@ import {
   type Rectangle,
   type Session,
 } from 'electron';
+import { buildPageScript } from '../../shared/pageScripts';
 import { IPC_CHANNELS, isValidHttpOrInternalUrl } from '../../shared/ipc';
 import type { ClosedTabEntry, MediaSourcePayload, TabInfo } from '../../shared/types';
 import {
@@ -401,6 +402,9 @@ export class TabManager {
     }
   }
 
+  public onPageEvent: (kind: 'ad' | 'cmp') => void = () => {};
+  public getAllowlist: () => string[] = () => [];
+
   public async cleanup(): Promise<void> {
     for (const tabId of Array.from(this.views.keys())) {
       this.destroyView(tabId);
@@ -519,6 +523,21 @@ export class TabManager {
         void wc.loadURL(clean).catch(() => {});
       }
     });
+
+    const injectPageScript = () => {
+      if (wc.isDestroyed() || isInternalUrl(wc.getURL())) return;
+      const p = this.settingsService.get().privacy;
+      const code = buildPageScript({ ...p, skipOrigins: this.getAllowlist() });
+      if (code) void wc.executeJavaScript(code).catch(() => {});
+    };
+    wc.on('console-message', (...a: unknown[]) => {
+      const first = a[0] as { message?: string } | undefined;
+      const msg = typeof first?.message === 'string' ? first.message : String(a[2] ?? '');
+      if (msg === '__priva:ad') this.onPageEvent('ad');
+      else if (msg === '__priva:cmp') this.onPageEvent('cmp');
+    });
+    wc.on('dom-ready', injectPageScript);
+    wc.on('did-navigate-in-page', injectPageScript);
 
     wc.on('did-navigate', (_event, url) => handleNav(url));
     wc.on('did-navigate-in-page', (_event, url) => handleNav(url));

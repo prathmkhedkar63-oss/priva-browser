@@ -267,6 +267,45 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
               <div className="space-y-4">
                 <h2 className="text-sm font-bold">Privacy &amp; DNS</h2>
 
+                <div className="rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] px-4 py-1">
+                  <p className="pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#A78BFA]">
+                    Page cleanup
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 py-2">
+                    {([
+                      ['Balanced', { adBlocking: true, trackerBlocking: true, thirdPartyCookieBlocking: true, youtubeAdRemoval: true, youtubeAutoSkip: true, cookieBannerReject: true, wipeOnExit: false, searchSuggestions: false }],
+                      ['Strict', { adBlocking: true, trackerBlocking: true, thirdPartyCookieBlocking: true, fingerprintingReduction: true, youtubeAdRemoval: true, youtubeAutoSkip: true, cookieBannerReject: true, wipeOnExit: false, searchSuggestions: false }],
+                      ['Max', { adBlocking: true, trackerBlocking: true, thirdPartyCookieBlocking: true, fingerprintingReduction: true, doNotTrack: true, stripTrackingParams: true, youtubeAdRemoval: true, youtubeAutoSkip: true, cookieBannerReject: true, wipeOnExit: true, searchSuggestions: false }],
+                    ] as const).map(([name, patch]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => void updateSettings({ privacy: { ...settings.privacy, ...patch } })}
+                        className="py-1.5 rounded-lg text-[11px] font-semibold bg-[#7C3AED]/15 text-[#A78BFA] hover:bg-[#7C3AED]/30 transition-colors"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                  {([
+                    ['youtubeAdRemoval', 'YouTube Ad Removal', 'Hide ad slots and banners on YouTube'],
+                    ['youtubeAutoSkip', 'Auto-Skip YouTube Ads', 'Skip or fast-forward video ads automatically'],
+                    ['cookieBannerReject', 'Auto-Reject Cookie Banners', 'Click "Reject all" on consent prompts'],
+                    ['wipeOnExit', 'Wipe Data on Exit', 'Clear cookies, cache, storage and history when PRIVA closes'],
+                    ['searchSuggestions', 'Online Search Suggestions', 'Send typed text to your search engine for suggestions (off = fully local)'],
+                  ] as const).map(([key, label, description]) => (
+                    <ToggleRow
+                      key={key}
+                      label={label}
+                      description={description}
+                      checked={settings.privacy[key]}
+                      onChange={(val) =>
+                        void updateSettings({ privacy: { ...settings.privacy, [key]: val } })
+                      }
+                    />
+                  ))}
+                </div>
+
                 <div>
                   <ToggleRow
                     label="Ad Blocking"
@@ -524,6 +563,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                     >
                       <option value="dark">Dark</option>
                       <option value="light">Light</option>
+                      <option value="amoled">AMOLED Black</option>
                       <option value="system">System</option>
                     </select>
                   </div>

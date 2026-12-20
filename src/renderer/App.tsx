@@ -34,9 +34,10 @@ export function App(): React.ReactElement {
     const root = document.documentElement;
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const isDark =
-      appearance.theme === 'dark' || (appearance.theme === 'system' && prefersDark);
+      appearance.theme === 'dark' || appearance.theme === 'amoled' || (appearance.theme === 'system' && prefersDark);
     root.classList.toggle('dark', isDark);
     root.classList.toggle('light', !isDark);
+    root.classList.toggle('amoled', appearance.theme === 'amoled');
     if (appearance.accentColor) {
       root.style.setProperty('--priva-accent', appearance.accentColor);
     }

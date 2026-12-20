@@ -214,7 +214,7 @@ export function registerBrowserIpcHandlers(deps: BrowserIpcDeps): void {
 
     const settings = settingsService.get();
     const engine = SEARCH_ENGINES[settings.general.searchEngine];
-    if (engine?.id === 'duckduckgo' && engine.suggestUrl) {
+    if (settings.privacy.searchSuggestions && engine?.id === 'duckduckgo' && engine.suggestUrl) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 1500);

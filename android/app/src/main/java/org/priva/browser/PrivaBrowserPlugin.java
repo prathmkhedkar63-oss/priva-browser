@@ -50,6 +50,8 @@ public class PrivaBrowserPlugin extends Plugin {
     private volatile boolean blockTrackers = true;
     private volatile boolean blockThirdPartyCookies = true;
     private volatile boolean preferHttps = true;
+    private volatile String pageScript = "";
+    private volatile boolean wipeOnExit = false;
 
     private String activeTabId = null;
     private boolean containerVisible = false;
@@ -65,6 +67,9 @@ public class PrivaBrowserPlugin extends Plugin {
         blockTrackers = call.getBoolean("blockTrackers", true);
         blockThirdPartyCookies = call.getBoolean("blockThirdPartyCookies", true);
         preferHttps = call.getBoolean("preferHttps", true);
+        pageScript = call.getString("pageScript", "");
+        wipeOnExit = call.getBoolean("wipeOnExit", false);
+        getContext().getSharedPreferences("priva", 0).edit().putBoolean("wipeOnExit", wipeOnExit).apply();
 
         JSArray domains = call.getArray("blockedDomains");
         if (domains != null) {
@@ -289,6 +294,37 @@ public class PrivaBrowserPlugin extends Plugin {
         });
     }
 
+    private void injectPageScript(WebView view, String url) {
+        String js = pageScript;
+        if (js == null || js.isEmpty() || url == null || !url.startsWith("http")) return;
+        view.evaluateJavascript(js, null);
+    }
+
+    private void wipeAllData() {
+        CookieManager.getInstance().removeAllCookies(null);
+        CookieManager.getInstance().flush();
+        WebStorage.getInstance().deleteAllData();
+        for (WebView wv : tabViews.values()) {
+            wv.clearCache(true);
+            wv.clearHistory();
+        }
+    }
+
+    @Override
+    public void load() {
+        // Covers process kills where handleOnDestroy never ran.
+        if (getContext().getSharedPreferences("priva", 0).getBoolean("wipeOnExit", false)) {
+            CookieManager.getInstance().removeAllCookies(null);
+            WebStorage.getInstance().deleteAllData();
+        }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (wipeOnExit) wipeAllData();
+        super.handleOnDestroy();
+    }
+
     public boolean handleHardwareBackPressed() {
         if (!containerVisible || activeTabId == null) {
             return false;
@@ -457,6 +493,7 @@ public class PrivaBrowserPlugin extends Plugin {
                 if (url != null) {
                     tabCurrentUrls.put(tabId, url);
                 }
+                injectPageScript(view, url);
                 emitNavState(tabId, view, false);
             }
 
@@ -473,6 +510,18 @@ public class PrivaBrowserPlugin extends Plugin {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage cm) {
+                String m = cm.message();
+                if ("__priva:ad".equals(m) || "__priva:cmp".equals(m)) {
+                    JSObject d = new JSObject();
+                    d.put("kind", m.substring(7));
+                    notifyListeners("pageEvent", d);
+                    return true;
+                }
+                return super.onConsoleMessage(cm);
+            }
+
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);

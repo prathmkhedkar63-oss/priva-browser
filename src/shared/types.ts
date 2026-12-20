@@ -1,4 +1,4 @@
-export type ThemeMode = 'dark' | 'light' | 'system';
+export type ThemeMode = 'dark' | 'light' | 'system' | 'amoled';
 
 export type SearchEngineId = 'duckduckgo' | 'brave' | 'startpage' | 'google' | 'custom';
 
@@ -179,6 +179,11 @@ export interface PrivaSettings {
     customDohUrl: string;
     doNotTrack: boolean;
     stripTrackingParams: boolean;
+    youtubeAdRemoval: boolean;
+    youtubeAutoSkip: boolean;
+    cookieBannerReject: boolean;
+    wipeOnExit: boolean;
+    searchSuggestions: boolean;
   };
   security: {
     preferHttps: boolean;
