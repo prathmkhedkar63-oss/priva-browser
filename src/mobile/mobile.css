@@ -93,9 +93,9 @@ body,
   position: absolute;
   left: 0.75rem;
   right: 0.75rem;
-  top: 3rem;
+  top: calc(100% + 0.35rem);
   z-index: 50;
-  max-height: 55dvh;
+  max-height: 45dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -103,9 +103,9 @@ body,
 .mobile-engine-popover {
   position: absolute;
   left: 0.75rem;
-  top: 3rem;
+  top: calc(100% + 0.35rem);
   z-index: 50;
-  max-height: 50dvh;
+  max-height: 42dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -113,7 +113,7 @@ body,
 .mobile-omnibox-bottom .mobile-omnibox-popover,
 .mobile-omnibox-bottom .mobile-engine-popover {
   top: auto;
-  bottom: 3.35rem;
+  bottom: calc(100% + 0.35rem);
 }
 
 .mobile-omnibox-bottom .mobile-progress-track {

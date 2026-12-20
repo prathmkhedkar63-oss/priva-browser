@@ -909,7 +909,8 @@ export function MobileApp(): React.ReactElement {
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
         }`}
       >
-        {/* Brand Row */}
+        {/* Brand Row (hidden while typing to keep bottom omnibox clean above keyboard) */}
+        {!isFocused && (
         <div className="flex items-center justify-between px-3 py-1.5">
           <div className="flex items-center gap-2 min-w-0">
             <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain shrink-0" />
@@ -948,6 +949,7 @@ export function MobileApp(): React.ReactElement {
             </button>
           </div>
         </div>
+        )}
 
         {/* Omnibox + Shields Row */}
         <div className="relative flex items-center gap-2 px-3 mobile-pb-2">
@@ -1325,7 +1327,8 @@ export function MobileApp(): React.ReactElement {
         {isInternal ? renderInternalPage() : renderExternalViewport()}
       </main>
 
-      {/* Bottom Thumb Navigation Bar (swipe left/right to switch tabs, swipe up for tab grid) */}
+      {/* Bottom Thumb Navigation Bar (hidden while keyboard is focused; swipe left/right to switch tabs, swipe up for tab grid) */}
+      {!isFocused && (
       <nav
         aria-label="Mobile browser navigation"
         onTouchStart={handleBottomSwipeStart}
@@ -1398,6 +1401,7 @@ export function MobileApp(): React.ReactElement {
           <Menu className="w-5 h-5" />
         </button>
       </nav>
+      )}
 
       {/* Mobile Tab Switcher Sheet (2-column card grid) */}
       {showTabSwitcher && (
