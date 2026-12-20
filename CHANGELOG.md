@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.6
+- Privacy: Remove known ad and player overlay elements at initial load and after DOM changes; structured diagnostics include selector path, timestamp, and quick selector reappearances.
+- Privacy: Show the full blocked request URL and matched filter rule in the Privacy Dashboard; log popup blocks with their rule.
+- Privacy: Parse modifiers on slash-prefixed rules correctly and block third-party VPAID JavaScript paths.
+- Android: Report native ad/tracker blocks with the matched domain or path rule and respect the separate ad/tracker toggles.
+
 ## 1.4.5
 - Android: Kept the address/search bar at the bottom regardless of legacy saved position settings, and removed the obsolete top-position controls.
 - Android: Added bottom safe-area padding to the navigation bar so controls remain clear of the system home indicator.

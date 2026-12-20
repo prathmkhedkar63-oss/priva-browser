@@ -50,7 +50,8 @@ public class PrivaBrowserPlugin extends Plugin {
     private final Map<String, String> tabFindQueries = new HashMap<>();
     // Thread-safe URL cache so shouldInterceptRequest on IO thread NEVER calls WebView.getUrl()
     private final Map<String, String> tabCurrentUrls = new ConcurrentHashMap<>();
-    private final Set<String> blockedDomains = ConcurrentHashMap.newKeySet();
+    private final Set<String> blockedAdDomains = ConcurrentHashMap.newKeySet();
+    private final Set<String> blockedTrackerDomains = ConcurrentHashMap.newKeySet();
     private final Set<String> allowlistOrigins = ConcurrentHashMap.newKeySet();
 
     private FrameLayout overlayContainer = null;
@@ -83,14 +84,28 @@ public class PrivaBrowserPlugin extends Plugin {
         wipeOnExit = call.getBoolean("wipeOnExit", false);
         getContext().getSharedPreferences("priva", 0).edit().putBoolean("wipeOnExit", wipeOnExit).apply();
 
-        JSArray domains = call.getArray("blockedDomains");
-        if (domains != null) {
-            blockedDomains.clear();
-            for (int i = 0; i < domains.length(); i++) {
+        JSArray adDomains = call.getArray("blockedAdDomains");
+        if (adDomains != null) {
+            blockedAdDomains.clear();
+            for (int i = 0; i < adDomains.length(); i++) {
                 try {
-                    String d = domains.getString(i);
+                    String d = adDomains.getString(i);
                     if (d != null && !d.isEmpty()) {
-                        blockedDomains.add(d.toLowerCase());
+                        blockedAdDomains.add(d.toLowerCase());
+                    }
+                } catch (JSONException ignored) {
+                }
+            }
+        }
+
+        JSArray trackerDomains = call.getArray("blockedTrackerDomains");
+        if (trackerDomains != null) {
+            blockedTrackerDomains.clear();
+            for (int i = 0; i < trackerDomains.length(); i++) {
+                try {
+                    String d = trackerDomains.getString(i);
+                    if (d != null && !d.isEmpty()) {
+                        blockedTrackerDomains.add(d.toLowerCase());
                     }
                 } catch (JSONException ignored) {
                 }
@@ -560,11 +575,25 @@ public class PrivaBrowserPlugin extends Plugin {
                 if ("http".equals(scheme) || "https".equals(scheme)) {
                     // Block forced top-level redirects/popunders to known ad networks
                     String navHost = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
-                    if (shieldsEnabled && blockAds && !navHost.isEmpty() && isPopunderAdDomain(navHost)) {
+                    String pageOrigin = extractOrigin(tabCurrentUrls.getOrDefault(tabId, ""));
+                    if (!pageOrigin.isEmpty() && allowlistOrigins.contains(pageOrigin)) {
+                        return false;
+                    }
+                    String matchedAdDomain =
+                        blockAds ? matchingBlockedDomain(navHost, blockedAdDomains) : null;
+                    if (
+                        shieldsEnabled &&
+                        blockAds &&
+                        !navHost.isEmpty() &&
+                        (isPopunderAdDomain(navHost) || matchedAdDomain != null)
+                    ) {
                         final String blockedUrl = uri.toString();
-                        final String siteOrig = extractOrigin(tabCurrentUrls.getOrDefault(tabId, ""));
+                        final String siteOrig = pageOrigin;
+                        final String rule = isPopunderAdDomain(navHost)
+                            ? "popunder-domain:" + navHost
+                            : "||" + matchedAdDomain + "^";
                         getActivity().runOnUiThread(() ->
-                            emitBlockedEvent(blockedUrl, navHost, siteOrig)
+                            emitBlockedEvent(blockedUrl, navHost, siteOrig, "ad", rule)
                         );
                         return true;
                     }
@@ -603,12 +632,14 @@ public class PrivaBrowserPlugin extends Plugin {
 
                     // Block known YouTube & streaming pre-roll ad paths even on first-party domains
                     String reqPath = reqUri.getPath() != null ? reqUri.getPath().toLowerCase() : "";
-                    if (matchesAdPath(host, reqPath)) {
+                    String adPathRule = blockAds ? matchingAdPathRule(host, reqPath) : null;
+                    if (adPathRule != null) {
                         final String blockedUrl = reqUri.toString();
                         final String blockedHost = host;
                         final String siteOrig = pageOrigin;
+                        final String rule = adPathRule;
                         getActivity().runOnUiThread(() ->
-                            emitBlockedEvent(blockedUrl, blockedHost, siteOrig)
+                            emitBlockedEvent(blockedUrl, blockedHost, siteOrig, "ad", rule)
                         );
                         return new WebResourceResponse(
                             "text/plain",
@@ -622,12 +653,31 @@ public class PrivaBrowserPlugin extends Plugin {
                         return super.shouldInterceptRequest(view, request);
                     }
 
-                    if (matchesBlockedDomain(host)) {
+                    String blockedAdDomain = blockAds ? matchingBlockedDomain(host, blockedAdDomains) : null;
+                    if (blockedAdDomain != null) {
                         final String blockedUrl = reqUri.toString();
                         final String blockedHost = host;
                         final String siteOrig = pageOrigin;
+                        final String rule = "||" + blockedAdDomain + "^";
                         getActivity().runOnUiThread(() ->
-                            emitBlockedEvent(blockedUrl, blockedHost, siteOrig)
+                            emitBlockedEvent(blockedUrl, blockedHost, siteOrig, "ad", rule)
+                        );
+                        return new WebResourceResponse(
+                            "text/plain",
+                            "utf-8",
+                            new ByteArrayInputStream(new byte[0])
+                        );
+                    }
+
+                    String blockedTrackerDomain =
+                        blockTrackers ? matchingBlockedDomain(host, blockedTrackerDomains) : null;
+                    if (blockedTrackerDomain != null) {
+                        final String blockedUrl = reqUri.toString();
+                        final String blockedHost = host;
+                        final String siteOrig = pageOrigin;
+                        final String rule = "||" + blockedTrackerDomain + "^";
+                        getActivity().runOnUiThread(() ->
+                            emitBlockedEvent(blockedUrl, blockedHost, siteOrig, "tracker", rule)
                         );
                         return new WebResourceResponse(
                             "text/plain",
@@ -676,6 +726,10 @@ public class PrivaBrowserPlugin extends Plugin {
             @Override
             public boolean onConsoleMessage(android.webkit.ConsoleMessage cm) {
                 String m = cm.message();
+                if (m != null && m.startsWith("__priva:filter:")) {
+                    Log.i(TAG, "Filter event: " + m.substring("__priva:filter:".length()));
+                    return true;
+                }
                 if ("__priva:ad".equals(m) || "__priva:cmp".equals(m)) {
                     JSObject d = new JSObject();
                     d.put("kind", m.substring(7));
@@ -840,12 +894,19 @@ public class PrivaBrowserPlugin extends Plugin {
         notifyListeners("tabNavigationState", data);
     }
 
-    private void emitBlockedEvent(String url, String domain, String siteOrigin) {
+    private void emitBlockedEvent(
+        String url,
+        String domain,
+        String siteOrigin,
+        String category,
+        String rule
+    ) {
         JSObject data = new JSObject();
         data.put("url", url);
         data.put("domain", domain);
         data.put("siteOrigin", siteOrigin);
-        data.put("category", "tracker");
+        data.put("category", category);
+        data.put("rule", rule);
         notifyListeners("requestBlocked", data);
     }
 
@@ -901,38 +962,36 @@ public class PrivaBrowserPlugin extends Plugin {
             || host.contains("zeroredirect");
     }
 
-    private static boolean matchesAdPath(String host, String path) {
+    private static String matchingAdPathRule(String host, String path) {
         if (host.contains("youtube.com") || host.contains("youtu.be")) {
-            if (path.contains("/pagead/")
-                || path.contains("/api/stats/ads")
-                || path.contains("/ptracking")
-                || path.contains("/get_midroll_info")
-                || path.contains("/youtubei/v1/player/ad_break")) {
-                return true;
-            }
+            if (path.contains("/pagead/")) return "youtube-path:/pagead/";
+            if (path.contains("/api/stats/ads")) return "youtube-path:/api/stats/ads";
+            if (path.contains("/ptracking")) return "youtube-path:/ptracking";
+            if (path.contains("/get_midroll_info")) return "youtube-path:/get_midroll_info";
+            if (path.contains("/youtubei/v1/player/ad_break")) return "youtube-path:/youtubei/v1/player/ad_break";
         }
-        return path.contains("/vast.xml")
-            || path.contains("/vmap.xml")
-            || path.contains("/preroll")
-            || path.contains("/midroll")
-            || path.contains("/pagead/")
-            || path.contains("/adsbygoogle")
-            || path.contains("/adserver")
-            || path.contains("/popunder")
-            || path.contains("/ima3.js");
+        if (path.contains("/vast.xml")) return "path:/vast.xml";
+        if (path.contains("/vmap.xml")) return "path:/vmap.xml";
+        if (path.contains("/vpaid.js")) return "path:/vpaid.js";
+        if (path.contains("/preroll")) return "path:/preroll";
+        if (path.contains("/midroll")) return "path:/midroll";
+        if (path.contains("/pagead/")) return "path:/pagead/";
+        if (path.contains("/adsbygoogle")) return "path:/adsbygoogle";
+        if (path.contains("/adserver")) return "path:/adserver";
+        if (path.contains("/popunder")) return "path:/popunder";
+        if (path.contains("/ima3.js")) return "path:/ima3.js";
+        return null;
     }
 
-    private boolean matchesBlockedDomain(String host) {
+    private static String matchingBlockedDomain(String host, Set<String> domains) {
         String candidate = host;
         while (!candidate.isEmpty()) {
-            if (blockedDomains.contains(candidate)) {
-                return true;
-            }
+            if (domains.contains(candidate)) return candidate;
             int dot = candidate.indexOf('.');
             if (dot < 0 || dot == candidate.length() - 1) break;
             candidate = candidate.substring(dot + 1);
         }
-        return false;
+        return null;
     }
 
     private static boolean isSameSiteOrSubdomain(String hostA, String hostB) {

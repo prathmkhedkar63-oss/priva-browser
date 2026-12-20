@@ -819,6 +819,13 @@ export class TabManager {
       const msg = typeof first?.message === 'string' ? first.message : String(a[2] ?? '');
       if (msg === '__priva:ad') this.onPageEvent('ad');
       else if (msg === '__priva:cmp') this.onPageEvent('cmp');
+      else if (msg.startsWith('__priva:filter:')) {
+        try {
+          console.info('[PRIVA Filter]', JSON.parse(msg.slice('__priva:filter:'.length)));
+        } catch {
+          console.warn('[PRIVA Filter] Received malformed page diagnostic');
+        }
+      }
     });
     wc.on('dom-ready', () => {
       tab.progress = 0.7;
@@ -894,6 +901,12 @@ export class TabManager {
         details.disposition === 'new-window' &&
         !(this.shouldAllowPopup && origin && this.shouldAllowPopup(origin, tab.id))
       ) {
+        console.info('[PRIVA Filter]', {
+          action: 'block-window-open',
+          url: details.url,
+          rule: 'popup-permission',
+          timestamp: new Date().toISOString(),
+        });
         return { action: 'deny' };
       }
 

@@ -38,6 +38,20 @@ describe('FilterLists & FilterEngine', () => {
       expect(rule?.thirdParty).toBe(true);
     });
 
+    it('parses modifiers on slash-prefixed VAST and VPAID path rules', () => {
+      for (const path of ['/vast.xml', '/vmap.xml', '/vpaid.js']) {
+        const rule = parseFilterRuleLine(`${path}$third-party`, 'easylist', 'ad');
+        expect(rule?.patternRegex?.test(`https://ads.example.net${path}`)).toBe(true);
+        expect(rule?.thirdParty).toBe(true);
+      }
+    });
+
+    it('keeps dollar anchors inside slash-delimited regular expressions', () => {
+      const rule = parseFilterRuleLine('/track$/', 'custom', 'ad');
+      expect(rule?.patternRegex?.test('https://example.com/track')).toBe(true);
+      expect(rule?.patternRegex?.test('https://example.com/tracking')).toBe(false);
+    });
+
     it('ignores comments and cosmetic element-hiding rules', () => {
       expect(parseFilterRuleLine('! This is a comment', 'easylist', 'ad')).toBeNull();
       expect(parseFilterRuleLine('example.com##.ad-banner', 'easylist', 'ad')).toBeNull();
@@ -169,6 +183,7 @@ describe('FilterLists & FilterEngine', () => {
       );
       expect(adRes.blocked).toBe(true);
       expect(adRes.category).toBe('ad');
+      expect(adRes.rule).toBe('||pagead2.googlesyndication.com^');
 
       const trackerRes = engine.shouldBlock(
         'https://www.google-analytics.com/analytics.js',
@@ -198,6 +213,15 @@ describe('FilterLists & FilterEngine', () => {
           'https://pubads.g.doubleclick.net/gampad/ads',
           'https://stream.example.com/',
           'xhr',
+          DEFAULT_SETTINGS
+        ).blocked
+      ).toBe(true);
+
+      expect(
+        engine.shouldBlock(
+          'https://ads.example.net/vpaid.js',
+          'https://stream.example.com/',
+          'script',
           DEFAULT_SETTINGS
         ).blocked
       ).toBe(true);

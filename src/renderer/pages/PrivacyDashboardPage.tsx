@@ -475,8 +475,9 @@ export const PrivacyDashboardPage: React.FC = () => {
                 <thead className="text-[var(--priva-text-muted)] border-b border-[var(--priva-border)]">
                   <tr>
                     <th className="py-2 pr-3 font-medium">Category</th>
-                    <th className="py-2 pr-3 font-medium">Domain</th>
+                    <th className="py-2 pr-3 font-medium">Request URL</th>
                     <th className="py-2 pr-3 font-medium">Site</th>
+                    <th className="py-2 pr-3 font-medium">Matched rule</th>
                     <th className="py-2 font-medium text-right">Time</th>
                   </tr>
                 </thead>
@@ -496,11 +497,20 @@ export const PrivacyDashboardPage: React.FC = () => {
                           {item.category}
                         </span>
                       </td>
-                      <td className="py-2 pr-3 font-mono text-[11px] truncate max-w-[200px]">
-                        {item.domain}
+                      <td
+                        className="py-2 pr-3 font-mono text-[11px] truncate max-w-[260px]"
+                        title={item.url}
+                      >
+                        {item.url}
                       </td>
                       <td className="py-2 pr-3 text-[var(--priva-text-muted)] truncate max-w-[200px]">
                         {item.siteOrigin}
+                      </td>
+                      <td
+                        className="py-2 pr-3 font-mono text-[11px] text-[var(--priva-text-muted)] truncate max-w-[260px]"
+                        title={item.rule ?? (item.category === 'cookie' ? 'Third-party cookie policy' : 'Native filter')}
+                      >
+                        {item.rule ?? (item.category === 'cookie' ? 'Third-party cookie policy' : 'Native filter')}
                       </td>
                       <td className="py-2 text-right text-[var(--priva-text-muted)]">
                         {new Date(item.timestamp).toLocaleTimeString()}

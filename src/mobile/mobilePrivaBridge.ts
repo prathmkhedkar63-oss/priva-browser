@@ -438,11 +438,14 @@ function isNativePlatform(): boolean {
   return isPrivaNativeAvailable();
 }
 
-function collectBlockedDomains(rulesByList: Map<string, ParsedFilterRule[]>): string[] {
+function collectBlockedDomains(
+  rulesByList: Map<string, ParsedFilterRule[]>,
+  category: RuleCategory
+): string[] {
   const domains = new Set<string>();
   for (const rules of rulesByList.values()) {
     for (const rule of rules) {
-      if (!rule.isException && rule.domain && !rule.domainPathRegex) {
+      if (!rule.isException && rule.category === category && rule.domain && !rule.domainPathRegex) {
         domains.add(rule.domain.toLowerCase());
       }
     }
@@ -587,7 +590,8 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
   const recordBlockedEvent = (
     url: string,
     category: 'ad' | 'tracker' | 'cookie',
-    siteOrigin: string
+    siteOrigin: string,
+    rule?: string
   ): void => {
     if (category === 'ad') {
       stats.adsBlocked += 1;
@@ -613,6 +617,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       category,
       siteOrigin: siteKey,
       timestamp: Date.now(),
+      ...(rule ? { rule } : {}),
     });
     if (stats.recentBlocked.length > MAX_RECENT_BLOCKED) {
       stats.recentBlocked.length = MAX_RECENT_BLOCKED;
@@ -851,7 +856,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
 
     if (filterResult.blocked && filterResult.category) {
       const siteOrigin = getOriginSafe(parsed.url) || 'unknown';
-      recordBlockedEvent(parsed.url, filterResult.category, siteOrigin);
+      recordBlockedEvent(parsed.url, filterResult.category, siteOrigin, filterResult.rule);
       const blockedMsg = `Blocked by PRIVA Shields (${filterResult.category} filter: ${filterResult.rule ?? 'rule match'})`;
       tab.url = parsed.url;
       tab.title = hostTitle;
@@ -2015,7 +2020,8 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       blockTrackers: settings.privacy.trackerBlocking,
       blockThirdPartyCookies: settings.privacy.thirdPartyCookieBlocking,
       preferHttps: settings.security.preferHttps,
-      blockedDomains: collectBlockedDomains(rulesByList),
+      blockedAdDomains: collectBlockedDomains(rulesByList, 'ad'),
+      blockedTrackerDomains: collectBlockedDomains(rulesByList, 'tracker'),
       allowlist: [...allowlist],
       pageScript: buildPageScript({
         ...settings.privacy,
@@ -2060,7 +2066,12 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       );
     });
     void PrivaNativeBrowser.addListener('requestBlocked', (data) => {
-      recordBlockedEvent(data.url, data.category || 'tracker', data.siteOrigin || 'unknown');
+      recordBlockedEvent(
+        data.url,
+        data.category || 'tracker',
+        data.siteOrigin || 'unknown',
+        data.rule
+      );
     });
 
     void PrivaNativeBrowser.addListener('tabProgress', (data) => {

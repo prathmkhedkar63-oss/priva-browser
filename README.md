@@ -40,7 +40,7 @@
 ## Features
 
 - **Real native browsing** — Chromium `WebContentsView` on Windows and an embedded Android `WebView` with fullscreen HTML5 video (links stay inside PRIVA).
-- **Ad, tracker & streaming pre-roll blocking** — Request-level filtering with EasyList, EasyPrivacy, custom lists, 200+ built-in ad/popunder rules, cosmetic cleanup, per-site toggles, and allowlisted video CDNs.
+- **Ad, tracker & streaming pre-roll blocking** — Request-level filtering with EasyList, EasyPrivacy, custom lists, 200+ built-in ad/popunder rules, mutation-aware cosmetic cleanup, matched-rule diagnostics, per-site toggles, and allowlisted video CDNs.
 - **Clean, minimal UI** — Website favicons everywhere, Google default search with one-tap engine switcher (DuckDuckGo, Brave, Startpage, Custom), Dark / AMOLED / Light themes, and live Force Dark Sites.
 - **Desktop essentials** — Unified single-strip tab bar, vertical tabs, tab groups, Command Palette (`Ctrl+K`), Reader Mode, Find in Page (`Ctrl+F`), zoom controls, and session restore.
 - **Android essentials** — Bottom omnibox with proper `WindowInsets` for status bar, cutout, bottom navigation bar, home indicator & keyboard, swipe tab gestures, searchable tab grid, and in-place signed APK updates.
@@ -51,7 +51,7 @@
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Android (API 26+) | [PRIVA-v1.4.5-android-release.apk](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest) | Signed, minified release APK (~1.3 MB) — updates in-place |
+| Android (API 26+) | [PRIVA-v1.4.6-android-release.apk](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest) | Signed, minified release APK (~1.3 MB) — updates in-place |
 | Windows 10/11 x64 | [PRIVA-1.0.0-win.zip](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0) | Portable desktop build |
 
 > If you are coming from an older `v1.0.0`–`v1.4.0` debug APK, uninstall it once before installing `v1.4.1+`. Every release after that updates in-place.

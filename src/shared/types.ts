@@ -182,6 +182,7 @@ export interface PrivacyStats {
     category: 'ad' | 'tracker' | 'cookie';
     siteOrigin: string;
     timestamp: number;
+    rule?: string;
   }>;
 }
 

@@ -177,6 +177,7 @@ describe('Mobile PrivaBridge (installMobilePrivaBridge)', () => {
     await api.tabs.navigate(tab.id, 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js');
     const statsAfterBlock = await api.privacy.getStats();
     expect(statsAfterBlock.adsBlocked).toBeGreaterThanOrEqual(1);
+    expect(statsAfterBlock.recentBlocked[0]?.rule).toBe('||googlesyndication.com^');
 
     // Disable shields for https://pagead2.googlesyndication.com
     await api.privacy.setSiteSettings({

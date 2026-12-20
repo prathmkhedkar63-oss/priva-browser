@@ -7,7 +7,8 @@ export interface PrivaNativeBrowserPlugin {
     blockTrackers: boolean;
     blockThirdPartyCookies: boolean;
     preferHttps: boolean;
-    blockedDomains: string[];
+    blockedAdDomains: string[];
+    blockedTrackerDomains: string[];
     allowlist: string[];
     pageScript: string;
     wipeOnExit: boolean;
@@ -66,6 +67,7 @@ export interface PrivaNativeBrowserPlugin {
       domain: string;
       siteOrigin: string;
       category: 'ad' | 'tracker';
+      rule?: string;
     }) => void
   ): Promise<PluginListenerHandle>;
   addListener(

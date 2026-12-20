@@ -15,7 +15,9 @@ export const YT_SKIP = [
 ];
 export const STREAM_AD_HIDE = [
   '.ima-ad-container', '.video-ad-container', '.vjs-ad-playing .vjs-ad-overlay',
-  '.ad-overlay-container', '.player-ad-overlay', '[data-a-target="video-ad-label"]',
+  '.ad-overlay-container', '.player-ad-overlay', '.ad-click-overlay', '.video-ad-click-overlay',
+  '[class*="ad-click-overlay" i]', '[data-ad-overlay]', '[data-ad-click]',
+  '[data-a-target="video-ad-label"]',
   '[data-test-selector="ad-banner-default-text"]', '.dm-ad-container',
   '.jw-ad-media-container', '.vast-ad-overlay', '.preroll-ad',
   'ins.adsbygoogle', '[id^="div-gpt-ad"]', '[id^="google_ads_iframe"]',

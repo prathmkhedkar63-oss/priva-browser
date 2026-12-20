@@ -288,6 +288,7 @@ export const BUILTIN_AD_RULES_TEXT = `
 ||s.youtube.com/api/stats/qoe?adformat=
 /vast.xml$third-party
 /vmap.xml$third-party
+/vpaid.js$third-party
 /preroll$third-party
 /midroll$third-party
 @@||googlevideo.com^
@@ -591,14 +592,10 @@ export function parseFilterRuleLine(
     const dollarIdx = body.lastIndexOf('$');
     if (dollarIdx > 0) {
       const modPart = body.slice(dollarIdx + 1);
-      // Avoid splitting if '$' is inside a regex /...$/
-      const patternPart = body.slice(0, dollarIdx);
-      if (!(patternPart.startsWith('/') && !patternPart.endsWith('/'))) {
-        const parsedMods = parseModifiers(modPart);
-        if (parsedMods === null) return null;
-        modifiers = parsedMods;
-        body = patternPart;
-      }
+      const parsedMods = parseModifiers(modPart);
+      if (parsedMods === null) return null;
+      modifiers = parsedMods;
+      body = body.slice(0, dollarIdx);
     }
   }
 

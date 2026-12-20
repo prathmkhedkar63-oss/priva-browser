@@ -413,7 +413,7 @@ export class PrivacyManager {
       );
 
       if (match.blocked && match.category) {
-        this.recordBlockedEvent(url, match.category, siteOrigin);
+        this.recordBlockedEvent(url, match.category, siteOrigin, match.rule);
         callback({ cancel: true });
         return;
       }
@@ -743,7 +743,8 @@ export class PrivacyManager {
   private recordBlockedEvent(
     url: string,
     category: 'ad' | 'tracker' | 'cookie',
-    siteOrigin: string
+    siteOrigin: string,
+    rule?: string
   ): void {
     if (category === 'ad') {
       this.stats.adsBlocked += 1;
@@ -769,6 +770,7 @@ export class PrivacyManager {
       category,
       siteOrigin: siteKey,
       timestamp: Date.now(),
+      ...(rule ? { rule } : {}),
     });
     if (this.stats.recentBlocked.length > MAX_RECENT_BLOCKED) {
       this.stats.recentBlocked.length = MAX_RECENT_BLOCKED;
