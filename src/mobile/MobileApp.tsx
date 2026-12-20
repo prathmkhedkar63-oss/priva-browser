@@ -112,12 +112,15 @@ export function MobileApp(): React.ReactElement {
   const contentRef = useRef<HTMLElement>(null);
   const debounceRef = useRef<number | null>(null);
   const isNativeWebView = isPrivaNativeAvailable();
+  const isPrivateRef = useRef(false);
+  const [confirmWipe, setConfirmWipe] = useState(false);
 
   const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
   const activeUrl = activeTab?.url ?? 'priva://newtab';
   const isInternal = isInternalUrl(activeUrl);
   const normalizedInternal = isInternal ? normalizeInternalUrl(activeUrl) : null;
   const isPrivate = Boolean(activeTab?.isPrivate);
+  isPrivateRef.current = isPrivate;
   const currentOrigin = getOriginSafe(activeUrl);
   const currentHost = getHostnameSafe(activeUrl);
   const existingBookmark = bookmarks.find((b) => b.url === activeUrl);
@@ -165,7 +168,7 @@ export function MobileApp(): React.ReactElement {
       .get()
       .then((s) => {
         setSettings(s);
-        applyTheme(s.appearance, isPrivate);
+        applyTheme(s.appearance, isPrivateRef.current);
       })
       .catch(() => {});
 
@@ -178,7 +181,7 @@ export function MobileApp(): React.ReactElement {
     });
     const unsubSettings = window.priva.settings.onUpdated((nextSettings) => {
       setSettings(nextSettings);
-      applyTheme(nextSettings.appearance, isPrivate);
+      applyTheme(nextSettings.appearance, isPrivateRef.current);
     });
     const unsubFind = window.priva.tabs.onFindResult((res) => {
       setFindMatch({ active: res.activeMatchOrdinal, total: res.matches });
@@ -191,7 +194,7 @@ export function MobileApp(): React.ReactElement {
       unsubSettings();
       unsubFind();
     };
-  }, [applyTheme, isPrivate]);
+  }, [applyTheme]);
 
   // Listen to system dark mode changes when theme === 'system'
   useEffect(() => {
@@ -245,6 +248,14 @@ export function MobileApp(): React.ReactElement {
       window.removeEventListener('touchstart', handleOutside);
     };
   }, []);
+
+  // Close find bar when the active tab changes
+  const activeTabId = activeTab?.id;
+  useEffect(() => {
+    setShowFindBar(false);
+    setFindQuery('');
+    setFindMatch({ active: 0, total: 0 });
+  }, [activeTabId]);
 
   const closeAllOverlays = useCallback(() => {
     setShowSuggestions(false);
@@ -303,9 +314,11 @@ export function MobileApp(): React.ReactElement {
     const observer = new ResizeObserver(updateBounds);
     observer.observe(el);
     window.addEventListener('resize', updateBounds);
+    window.visualViewport?.addEventListener('resize', updateBounds);
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', updateBounds);
+      window.visualViewport?.removeEventListener('resize', updateBounds);
     };
   }, [isNativeWebView, isInternal, showFindBar]);
 
@@ -313,7 +326,7 @@ export function MobileApp(): React.ReactElement {
     showTabSwitcher ||
     showMenuSheet ||
     showShieldsPopover ||
-    showSuggestions ||
+    (showSuggestions && suggestions.length > 0) ||
     showEngineMenu ||
     showSecurityPopover ||
     !settings.appearance.onboardingDone;
@@ -324,6 +337,38 @@ export function MobileApp(): React.ReactElement {
       .setVisible(!isInternal && !hasBlockingOverlay && !activeTab?.error)
       .catch(() => {});
   }, [isNativeWebView, isInternal, hasBlockingOverlay, activeTab?.error]);
+
+  // Android hardware/gesture back: close UI layers first, then navigate, then minimize
+  const backStateRef = useRef({ tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal });
+  backStateRef.current = { tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal };
+  useEffect(() => {
+    if (!isNativeWebView) return;
+    let handle: { remove: () => Promise<void> } | undefined;
+    let cancelled = false;
+    void PrivaNativeBrowser.addListener('hardwareBack', () => {
+      const st = backStateRef.current;
+      if (st.showTabSwitcher) return setShowTabSwitcher(false);
+      if (st.showMenuSheet) return setShowMenuSheet(false);
+      if (st.showFindBar) return handleCloseFindBar();
+      if (showSuggestions || showEngineMenu || showSecurityPopover || showShieldsPopover) {
+        return closeAllOverlays();
+      }
+      if (st.activeTab?.canGoBack) return void window.priva.tabs.back(st.activeTab.id);
+      if (st.isInternal && st.normalizedInternal !== 'priva://newtab' && st.activeTab) {
+        return void window.priva.tabs.navigate(st.activeTab.id, 'priva://newtab');
+      }
+      if (st.tabs.length > 1 && st.activeTab) return void window.priva.tabs.close(st.activeTab.id);
+      void PrivaNativeBrowser.exitApp().catch(() => {});
+    }).then((h) => {
+      if (cancelled) void h.remove();
+      else handle = h;
+    });
+    return () => {
+      cancelled = true;
+      void handle?.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNativeWebView, showSuggestions, showEngineMenu, showSecurityPopover, showShieldsPopover]);
 
   const fetchSuggestions = (query: string) => {
     if (debounceRef.current) {
@@ -409,6 +454,12 @@ export function MobileApp(): React.ReactElement {
   };
 
   const handlePanicWipe = async () => {
+    if (!confirmWipe) {
+      setConfirmWipe(true);
+      window.setTimeout(() => setConfirmWipe(false), 4000);
+      return;
+    }
+    setConfirmWipe(false);
     const all = await window.priva.tabs.list();
     for (const t of all) {
       await window.priva.tabs.navigate(t.id, 'priva://newtab');
@@ -909,8 +960,7 @@ export function MobileApp(): React.ReactElement {
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
         }`}
       >
-        {/* Brand Row (hidden while typing to keep bottom omnibox clean above keyboard) */}
-        {!isFocused && (
+        {/* Brand Row */}
         <div className="flex items-center justify-between px-3 py-1.5">
           <div className="flex items-center gap-2 min-w-0">
             <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain shrink-0" />
@@ -931,7 +981,7 @@ export function MobileApp(): React.ReactElement {
               onClick={() => void handleToggleBookmark()}
               disabled={!activeUrl || activeUrl === 'priva://newtab'}
               aria-label={existingBookmark ? 'Remove bookmark' : 'Bookmark page'}
-              className="p-2 rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
+              className="min-w-10 min-h-10 flex items-center justify-center rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
             >
               <Star
                 className={`w-4 h-4 ${
@@ -941,15 +991,19 @@ export function MobileApp(): React.ReactElement {
             </button>
             <button
               type="button"
-              onClick={() => activeTab && void window.priva.tabs.reload(activeTab.id)}
-              aria-label="Reload page"
-              className="p-2 rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+              onClick={() =>
+                activeTab &&
+                void (activeTab.isLoading
+                  ? window.priva.tabs.stop(activeTab.id)
+                  : window.priva.tabs.reload(activeTab.id))
+              }
+              aria-label={activeTab?.isLoading ? 'Stop loading' : 'Reload page'}
+              className="min-w-10 min-h-10 flex items-center justify-center rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
             >
               <RotateCw className={`w-4 h-4 ${activeTab?.isLoading ? 'animate-spin text-purple-400' : ''}`} />
             </button>
           </div>
         </div>
-        )}
 
         {/* Omnibox + Shields Row */}
         <div className="relative flex items-center gap-2 px-3 mobile-pb-2">
@@ -1012,6 +1066,7 @@ export function MobileApp(): React.ReactElement {
               }}
               onBlur={() => {
                 setIsFocused(false);
+                window.setTimeout(() => setShowSuggestions(false), 150);
               }}
               onChange={(e) => {
                 const val = e.target.value;
@@ -1327,8 +1382,7 @@ export function MobileApp(): React.ReactElement {
         {isInternal ? renderInternalPage() : renderExternalViewport()}
       </main>
 
-      {/* Bottom Thumb Navigation Bar (hidden while keyboard is focused; swipe left/right to switch tabs, swipe up for tab grid) */}
-      {!isFocused && (
+      {/* Bottom Thumb Navigation Bar (swipe left/right to switch tabs, swipe up for tab grid) */}
       <nav
         aria-label="Mobile browser navigation"
         onTouchStart={handleBottomSwipeStart}
@@ -1401,7 +1455,6 @@ export function MobileApp(): React.ReactElement {
           <Menu className="w-5 h-5" />
         </button>
       </nav>
-      )}
 
       {/* Mobile Tab Switcher Sheet (2-column card grid) */}
       {showTabSwitcher && (
@@ -1479,6 +1532,11 @@ export function MobileApp(): React.ReactElement {
 
             <div className="flex-1 overflow-y-auto mobile-scroll p-4">
               <div className="grid grid-cols-2 gap-3">
+                {visibleTabs.length === 0 && (
+                  <p className="col-span-2 py-10 text-center text-xs text-[var(--priva-text-muted)]">
+                    No matching tabs
+                  </p>
+                )}
                 {visibleTabs.map((tab) => {
                   const tabInternal = isInternalUrl(tab.url);
                   const tabHost = getHostnameSafe(tab.url);
@@ -1531,7 +1589,7 @@ export function MobileApp(): React.ReactElement {
                             void window.priva.tabs.close(tab.id);
                           }}
                           aria-label={`Close ${tab.title || 'tab'}`}
-                          className="p-1.5 rounded-lg bg-[var(--priva-bg)]/70 text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
+                          className="-m-1 p-2.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1560,7 +1618,7 @@ export function MobileApp(): React.ReactElement {
                 className="py-3 px-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] text-xs font-semibold flex items-center justify-center gap-2 mobile-touch"
               >
                 <Plus className="w-4 h-4 text-purple-400" />
-                <span>+ New Tab</span>
+                <span>New Tab</span>
               </button>
               <button
                 type="button"
@@ -1568,7 +1626,7 @@ export function MobileApp(): React.ReactElement {
                 className="py-3 px-4 rounded-2xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-2 mobile-touch"
               >
                 <EyeOff className="w-4 h-4" />
-                <span>+ Private Tab</span>
+                <span>Private Tab</span>
               </button>
             </div>
           </div>
@@ -1604,7 +1662,7 @@ export function MobileApp(): React.ReactElement {
               </button>
             </div>
 
-            <div className="p-4 overflow-y-auto mobile-scroll space-y-4">
+            <div className="p-4 min-h-0 overflow-y-auto mobile-scroll space-y-4">
               {/* Quick Actions */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -1687,7 +1745,7 @@ export function MobileApp(): React.ReactElement {
                 className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-red-600/15 border border-red-500/40 text-red-300 text-xs font-semibold mobile-touch"
               >
                 <Trash2 className="w-4 h-4 shrink-0" />
-                <span>Panic Wipe (close all tabs and erase data)</span>
+                <span>{confirmWipe ? 'Tap again to confirm wipe' : 'Panic Wipe (close all tabs and erase data)'}</span>
               </button>
 
               {/* Navigation Destinations */}
@@ -1718,7 +1776,7 @@ export function MobileApp(): React.ReactElement {
 
       {showOnboarding && (
         <div className="mobile-overlay mobile-overlay-center p-4">
-          <div className="w-full max-w-sm rounded-3xl border border-purple-500/30 bg-[var(--priva-surface)] p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-sm max-h-full overflow-y-auto mobile-scroll rounded-3xl border border-purple-500/30 bg-[var(--priva-surface)] p-5 shadow-2xl space-y-4">
             <div className="flex flex-col items-center text-center gap-1.5">
               <img src={privaLogo} alt="PRIVA" className="w-11 h-11 object-contain" />
               <h2 className="text-base font-bold">Welcome to PRIVA</h2>

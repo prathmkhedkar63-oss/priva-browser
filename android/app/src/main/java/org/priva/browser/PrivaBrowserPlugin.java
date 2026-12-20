@@ -168,6 +168,12 @@ public class PrivaBrowserPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void exitApp(PluginCall call) {
+        getActivity().runOnUiThread(() -> getActivity().moveTaskToBack(true));
+        call.resolve();
+    }
+
+    @PluginMethod
     public void setVisible(PluginCall call) {
         containerVisible = call.getBoolean("visible", false);
         getActivity().runOnUiThread(this::syncViewVisibilityAndBounds);
@@ -468,14 +474,16 @@ public class PrivaBrowserPlugin extends Plugin {
             return true;
         }
         if (!containerVisible || activeTabId == null) {
-            return false;
+            notifyListeners("hardwareBack", new JSObject());
+            return true;
         }
         WebView active = tabViews.get(activeTabId);
         if (active != null && active.canGoBack()) {
             active.goBack();
             return true;
         }
-        return false;
+        notifyListeners("hardwareBack", new JSObject());
+        return true;
     }
 
     private boolean hasPrivateTabs() {
@@ -761,11 +769,12 @@ public class PrivaBrowserPlugin extends Plugin {
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                 );
-                decor.setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                androidx.core.view.WindowInsetsControllerCompat wic =
+                    androidx.core.view.WindowCompat.getInsetsController(getActivity().getWindow(), decor);
+                wic.setSystemBarsBehavior(
+                    androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 );
+                wic.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
             }
 
             @Override
@@ -914,7 +923,8 @@ public class PrivaBrowserPlugin extends Plugin {
         if (customVideoView == null) return;
         ViewGroup decor = (ViewGroup) getActivity().getWindow().getDecorView();
         decor.removeView(customVideoView);
-        decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        androidx.core.view.WindowCompat.getInsetsController(getActivity().getWindow(), decor)
+            .show(androidx.core.view.WindowInsetsCompat.Type.systemBars());
         if (customVideoCallback != null) {
             customVideoCallback.onCustomViewHidden();
             customVideoCallback = null;

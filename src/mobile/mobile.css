@@ -1,3 +1,12 @@
+html { -webkit-text-size-adjust: 100%; }
+
+/* Root uses select-none; keep inputs selectable/pasteable on Android */
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 html,
 body,
 #root {
@@ -60,6 +69,7 @@ body,
 .mobile-sheet {
   width: 100%;
   max-height: 86vh;
+  max-height: 86dvh;
   border-top-left-radius: 1.5rem;
   border-top-right-radius: 1.5rem;
   border-top: 1px solid var(--priva-border);
@@ -93,9 +103,9 @@ body,
   position: absolute;
   left: 0.75rem;
   right: 0.75rem;
-  top: calc(100% + 0.35rem);
+  top: 3rem;
   z-index: 50;
-  max-height: 45dvh;
+  max-height: 55dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -103,9 +113,9 @@ body,
 .mobile-engine-popover {
   position: absolute;
   left: 0.75rem;
-  top: calc(100% + 0.35rem);
+  top: 3rem;
   z-index: 50;
-  max-height: 42dvh;
+  max-height: 50dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -113,7 +123,7 @@ body,
 .mobile-omnibox-bottom .mobile-omnibox-popover,
 .mobile-omnibox-bottom .mobile-engine-popover {
   top: auto;
-  bottom: calc(100% + 0.35rem);
+  bottom: 3.35rem;
 }
 
 .mobile-omnibox-bottom .mobile-progress-track {
@@ -183,7 +193,7 @@ body,
 .mobile-sheet { animation: mobile-sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .mobile-touch { transition: transform 0.12s ease, background-color 0.15s ease; }
 .mobile-touch:active { transform: scale(0.94); }
-nav.mobile-safe-bottom, .mobile-safe-bottom:not(.mobile-sheet) { animation: mobile-bar-in 0.35s ease-out; }
+nav.mobile-safe-bottom { animation: mobile-bar-in 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .mobile-overlay, .mobile-sheet, .mobile-safe-bottom { animation: none; }
+  .mobile-overlay, .mobile-sheet, nav.mobile-safe-bottom { animation: none; }
 }

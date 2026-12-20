@@ -30,6 +30,7 @@ export interface PrivaNativeBrowserPlugin {
     findNext?: boolean;
   }): Promise<void>;
   stopFindInPage(options: { tabId: string }): Promise<void>;
+  exitApp(): Promise<void>;
   shareUrl(options: { url: string; title?: string }): Promise<void>;
   clearBrowsingData(options: { cookies: boolean; cache: boolean }): Promise<void>;
   addListener(
@@ -42,6 +43,10 @@ export interface PrivaNativeBrowserPlugin {
       canGoBack: boolean;
       canGoForward: boolean;
     }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'hardwareBack',
+    listenerFunc: () => void
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: 'tabProgress',
