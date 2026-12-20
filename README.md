@@ -7,15 +7,15 @@
   <br />
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-7C3AED?style=for-the-badge)](LICENSE)
-  [![Windows x64](https://img.shields.io/badge/Windows-10%2F11%20x64-A855F7?style=for-the-badge&logo=windows)](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0)
-  [![Android APK](https://img.shields.io/badge/Android-APK-7C3AED?style=for-the-badge&logo=android)](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0)
+  [![Windows x64](https://img.shields.io/badge/Windows-10%2F11%20x64-A855F7?style=for-the-badge&logo=windows)](https://github.com/prathmkhedkar63-oss/priva-browser/releases)
+  [![Android APK](https://img.shields.io/badge/Android-APK-7C3AED?style=for-the-badge&logo=android)](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest)
 
   <p>
     <strong>PRIVA</strong> is a clean, minimal, privacy-focused web browser for <strong>Windows</strong> and <strong>Android</strong> — built without browser ads, telemetry, or bloated clutter.
   </p>
 
   <p>
-    <a href="https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0">Downloads</a> •
+    <a href="https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest">Downloads</a> •
     <a href="#features">Features</a> •
     <a href="#getting-started">Getting Started</a> •
     <a href="#privacy--security">Privacy &amp; Security</a>
@@ -49,12 +49,12 @@
 
 ## Downloads
 
-Grab the latest builds from [**Releases**](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0):
+Grab the latest builds from [**Releases**](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest):
 
 | Platform | Asset |
 | --- | --- |
-| Windows 10/11 (x64) | `PRIVA-1.0.0-win.zip` |
-| Android (API 26+) | `PRIVA-1.0.0-android-debug.apk` |
+| Android (API 26+) | `PRIVA-v1.3.1-android-debug.apk` ([latest](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest)) |
+| Windows 10/11 (x64) | `PRIVA-1.0.0-win.zip` ([v1.0.0](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0)) |
 
 ---
 
