@@ -1,3 +1,4 @@
+import { IPC_CHANNELS } from '../shared/ipc';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -191,6 +192,8 @@ function createPrivacyStorage(
 let mainWindow: BrowserWindow | null = null;
 let db: PrivaDatabase | null = null;
 let tabManager: TabManager | null = null;
+let wipeOnExit: (() => Promise<void>) | null = null;
+let wiped = false;
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -218,6 +221,16 @@ if (!gotLock) {
       permissionManager,
       storage: createPrivacyStorage(db, historyService, downloadManager),
     });
+
+    wipeOnExit = async () => {
+      if (!settingsService.get().privacy.wipeOnExit) return;
+      await privacyManager.clearBrowsingData({
+        history: true,
+        cookies: true,
+        cache: true,
+        downloads: true,
+      });
+    };
 
     privacyManager.configureDnsOverHttps(app);
 
@@ -302,10 +315,37 @@ if (!gotLock) {
       initialSettings.general.startupMode === 'homepage'
         ? initialSettings.general.homepage || 'priva://newtab'
         : 'priva://newtab';
+    tabManager.getAllowlist = () => privacyManager.getAllowlist().map((o) => o.toLowerCase());
+    const lastToast: Record<string, number> = {};
+    tabManager.onPageEvent = (kind) => {
+      const now = Date.now();
+      if (now - (lastToast[kind] ?? 0) < 8000) return;
+      lastToast[kind] = now;
+      emitToRenderer(IPC_CHANNELS.APP_NOTIFICATION, {
+        id: `pg-${now}`,
+        type: 'success',
+        title: kind === 'ad' ? 'Ad skipped' : 'Cookie banner rejected',
+        message: kind === 'ad' ? 'YouTube ad removed.' : 'Consent prompt declined.',
+        timestamp: now,
+      });
+    };
+    await wipeOnExit?.().catch(() => {}); // clears leftovers after a crash/kill
     await tabManager.create({ url: initialUrl, active: true });
   });
 
-  app.on('before-quit', async () => {
+  app.on('before-quit', async (event) => {
+    if (wipeOnExit && !wiped) {
+      wiped = true;
+      event.preventDefault();
+      try {
+        await tabManager?.cleanup();
+        await wipeOnExit();
+      } catch {
+        // Ignore wipe errors on exit
+      }
+      app.quit();
+      return;
+    }
     try {
       await tabManager?.cleanup();
     } catch {

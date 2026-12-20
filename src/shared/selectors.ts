@@ -1,0 +1,20 @@
+/** Selector data for page cleanup; edit here when YouTube / CMP markup changes. */
+export const YT_HIDE = [
+  '#player-ads', '#masthead-ad', '.ytp-ad-module', '.ytp-ad-overlay-container', '.ytp-ad-image-overlay',
+  'ytd-ad-slot-renderer', 'ytd-in-feed-ad-layout-renderer', 'ytd-display-ad-renderer',
+  'ytd-promoted-sparkles-web-renderer', 'ytd-promoted-video-renderer', 'ytd-banner-promo-renderer',
+  'ytd-statement-banner-renderer', 'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer',
+  'ytm-promoted-video-renderer', '.ad-container', '.video-ads',
+];
+export const YT_SKIP = [
+  '.ytp-skip-ad-button', '.ytp-ad-skip-button', '.ytp-ad-skip-button-modern',
+  '.ytp-ad-skip-button-container button',
+];
+export const CMP_REJECT = [
+  '#onetrust-reject-all-handler', '#CybotCookiebotDialogBodyButtonDecline', '#didomi-notice-disagree-button',
+  '.fc-cta-do-not-consent', 'button[data-testid="reject-all"]', 'button[aria-label*="Reject all" i]',
+  '.cmp-reject-all', '.qc-cmp2-summary-buttons button[mode="secondary"]', 'button.js-reject-cookies',
+  '#cookie-reject', '.cc-deny', '.cookie-reject',
+];
+export const CMP_TEXT = '^(reject( all)?( cookies)?|decline( all)?|deny( all)?|only (necessary|essential)( cookies)?|necessary (cookies )?only|refuse( all)?|continue without accepting|no,? thanks)$';
+export const CMP_CONTAINER = '[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[id*=cmp i],[class*=cmp i],[role=dialog]';

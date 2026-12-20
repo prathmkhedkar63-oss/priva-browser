@@ -120,6 +120,11 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     customDohUrl: '',
     doNotTrack: true,
     stripTrackingParams: true,
+    youtubeAdRemoval: true,
+    youtubeAutoSkip: true,
+    cookieBannerReject: true,
+    wipeOnExit: false,
+    searchSuggestions: false,
   },
   security: {
     preferHttps: true,

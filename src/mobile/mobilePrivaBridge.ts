@@ -1,4 +1,5 @@
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
+import { buildPageScript } from '../shared/pageScripts';
 import {
   DEFAULT_FILTER_LISTS,
   DEFAULT_SETTINGS,
@@ -1865,6 +1866,8 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       preferHttps: settings.security.preferHttps,
       blockedDomains: collectBlockedDomains(rulesByList),
       allowlist: [...allowlist],
+      pageScript: buildPageScript({ ...settings.privacy, skipOrigins: [...allowlist].map((o) => o.toLowerCase()) }),
+      wipeOnExit: settings.privacy.wipeOnExit,
     });
   };
 
@@ -1890,6 +1893,17 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       emitTabsChanged();
     });
 
+    const lastPageToast: Record<string, number> = {};
+    void PrivaNativeBrowser.addListener('pageEvent', (data) => {
+      const now = Date.now();
+      if (now - (lastPageToast[data.kind] ?? 0) < 8000) return;
+      lastPageToast[data.kind] = now;
+      emitNotification(
+        'success',
+        data.kind === 'ad' ? 'Ad skipped' : 'Cookie banner rejected',
+        data.kind === 'ad' ? 'YouTube ad removed.' : 'Consent prompt declined.'
+      );
+    });
     void PrivaNativeBrowser.addListener('requestBlocked', (data) => {
       recordBlockedEvent(data.url, data.category || 'tracker', data.siteOrigin || 'unknown');
     });

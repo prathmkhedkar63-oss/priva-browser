@@ -9,6 +9,8 @@ export interface PrivaNativeBrowserPlugin {
     preferHttps: boolean;
     blockedDomains: string[];
     allowlist: string[];
+    pageScript: string;
+    wipeOnExit: boolean;
   }): Promise<void>;
   setBounds(bounds: { x: number; y: number; width: number; height: number }): Promise<void>;
   setVisible(options: { visible: boolean }): Promise<void>;
@@ -39,6 +41,10 @@ export interface PrivaNativeBrowserPlugin {
       siteOrigin: string;
       category: 'ad' | 'tracker';
     }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'pageEvent',
+    listenerFunc: (data: { kind: 'ad' | 'cmp' }) => void
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: 'sslError',

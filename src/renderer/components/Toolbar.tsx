@@ -302,6 +302,29 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 </div>
               </div>
 
+              <div className="flex gap-1.5">
+                {([
+                  ['youtubeAdRemoval', 'YT ads'],
+                  ['cookieBannerReject', 'Banners'],
+                  ['wipeOnExit', 'Wipe'],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() =>
+                      void window.priva.settings.get().then((s) =>
+                        window.priva.settings.update({
+                          privacy: { ...s.privacy, [key]: !s.privacy[key] },
+                        })
+                      )
+                    }
+                    className="flex-1 py-1 rounded-lg text-[10px] font-semibold bg-[var(--priva-bg)]/70 border border-[var(--priva-border)] hover:border-purple-500/60 transition-colors"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
