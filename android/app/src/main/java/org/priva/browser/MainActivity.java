@@ -1,8 +1,14 @@
 package org.priva.browser;
 
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.View;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.SystemBarStyle;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -11,7 +17,30 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(PrivaBrowserPlugin.class);
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+
+        final int bgColor = Color.parseColor("#09090B");
+        EdgeToEdge.enable(
+            this,
+            SystemBarStyle.dark(bgColor),
+            SystemBarStyle.dark(bgColor)
+        );
+
+        // Apply exact system bar, display cutout, and soft keyboard (IME) insets
+        // so content never slides under the status bar, notification shade, or bottom nav bar.
+        View rootView = findViewById(android.R.id.content);
+        if (rootView != null) {
+            rootView.setBackgroundColor(bgColor);
+            ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+                Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout()
+                        | WindowInsetsCompat.Type.ime()
+                );
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(rootView);
+        }
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

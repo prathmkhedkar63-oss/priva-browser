@@ -159,7 +159,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
 
   return (
     <div
-      className={`h-full w-full overflow-y-auto ${wallpaperClass} text-[var(--priva-text)] px-6 py-10 transition-colors`}
+      className={`h-full w-full overflow-y-auto ${wallpaperClass} text-[var(--priva-text)] px-4 sm:px-6 py-5 sm:py-10 transition-colors`}
     >
       <div className="max-w-4xl mx-auto flex flex-col items-center">
         {/* Top-right Quick Settings Toggle */}
@@ -275,7 +275,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
             alt="PRIVA"
             className="w-14 h-14 mx-auto mb-2 drop-shadow-[0_0_20px_rgba(124,58,237,0.45)]"
           />
-          <h1 className="text-6xl font-bold tracking-tight bg-gradient-to-b from-[var(--priva-text)] to-[var(--priva-text-muted)] bg-clip-text text-transparent">
+          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight bg-gradient-to-b from-[var(--priva-text)] to-[var(--priva-text-muted)] bg-clip-text text-transparent">
             {timeString}
           </h1>
           <p className="text-sm text-[var(--priva-text-muted)] mt-1">{dateString}</p>
@@ -388,14 +388,14 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
                 placeholder="Title (e.g. Wikipedia)"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                className="flex-1 min-w-[140px] px-3 py-1.5 rounded-lg text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)] focus:outline-none focus:border-purple-500"
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)] focus:outline-none focus:border-purple-500"
               />
               <input
                 type="text"
                 placeholder="URL (e.g. wikipedia.org)"
                 value={newUrl}
                 onChange={(e) => setNewUrl(e.target.value)}
-                className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)] focus:outline-none focus:border-purple-500"
+                className="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)] focus:outline-none focus:border-purple-500"
               />
               <button
                 type="submit"

@@ -28,7 +28,7 @@ export const DownloadsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[var(--priva-bg)] text-[var(--priva-text)] p-6">
+    <div className="h-full w-full overflow-y-auto bg-[var(--priva-bg)] text-[var(--priva-text)] p-4 sm:p-6">
       <div className="max-w-4xl mx-auto space-y-5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">

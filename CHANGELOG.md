@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.4
+- Android: Fixed edge-to-edge `WindowInsets` (`systemBars`, `displayCutout`, and `ime`) in `MainActivity.java` so nothing overlaps the top status bar, notification shade, camera cutout, or bottom system navigation bar.
+- Android: Kept the bottom navigation taskbar (`min-h-[52px]`) always visible above system bars with matching `#09090B` dark system bar styling and zero white launch flash.
+- Responsive: Tightened mobile padding and clock scaling across New Tab, Settings, Bookmarks, History, Downloads, Privacy Dashboard, and Performance pages (`p-4 sm:p-6`, `text-4xl sm:text-6xl`, `min-w-0` inputs).
+
 ## 1.4.3
 - Android: Added `windowSoftInputMode="adjustResize"` so the bottom omnibox rides cleanly above the soft keyboard instead of being hidden.
 - Android: Locked viewport to `100dvh` with `overflow: hidden` / `overscroll-behavior: none` to prevent blank gaps and clipping when resizing or scrolling.

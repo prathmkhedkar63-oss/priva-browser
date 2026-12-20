@@ -112,7 +112,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
   );
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-[var(--priva-bg)] text-[var(--priva-text)] p-6">
+    <div className="h-full w-full overflow-y-auto bg-[var(--priva-bg)] text-[var(--priva-text)] p-4 sm:p-6">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center justify-between mb-6">
           <div>

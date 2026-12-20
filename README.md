@@ -53,7 +53,7 @@ Grab the latest builds from [**Releases**](https://github.com/prathmkhedkar63-os
 
 | Platform | Asset |
 | --- | --- |
-| Android (API 26+) | `PRIVA-v1.4.3-android-release.apk` ([latest](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest)) — signed release APK (supports in-place updates) |
+| Android (API 26+) | `PRIVA-v1.4.4-android-release.apk` ([latest](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest)) — signed release APK (supports in-place updates) |
 | Windows 10/11 (x64) | `PRIVA-1.0.0-win.zip` ([v1.0.0](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0)) |
 
 ---

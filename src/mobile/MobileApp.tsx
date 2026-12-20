@@ -1335,9 +1335,9 @@ export function MobileApp(): React.ReactElement {
         aria-label="Mobile browser navigation"
         onTouchStart={handleBottomSwipeStart}
         onTouchEnd={handleBottomSwipeEnd}
-        className={`order-3 shrink-0 border-t mobile-safe-bottom mobile-safe-x px-2 py-1 flex items-center justify-between transition-colors ${
+        className={`order-3 shrink-0 min-h-[52px] border-t mobile-safe-x px-2 py-1 flex items-center justify-between transition-colors ${
           isPrivate
-            ? 'bg-gradient-to-r from-purple-950/25 via-[var(--priva-bg)] to-purple-950/25 border-purple-500/30'
+            ? 'bg-gradient-to-r from-purple-950/35 via-[var(--priva-bg)] to-purple-950/35 border-purple-500/35'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
         }`}
       >
