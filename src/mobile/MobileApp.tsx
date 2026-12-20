@@ -207,6 +207,7 @@ export function MobileApp(): React.ReactElement {
       root.classList.toggle('dark', isDark);
       root.classList.toggle('light', !isDark);
       root.classList.toggle('amoled', isAmoled);
+      root.classList.toggle('private', privateMode);
 
       if (appearance.accentColor) {
         root.style.setProperty('--priva-accent', appearance.accentColor);

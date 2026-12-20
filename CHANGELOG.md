@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.5.0
+- History: Add JSON import/export on desktop and Android; validate imported web URLs, skip duplicates and internal/private URLs, and enforce backup size and entry limits.
+- UI: Add a shared local Inter design system, daily new-tab wallpaper rotation, accessible shortcut controls, and clearer download errors and empty states.
 - Performance: Split secondary pages into lazy-loaded routes and add mobile/desktop chunk reports; mobile initial entry plus preloads fell from 106.8 KB to 90.1 KB gzip (15.7%), below the 250 KB target.
 - Performance: Coalesce same-tick mobile tab updates, batch privacy-stat notifications, and throttle native progress updates; Android metrics no longer present estimated memory or zero CPU as measured values.
 - Privacy: Stop sending UI-only favicon lookups to Google's external favicon service; use same-origin or already-local icons with an initials fallback.

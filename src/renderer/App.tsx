@@ -66,18 +66,24 @@ export function App(): React.ReactElement {
   const normalizedInternal = isInternal ? normalizeInternalUrl(activeUrl) : null;
   const isVerticalTabs = settings.appearance.tabLayout === 'vertical';
 
-  const applyTheme = useCallback((appearance: PrivaSettings['appearance']) => {
-    const root = document.documentElement;
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isDark =
-      appearance.theme === 'dark' || appearance.theme === 'amoled' || (appearance.theme === 'system' && prefersDark);
-    root.classList.toggle('dark', isDark);
-    root.classList.toggle('light', !isDark);
-    root.classList.toggle('amoled', appearance.theme === 'amoled');
-    if (appearance.accentColor) {
-      root.style.setProperty('--priva-accent', appearance.accentColor);
-    }
-  }, []);
+  const applyTheme = useCallback(
+    (appearance: PrivaSettings['appearance'], privateMode: boolean) => {
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark =
+        appearance.theme === 'dark' ||
+        appearance.theme === 'amoled' ||
+        (appearance.theme === 'system' && prefersDark);
+      root.classList.toggle('dark', isDark);
+      root.classList.toggle('light', !isDark);
+      root.classList.toggle('amoled', appearance.theme === 'amoled');
+      root.classList.toggle('private', privateMode);
+      if (appearance.accentColor) {
+        root.style.setProperty('--priva-accent', appearance.accentColor);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     void window.priva.tabs.list().then(setTabs).catch(() => {});
@@ -87,7 +93,6 @@ export function App(): React.ReactElement {
       .then((s) => {
         setSettings(s);
         setShowSidebar(s.appearance.showSidebar);
-        applyTheme(s.appearance);
       })
       .catch(() => {});
 
@@ -104,7 +109,6 @@ export function App(): React.ReactElement {
     const unsubSettings = window.priva.settings.onUpdated((nextSettings) => {
       setSettings(nextSettings);
       setShowSidebar(nextSettings.appearance.showSidebar);
-      applyTheme(nextSettings.appearance);
     });
 
     return () => {
@@ -114,6 +118,10 @@ export function App(): React.ReactElement {
       unsubSettings();
     };
   }, [applyTheme]);
+
+  useEffect(() => {
+    applyTheme(settings.appearance, Boolean(activeTab?.isPrivate));
+  }, [activeTab?.isPrivate, applyTheme, settings.appearance]);
 
   // Sync WebContentsView bounds with the content container
   useEffect(() => {

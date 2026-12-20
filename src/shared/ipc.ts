@@ -54,6 +54,8 @@ export const IPC_CHANNELS = {
   HISTORY_SEARCH: 'priva:history:search',
   HISTORY_DELETE: 'priva:history:delete',
   HISTORY_CLEAR_RANGE: 'priva:history:clearRange',
+  HISTORY_IMPORT: 'priva:history:import',
+  HISTORY_EXPORT: 'priva:history:export',
 
   // Downloads
   DOWNLOAD_LIST: 'priva:download:list',

@@ -1,41 +1,8 @@
+@import '../shared/design/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root {
-  --priva-accent: #7C3AED;
-  --priva-accent-hover: #8B5CF6;
-  --priva-accent-soft: rgba(124, 58, 237, 0.14);
-  --priva-bg: #0D0D0F;
-  --priva-chrome: #111114;
-  --priva-surface: #18181B;
-  --priva-surface-elevated: #222226;
-  --priva-text: #F4F4F5;
-  --priva-text-muted: #9898A0;
-  --priva-border: rgba(255, 255, 255, 0.08);
-  --priva-border-strong: rgba(255, 255, 255, 0.14);
-}
-
-html.light {
-  --priva-accent-soft: rgba(124, 58, 237, 0.1);
-  --priva-bg: #FFFFFF;
-  --priva-chrome: #F4F4F6;
-  --priva-surface: #FFFFFF;
-  --priva-surface-elevated: #EAEAEF;
-  --priva-text: #111113;
-  --priva-text-muted: #5C5C66;
-  --priva-border: rgba(17, 17, 19, 0.09);
-  --priva-border-strong: rgba(17, 17, 19, 0.16);
-}
-
-html.amoled {
-  --priva-bg: #000000;
-  --priva-chrome: #050506;
-  --priva-surface: #0B0B0D;
-  --priva-surface-elevated: #151518;
-  --priva-border: rgba(255, 255, 255, 0.07);
-  --priva-border-strong: rgba(255, 255, 255, 0.13);
-}
 
 * {
   box-sizing: border-box;
@@ -51,7 +18,7 @@ body,
   overflow: hidden;
   background-color: var(--priva-bg);
   color: var(--priva-text);
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -115,11 +82,11 @@ body,
 
 .priva-loading-bar {
   background: linear-gradient(90deg, transparent, var(--priva-accent), #A855F7, transparent);
-  animation: priva-progress-indeterminate 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: priva-progress-indeterminate 1.25s var(--priva-ease-standard) infinite;
 }
 
 .priva-popover {
-  animation: priva-pop-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: priva-pop-in var(--priva-motion-normal) var(--priva-ease-emphasized);
   backdrop-filter: blur(14px);
 }
 
@@ -129,10 +96,10 @@ a,
 input,
 select {
   transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease,
-    opacity 120ms ease;
+    background-color var(--priva-motion-fast) ease,
+    color var(--priva-motion-fast) ease,
+    border-color var(--priva-motion-fast) ease,
+    opacity var(--priva-motion-fast) ease;
 }
 
 button:focus-visible,

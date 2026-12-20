@@ -22,6 +22,7 @@ import type {
   ThemeMode,
 } from '../../shared/types';
 import { DEFAULT_SETTINGS, DNS_PROVIDERS, SEARCH_ENGINES } from '../../shared/defaults';
+import { Toggle } from '../ui';
 
 type SettingsTab = 'general' | 'privacy' | 'security' | 'appearance' | 'player' | 'advanced';
 
@@ -95,19 +96,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
           <p className="text-[11px] text-[var(--priva-text-muted)] mt-0.5">{description}</p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={() => onChange(!checked)}
-        className={`w-10 h-5 rounded-full p-0.5 transition-colors shrink-0 ${
-          checked ? 'bg-[#7C3AED]' : 'bg-[var(--priva-surface-elevated)]'
-        }`}
-      >
-        <span
-          className={`block w-4 h-4 rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-5' : 'translate-x-0'
-          }`}
-        />
-      </button>
+      <Toggle label={label} checked={checked} onChange={onChange} />
     </div>
   );
 
@@ -593,6 +582,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                       <option value="nebula">Deep Nebula</option>
                       <option value="obsidian">Obsidian</option>
                       <option value="minimal">Minimal Glow</option>
+                      <option value="lagoon">Blue Lagoon</option>
+                      <option value="dusk">Violet Dusk</option>
+                      <option value="rose">Rose Horizon</option>
+                      <option value="forest">Quiet Forest</option>
+                      <option value="daily">Daily Rotation</option>
                     </select>
                   </div>
 

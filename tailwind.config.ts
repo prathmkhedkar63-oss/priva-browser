@@ -12,17 +12,25 @@ const config: Config = {
     extend: {
       colors: {
         priva: {
-          purple: '#7C3AED',
-          violet: '#A855F7',
-          bg: '#09090B',
-          surface: '#18181B',
-          white: '#FAFAFA',
-          gray: '#A1A1AA',
+          purple: 'var(--priva-accent)',
+          violet: 'var(--priva-accent-hover)',
+          bg: 'var(--priva-bg)',
+          surface: 'var(--priva-surface)',
+          white: 'var(--priva-text)',
+          gray: 'var(--priva-text-muted)',
         },
       },
       fontFamily: {
         sans: ['Inter', 'Segoe UI', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'Cascadia Code', 'Consolas', 'monospace'],
+      },
+      borderRadius: {
+        priva: 'var(--priva-radius-lg)',
+      },
+      boxShadow: {
+        'priva-1': 'var(--priva-elevation-1)',
+        'priva-2': 'var(--priva-elevation-2)',
+        'priva-3': 'var(--priva-elevation-3)',
       },
     },
   },

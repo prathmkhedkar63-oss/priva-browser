@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { app, dialog, ipcMain, type BrowserWindow } from 'electron';
 import { SEARCH_ENGINES } from '../../shared/defaults';
+import { exportHistoryJson, parseHistoryImport } from '../../shared/historyTransfer';
 import { IPC_CHANNELS, isValidHttpOrInternalUrl } from '../../shared/ipc';
 import type {
   PerformanceMetrics,
@@ -409,6 +410,36 @@ export function registerBrowserIpcHandlers(deps: BrowserIpcDeps): void {
       return 0;
     }
     return historyService.clearRange(range);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.HISTORY_IMPORT, async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Import Browsing History (JSON)',
+      filters: [{ name: 'JSON History Backup', extensions: ['json'] }],
+      properties: ['openFile'],
+    });
+    if (result.canceled || result.filePaths.length === 0) return { imported: 0 };
+
+    const filePath = result.filePaths[0];
+    const { size } = await fs.stat(filePath);
+    if (size > 10 * 1024 * 1024) {
+      throw new Error('History backup exceeds the 10 MB import limit.');
+    }
+    const json = await fs.readFile(filePath, 'utf8');
+    const entries = parseHistoryImport(json);
+    return { imported: historyService.importEntries(entries) };
+  });
+
+  ipcMain.handle(IPC_CHANNELS.HISTORY_EXPORT, async () => {
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'Export Browsing History (JSON)',
+      defaultPath: 'priva-history.json',
+      filters: [{ name: 'JSON History Backup', extensions: ['json'] }],
+    });
+    if (result.canceled || !result.filePath) return { exported: false };
+
+    await fs.writeFile(result.filePath, exportHistoryJson(historyService.exportEntries()), 'utf8');
+    return { exported: true, path: result.filePath };
   });
 
   // Downloads

@@ -9,6 +9,7 @@ import {
   SEARCH_ENGINES,
 } from '../shared/defaults';
 import { isValidHttpOrInternalUrl } from '../shared/ipc';
+import { exportHistoryJson, parseHistoryImport } from '../shared/historyTransfer';
 import type { PrivaAPI } from '../shared/privaApi';
 import '../shared/privaApi';
 import type {
@@ -1534,6 +1535,39 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         const cutoff = Date.now() - offsets[range];
         historyEntries = historyEntries.filter((h) => h.visitedAt < cutoff);
         writeJson(store, STORAGE_KEYS.history, historyEntries);
+      },
+
+      importJson: async () => {
+        const file = await pickBrowserFile('.json,application/json');
+        if (!file) return { imported: 0 };
+        if (file.size > 10 * 1024 * 1024) {
+          throw new Error('History backup exceeds the 10 MB import limit.');
+        }
+
+        const entries = parseHistoryImport(await file.text());
+        const existingUrls = new Set(historyEntries.map((entry) => entry.url));
+        const availableSlots = Math.max(0, MAX_HISTORY_ENTRIES - historyEntries.length);
+        let imported = 0;
+        for (const entry of entries) {
+          if (existingUrls.has(entry.url) || imported >= availableSlots) continue;
+          historyEntries.push({ ...entry, id: generateId() });
+          existingUrls.add(entry.url);
+          imported += 1;
+        }
+        historyEntries.sort((a, b) => b.visitedAt - a.visitedAt);
+        writeJson(store, STORAGE_KEYS.history, historyEntries);
+        return { imported };
+      },
+
+      exportJson: async () => {
+        const exported = triggerDownloadBlob(
+          'priva-history.json',
+          exportHistoryJson(historyEntries),
+          'application/json'
+        );
+        return exported
+          ? { exported: true, path: 'priva-history.json' }
+          : { exported: false };
       },
     },
 
