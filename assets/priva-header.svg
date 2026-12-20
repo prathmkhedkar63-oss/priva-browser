@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="PRIVA Browser">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090B" />
+      <stop offset="50%" stop-color="#110B1E" />
+      <stop offset="100%" stop-color="#09090B" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="shield" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A855F7" />
+      <stop offset="52%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#5B21B6" />
+    </linearGradient>
+    <linearGradient id="rim" x1="96" y1="48" x2="416" y2="464" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFA" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#C084FC" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.15" />
+    </linearGradient>
+    <linearGradient id="inner" x1="160" y1="120" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFA" />
+      <stop offset="100%" stop-color="#E9D5FF" />
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0" />
+      <stop offset="50%" stop-color="#A855F7" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="220" rx="20" fill="url(#bg)" stroke="#27272A" stroke-width="1.2" />
+
+  <!-- Subtle breathing ambient glow behind logo -->
+  <ellipse cx="480" cy="86" rx="220" ry="96" fill="url(#glow)">
+    <animate attributeName="opacity" values="0.6;1;0.6" dur="4.5s" repeatCount="indefinite" />
+  </ellipse>
+
+  <!-- Centered PRIVA Shield Logo (exact brand vector) -->
+  <g transform="translate(442, 26) scale(0.148)">
+    <path
+      d="M256 32L432 96C442.4 99.8 449.2 109.8 448.8 120.8C445.2 224.6 410.8 369.8 269.4 471.2C261.4 477 250.6 477 242.6 471.2C101.2 369.8 66.8 224.6 63.2 120.8C62.8 109.8 69.6 99.8 80 96L256 32Z"
+      fill="url(#shield)"
+    />
+    <path
+      d="M256 48L418.4 107C424.2 109.1 428 114.6 427.8 120.7C424.3 218.2 392.1 354.6 259.6 451.4C257.4 453 254.6 453 252.4 451.4C119.9 354.6 87.7 218.2 84.2 120.7C84 114.6 87.8 109.1 93.6 107L256 48Z"
+      stroke="url(#rim)"
+      stroke-width="6"
+      fill="none"
+    />
+    <path
+      d="M256 84L384 130.5C381 215 352 325 256 406C160 325 131 215 128 130.5L256 84Z"
+      fill="#09090B"
+      fill-opacity="0.32"
+    />
+    <path
+      d="M196 148H278C323.3 148 356 177.2 356 220C356 262.8 323.3 292 278 292H238V366C238 372.6 232.6 378 226 378H208C201.4 378 196 372.6 196 366V148ZM238 188V252H275C298.8 252 314 239.4 314 220C314 200.6 298.8 188 275 188H238Z"
+      fill="url(#inner)"
+    />
+    <circle cx="274" cy="220" r="14" fill="#A855F7">
+      <animate attributeName="opacity" values="1;0.45;1" dur="3s" repeatCount="indefinite" />
+    </circle>
+  </g>
+
+  <!-- Clean Wordmark & Tagline -->
+  <text x="480" y="146" text-anchor="middle" fill="#FAFAFA" font-family="Segoe UI, Inter, -apple-system, sans-serif" font-size="38" font-weight="800" letter-spacing="4">PRIVA</text>
+  <text x="480" y="176" text-anchor="middle" fill="#A1A1AA" font-family="Segoe UI, Inter, -apple-system, sans-serif" font-size="14.5" font-weight="400">Minimal, privacy-first browser for Windows &amp; Android</text>
+
+  <!-- Subtle bottom accent hairline -->
+  <rect x="260" y="198" width="440" height="2" rx="1" fill="url(#line)" />
+</svg>
