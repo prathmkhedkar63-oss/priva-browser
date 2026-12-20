@@ -178,6 +178,7 @@ export interface PrivaSettings {
     dnsProvider: DnsProviderId;
     customDohUrl: string;
     doNotTrack: boolean;
+    stripTrackingParams: boolean;
   };
   security: {
     preferHttps: boolean;

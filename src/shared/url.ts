@@ -67,12 +67,8 @@ export function resolveNavigationInput(
 
   // Looks like a domain/IP/localhost without spaces
   if (!trimmed.includes(' ') && DOMAIN_LIKE_REGEX.test(trimmed)) {
-    const isLocal =
-      trimmed.startsWith('localhost') ||
-      trimmed.startsWith('127.') ||
-      trimmed.startsWith('192.168.') ||
-      trimmed.startsWith('10.') ||
-      /^(\d{1,3}\.){3}\d{1,3}/.test(trimmed);
+    const host = trimmed.split(/[/?#:]/)[0];
+    const isLocal = isLocalHost(host);
     const scheme = isLocal ? 'http://' : preferHttps ? 'https://' : 'http://';
     return { kind: 'url', url: `${scheme}${trimmed}` };
   }
@@ -91,14 +87,13 @@ export function resolveNavigationInput(
 
 export function isLocalHost(hostname: string): boolean {
   const h = hostname.toLowerCase();
-  return (
-    h === 'localhost' ||
-    h === '127.0.0.1' ||
-    h === '::1' ||
-    h.startsWith('192.168.') ||
-    h.startsWith('10.') ||
-    h.endsWith('.local')
-  );
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(h);
+  if (ipv4) {
+    const a = Number(ipv4[1]);
+    const b = Number(ipv4[2]);
+    return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  }
+  return h === 'localhost' || h === '::1' || h === '[::1]' || h.endsWith('.local') || h.endsWith('.localhost');
 }
 
 export function getOriginSafe(url: string): string {
@@ -117,5 +112,34 @@ export function getHostnameSafe(url: string): string {
     return u.hostname;
   } catch {
     return '';
+  }
+}
+
+const TRACKING_PARAM_EXACT = new Set([
+  'fbclid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'twclid', 'ttclid',
+  'yclid', 'igshid', 'mc_eid', 'mc_cid', '_hsenc', '_hsmi', 'mkt_tok', 'vero_id', 'oly_enc_id',
+  'oly_anon_id', 'spm', 'si', '_ga', '_gl', 'rb_clickid', 's_cid', 'ref_src', 'ref_url',
+]);
+
+/**
+ * Removes well-known click-tracking query params (utm_*, fbclid, gclid, ...).
+ * Returns the input untouched when nothing changes or the URL is not http(s).
+ */
+export function stripTrackingParams(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return url;
+    if (!u.search) return url;
+    let changed = false;
+    for (const key of [...u.searchParams.keys()]) {
+      const k = key.toLowerCase();
+      if (k.startsWith('utm_') || k.startsWith('pk_') || TRACKING_PARAM_EXACT.has(k)) {
+        u.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    return changed ? u.toString() : url;
+  } catch {
+    return url;
   }
 }
