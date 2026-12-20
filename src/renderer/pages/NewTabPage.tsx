@@ -381,7 +381,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
               <div
                 key={sc.id}
                 onClick={() => void navigate(sc.url)}
-                className="group relative flex flex-col items-center justify-center p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/75 hover:bg-[var(--priva-surface)] hover:border-purple-500/40 cursor-pointer transition-all"
+                className="group relative flex flex-col items-center justify-center p-5 rounded-3xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/60 backdrop-blur-md hover:bg-[var(--priva-surface)] hover:border-purple-500/40 cursor-pointer transition-all"
               >
                 <button
                   type="button"
@@ -394,8 +394,17 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
                 >
                   <X className="w-3 h-3" />
                 </button>
-                <div className="w-9 h-9 rounded-xl bg-purple-600/15 border border-purple-500/20 flex items-center justify-center mb-2">
-                  <Globe className="w-4 h-4 text-purple-400" />
+                <div
+                  className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 text-xl font-bold text-white shadow-lg shadow-purple-900/30 group-hover:scale-105 transition-transform"
+                  style={{
+                    background: `linear-gradient(135deg, hsl(${
+                      [...sc.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
+                    } 70% 55%), hsl(${
+                      ([...sc.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7) + 40) % 360
+                    } 70% 40%))`,
+                  }}
+                >
+                  {(sc.title.trim()[0] ?? '•').toUpperCase()}
                 </div>
                 <span className="text-xs font-medium truncate max-w-full">
                   {sc.title}

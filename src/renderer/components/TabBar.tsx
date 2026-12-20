@@ -179,7 +179,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                 }
               }}
               title={tab.title || tab.url}
-              className={`group relative flex items-center gap-2 rounded-lg cursor-pointer transition-all shrink-0 ${
+              className={`group relative flex items-center gap-2 rounded-xl cursor-pointer transition-all shrink-0 ${
                 compactMode ? 'h-6 px-2' : 'h-8 px-2.5'
               } ${
                 tab.isPinned ? 'w-10 justify-center' : 'min-w-[130px] max-w-[220px] flex-1'
@@ -189,7 +189,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                     ? 'bg-purple-950/60 border border-purple-500/50 text-purple-100 shadow-sm shadow-purple-500/15'
                     : 'bg-purple-950/25 border border-purple-500/20 text-purple-200/80 hover:bg-purple-950/40'
                   : tab.active
-                  ? 'bg-[var(--priva-surface)] border border-[var(--priva-border)] text-[var(--priva-text)] shadow-sm'
+                  ? 'bg-[var(--priva-surface-elevated)] border border-[var(--priva-border)] text-[var(--priva-text)] shadow-md'
                   : 'bg-transparent border border-transparent text-[var(--priva-text-muted)] hover:bg-[var(--priva-surface)]/60 hover:text-[var(--priva-text)]'
               } ${isDragOver ? 'ring-2 ring-purple-500/70' : ''}`}
             >

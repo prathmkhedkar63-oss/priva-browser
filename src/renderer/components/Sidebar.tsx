@@ -116,10 +116,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`h-full flex flex-col justify-between py-2 px-1.5 bg-[var(--priva-bg)] ${
+      className={`h-full flex flex-col justify-between py-3 px-1.5 bg-[var(--priva-bg)] ${
         position === 'left' ? 'border-r' : 'border-l'
       } border-[var(--priva-border)] transition-all duration-200 select-none ${
-        collapsed ? 'w-12' : 'w-44'
+        collapsed ? 'w-14' : 'w-44'
       }`}
     >
       <div className="flex flex-col gap-1">
@@ -146,11 +146,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }
                   : undefined
               }
-              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-all ${
+              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-2xl text-xs font-medium transition-all ${
                 collapsed ? 'justify-center' : 'justify-start'
               } ${
                 isActive
-                  ? 'bg-purple-600/15 border'
+                  ? 'bg-purple-600/25 border shadow-md shadow-purple-600/20'
                   : item.accent
                   ? 'text-purple-600 dark:text-purple-300 hover:bg-purple-600/15 border border-transparent'
                   : 'text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] hover:bg-[var(--priva-surface)] border border-transparent'
