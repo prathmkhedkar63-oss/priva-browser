@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+- Build: Added React Hooks linting, normalized text line endings, and removed Node module-type warnings from lint and CSS config loading.
+- Release: Derive Android version from package metadata, publish release notes from this entry, and include an APK SHA-256 checksum.
+
 ## 1.4.6
 - Privacy: Remove known ad and player overlay elements at initial load and after DOM changes; structured diagnostics include selector path, timestamp, and quick selector reappearances.
 - Privacy: Show the full blocked request URL and matched filter rule in the Privacy Dashboard; log popup blocks with their rule.

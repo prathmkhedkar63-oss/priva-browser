@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Film,
   FolderOpen,
@@ -106,17 +106,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
     }
   }, [initialMedia]);
 
-  // Subscribe to openInPlayer events from main process
-  useEffect(() => {
-    if (!window.priva?.media?.onOpenInPlayer) return;
-    return window.priva.media.onOpenInPlayer((payload) => {
-      if (payload?.url && isSafeMediaUrl(payload.url)) {
-        openMedia(payload);
-      }
-    });
-  }, []);
-
-  const addToRecent = (payload: MediaSourcePayload) => {
+  const addToRecent = useCallback((payload: MediaSourcePayload) => {
     const entry: RecentMediaItem = {
       url: payload.url,
       title: payload.title || inferTitleFromUrl(payload.url),
@@ -131,14 +121,24 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
       saveRecentMedia(next);
       return next;
     });
-  };
+  }, []);
 
-  const openMedia = (payload: MediaSourcePayload) => {
+  const openMedia = useCallback((payload: MediaSourcePayload) => {
     setActiveMedia(payload);
     setUrlInput(payload.url);
     setUrlError(null);
     addToRecent(payload);
-  };
+  }, [addToRecent]);
+
+  // Subscribe to openInPlayer events from main process
+  useEffect(() => {
+    if (!window.priva?.media?.onOpenInPlayer) return;
+    return window.priva.media.onOpenInPlayer((payload) => {
+      if (payload?.url && isSafeMediaUrl(payload.url)) {
+        openMedia(payload);
+      }
+    });
+  }, [openMedia]);
 
   const handleLoadUrl = (e: React.FormEvent) => {
     e.preventDefault();

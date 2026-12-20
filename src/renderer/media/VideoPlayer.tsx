@@ -363,9 +363,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   // Save position on unmount
   useEffect(() => {
+    const video = videoRef.current;
+    const url = activeUrl;
     return () => {
-      if (videoRef.current && activeUrl && videoRef.current.currentTime > 2) {
-        savePosition(activeUrl, videoRef.current.currentTime);
+      if (video && url && video.currentTime > 2) {
+        savePosition(url, video.currentTime);
       }
     };
   }, [activeUrl]);
