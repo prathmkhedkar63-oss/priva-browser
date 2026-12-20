@@ -2,7 +2,12 @@ import type { Config } from 'tailwindcss';
 
 const config: Config = {
   darkMode: 'class',
-  content: ['./index.html', './src/renderer/**/*.{ts,tsx}'],
+  content: [
+    './index.html',
+    './index.mobile.html',
+    './src/mobile/**/*.{ts,tsx}',
+    './src/renderer/**/*.{ts,tsx}',
+  ],
   theme: {
     extend: {
       colors: {

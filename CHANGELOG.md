@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.5.0
+- Mobile UI: Include mobile sources in Tailwind scanning so production flex ordering and the one-handed bottom omnibox layout are applied correctly.
 - Android: Route hardware Back through open sheets, find controls, omnibox popovers, page history, new tab, and tab closing before minimizing; refresh native WebView bounds on keyboard, viewport, and orientation changes.
 - Mobile: Add app/internal-page recovery boundaries and keep permission prompts and notifications clear of safe areas and the bottom omnibox.
 - Android: Restore the correct native WebView after closing the active tab, including when a new tab must be created.
