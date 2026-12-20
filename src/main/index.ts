@@ -268,8 +268,8 @@ if (!gotLock) {
       historyService,
       settingsService,
       downloadManager,
-      onSessionCreated: (sess) => {
-        privacyManager.attachToSession(sess);
+      onSessionCreated: (sess, isPrivate) => {
+        privacyManager.attachToSession(sess, { isPrivate });
       },
       shouldAllowPopup: (origin) => {
         const settings = settingsService.get();
@@ -330,7 +330,11 @@ if (!gotLock) {
       });
     };
     await wipeOnExit?.().catch(() => {}); // clears leftovers after a crash/kill
-    await tabManager.create({ url: initialUrl, active: true });
+    const restored =
+      initialSettings.general.startupMode === 'restore' ? tabManager.restoreSessionTabs() : false;
+    if (!restored) {
+      await tabManager.create({ url: initialUrl, active: true });
+    }
   });
 
   app.on('before-quit', async (event) => {

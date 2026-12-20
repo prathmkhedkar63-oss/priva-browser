@@ -12,6 +12,15 @@ import {
   PanelLeft,
   Settings,
   ExternalLink,
+  BookOpen,
+  MoreVertical,
+  Search,
+  Printer,
+  FileDown,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
+  Terminal,
 } from 'lucide-react';
 import type {
   BookmarkItem,
@@ -29,6 +38,9 @@ export interface ToolbarProps {
   showSidebar?: boolean;
   onToggleSidebar?: () => void;
   onNavigate?: (input: string) => void;
+  onOpenFind?: () => void;
+  onOpenReader?: () => void;
+  onToggleFullscreen?: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -37,18 +49,26 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   showSidebar,
   onToggleSidebar,
   onNavigate,
+  onOpenFind,
+  onOpenReader,
+  onToggleFullscreen,
 }) => {
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [stats, setStats] = useState<PrivacyStats | null>(null);
   const [siteSettings, setSiteSettings] = useState<SitePrivacySettings | null>(null);
   const [showShieldsPopover, setShowShieldsPopover] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [hasActiveDownload, setHasActiveDownload] = useState(false);
   const shieldsRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   const currentUrl = activeTab?.url ?? '';
   const currentOrigin = getOriginSafe(currentUrl);
   const isInternal = isInternalUrl(currentUrl);
+  const isExternalHttp = currentUrl.startsWith('http://') || currentUrl.startsWith('https://');
   const existingBookmark = bookmarks.find((b) => b.url === currentUrl);
+  const zoomFactor = activeTab?.zoomFactor ?? 1;
+  const showZoomPill = Math.abs(zoomFactor - 1) > 0.01;
 
   useEffect(() => {
     void window.priva.bookmarks.list().then(setBookmarks).catch(() => {});
@@ -84,10 +104,24 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       if (shieldsRef.current && !shieldsRef.current.contains(e.target as Node)) {
         setShowShieldsPopover(false);
       }
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setShowMoreMenu(false);
+      }
     };
     window.addEventListener('mousedown', handleOutside);
     return () => window.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  const handleZoom = (delta: number) => {
+    if (!activeTab) return;
+    const next = Math.min(3, Math.max(0.5, Number(((zoomFactor ?? 1) + delta).toFixed(2))));
+    void window.priva.tabs.setZoom(activeTab.id, next).catch(() => {});
+  };
+
+  const handleZoomReset = () => {
+    if (!activeTab) return;
+    void window.priva.tabs.setZoom(activeTab.id, 1).catch(() => {});
+  };
 
   const navigate = async (target: string) => {
     if (onNavigate) {
@@ -144,7 +178,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   const shieldsOn = siteSettings ? siteSettings.shieldsEnabled : true;
 
   return (
-    <div className="h-11 w-full flex items-center gap-2 px-2.5 border-b border-[var(--priva-border)] bg-[var(--priva-bg)] select-none">
+    <div className="relative h-11 w-full flex items-center gap-2 px-2.5 border-b border-[var(--priva-border)] bg-[var(--priva-bg)] select-none">
       {/* Navigation Controls */}
       <div className="flex items-center gap-0.5 shrink-0">
         <button
@@ -210,6 +244,51 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
       {/* Right Action Controls */}
       <div className="flex items-center gap-1 shrink-0">
+        {/* Compact Zoom Pill */}
+        {showZoomPill && activeTab && (
+          <div className="flex items-center gap-0.5 h-7 px-1 rounded-lg border border-purple-500/30 bg-purple-600/10 text-[11px] font-mono text-purple-400">
+            <button
+              type="button"
+              onClick={() => handleZoom(-0.1)}
+              title="Zoom out (Ctrl+-)"
+              aria-label="Zoom out"
+              className="w-5 h-5 rounded flex items-center justify-center hover:bg-purple-600/20"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              onClick={handleZoomReset}
+              title="Reset zoom (Ctrl+0)"
+              className="px-1 rounded hover:bg-purple-600/20 font-semibold"
+            >
+              {Math.round(zoomFactor * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => handleZoom(0.1)}
+              title="Zoom in (Ctrl++)"
+              aria-label="Zoom in"
+              className="w-5 h-5 rounded flex items-center justify-center hover:bg-purple-600/20"
+            >
+              +
+            </button>
+          </div>
+        )}
+
+        {/* Reader Mode button */}
+        {isExternalHttp && (
+          <button
+            type="button"
+            onClick={() => onOpenReader?.()}
+            title="Reader Mode"
+            aria-label="Reader Mode"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--priva-text-muted)] hover:text-purple-400 hover:bg-purple-600/15 transition-colors"
+          >
+            <BookOpen className="w-4 h-4" />
+          </button>
+        )}
+
         {/* Bookmark Star Toggle */}
         <button
           type="button"
@@ -380,7 +459,147 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Settings className="w-4 h-4" />
         </button>
+
+        {/* More Menu */}
+        <div ref={moreRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setShowMoreMenu((prev) => !prev)}
+            title="More tools"
+            aria-label="More tools"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] hover:bg-[var(--priva-surface)] transition-colors"
+          >
+            <MoreVertical className="w-4 h-4" />
+          </button>
+
+          {showMoreMenu && (
+            <div className="absolute right-0 top-9 z-50 w-56 py-1.5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl text-[var(--priva-text)]">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  onOpenFind?.();
+                }}
+                className="w-full flex items-center justify-between px-3 py-1.5 text-xs hover:bg-purple-600/15 hover:text-purple-400 transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <Search className="w-3.5 h-3.5" />
+                  Find in Page
+                </span>
+                <span className="text-[10px] font-mono text-[var(--priva-text-muted)]">Ctrl+F</span>
+              </button>
+
+              {activeTab && !isInternal && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      void window.priva.tabs.printPage(activeTab.id);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-xs hover:bg-purple-600/15 hover:text-purple-400 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Printer className="w-3.5 h-3.5" />
+                      Print
+                    </span>
+                    <span className="text-[10px] font-mono text-[var(--priva-text-muted)]">Ctrl+P</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      void window.priva.tabs.saveAsPdf(activeTab.id);
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-purple-600/15 hover:text-purple-400 transition-colors"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    Save as PDF
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  if (onToggleFullscreen) {
+                    onToggleFullscreen();
+                  } else {
+                    void window.priva.window.toggleFullscreen();
+                  }
+                }}
+                className="w-full flex items-center justify-between px-3 py-1.5 text-xs hover:bg-purple-600/15 hover:text-purple-400 transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  Fullscreen
+                </span>
+                <span className="text-[10px] font-mono text-[var(--priva-text-muted)]">F11</span>
+              </button>
+
+              <div className="my-1 border-t border-[var(--priva-border)]" />
+
+              <div className="flex items-center justify-between px-3 py-1.5 text-xs">
+                <span className="text-[var(--priva-text-muted)]">Zoom</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!activeTab}
+                    onClick={() => handleZoom(-0.1)}
+                    aria-label="Zoom out"
+                    className="w-6 h-6 rounded-lg flex items-center justify-center bg-[var(--priva-bg)]/70 border border-[var(--priva-border)] hover:border-purple-500/60 disabled:opacity-40"
+                  >
+                    <ZoomOut className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!activeTab}
+                    onClick={handleZoomReset}
+                    className="px-1.5 h-6 rounded-lg text-[11px] font-mono bg-[var(--priva-bg)]/70 border border-[var(--priva-border)] hover:border-purple-500/60 disabled:opacity-40"
+                  >
+                    {Math.round(zoomFactor * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!activeTab}
+                    onClick={() => handleZoom(0.1)}
+                    aria-label="Zoom in"
+                    className="w-6 h-6 rounded-lg flex items-center justify-center bg-[var(--priva-bg)]/70 border border-[var(--priva-border)] hover:border-purple-500/60 disabled:opacity-40"
+                  >
+                    <ZoomIn className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {activeTab && (
+                <>
+                  <div className="my-1 border-t border-[var(--priva-border)]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      void window.priva.tabs.openDevTools(activeTab.id);
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-purple-600/15 hover:text-purple-400 transition-colors"
+                  >
+                    <Terminal className="w-3.5 h-3.5" />
+                    Developer Tools
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Sleek 2px violet loading progress bar */}
+      {activeTab?.isLoading && (
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden">
+          <div className="h-full priva-loading-bar" />
+        </div>
+      )}
     </div>
   );
 };

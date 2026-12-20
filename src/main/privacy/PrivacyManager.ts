@@ -4,6 +4,7 @@ import { DEFAULT_FILTER_LISTS, DEFAULT_SETTINGS, DNS_PROVIDERS } from '../../sha
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type {
   AppNotification,
+  CookieItem,
   FilterListInfo,
   PrivaSettings,
   PrivacyStats,
@@ -87,6 +88,7 @@ export class PrivacyManager {
 
   private attachedSessions = new WeakSet<Session>();
   private activeSessions = new Set<Session>();
+  private normalSession: Session | null = null;
   private trackedWebContents = new Set<WebContents>();
 
   private siteSettingsMap = new Map<string, SitePrivacySettings>();
@@ -317,12 +319,15 @@ export class PrivacyManager {
     return list;
   }
 
-  attachToSession(ses: Session, _opts?: { isPrivate?: boolean }): void {
+  attachToSession(ses: Session, opts?: { isPrivate?: boolean }): void {
     if (this.attachedSessions.has(ses)) {
       return;
     }
     this.attachedSessions.add(ses);
     this.activeSessions.add(ses);
+    if (!opts?.isPrivate && !this.normalSession) {
+      this.normalSession = ses;
+    }
 
     ses.setPermissionRequestHandler((wc, permission, callback, details) => {
       const origin = details?.requestingUrl || wc?.getURL() || '';
@@ -352,6 +357,22 @@ export class PrivacyManager {
       ) {
         callback({});
         return;
+      }
+
+      // HTTPS-only mode for non-local HTTP mainFrame requests
+      if (
+        this.settings.security.httpsOnly &&
+        url.startsWith('http://') &&
+        details.resourceType === 'mainFrame'
+      ) {
+        const hostname = getHostnameSafe(url);
+        if (hostname && !isLocalHost(hostname)) {
+          const upgradedUrl = `https://${url.slice('http://'.length)}`;
+          this.stats.httpsUpgrades += 1;
+          this.scheduleStatsEmit();
+          callback({ redirectURL: upgradedUrl });
+          return;
+        }
       }
 
       // HTTPS upgrade for non-local HTTP requests
@@ -501,6 +522,72 @@ export class PrivacyManager {
 
   detachSession(ses: Session): void {
     this.activeSessions.delete(ses);
+    if (this.normalSession === ses) {
+      this.normalSession = null;
+    }
+  }
+
+  private getNormalOrActiveSession(): Session | null {
+    if (this.normalSession) return this.normalSession;
+    const first = this.activeSessions.values().next();
+    return first.done ? null : first.value;
+  }
+
+  async listCookies(filterDomain?: string): Promise<CookieItem[]> {
+    const ses = this.getNormalOrActiveSession();
+    if (!ses || !ses.cookies) return [];
+    try {
+      const cookies = await ses.cookies.get({});
+      const needle = filterDomain?.trim().toLowerCase();
+      return cookies
+        .filter((c) => !needle || (c.domain ?? '').toLowerCase().includes(needle))
+        .map((c) => ({
+          name: c.name,
+          value: c.value,
+          domain: c.domain ?? '',
+          path: c.path ?? '/',
+          secure: Boolean(c.secure),
+          httpOnly: Boolean(c.httpOnly),
+          session: Boolean(c.session),
+          expirationDate: c.expirationDate,
+          sameSite: c.sameSite,
+        }));
+    } catch {
+      return [];
+    }
+  }
+
+  async removeCookie(url: string, name: string): Promise<void> {
+    const ses = this.getNormalOrActiveSession();
+    if (!ses || !ses.cookies || !url || !name) return;
+    await ses.cookies.remove(url, name);
+  }
+
+  async clearSiteCookies(domain: string): Promise<number> {
+    const ses = this.getNormalOrActiveSession();
+    const target = domain.trim().toLowerCase().replace(/^\./, '');
+    if (!ses || !ses.cookies || !target) return 0;
+    try {
+      const cookies = await ses.cookies.get({});
+      let removed = 0;
+      for (const c of cookies) {
+        const cDomain = (c.domain ?? '').toLowerCase().replace(/^\./, '');
+        if (!cDomain || (cDomain !== target && !cDomain.endsWith(`.${target}`))) {
+          continue;
+        }
+        const protocol = c.secure ? 'https:' : 'http:';
+        const url = `${protocol}//${cDomain}${c.path || '/'}`;
+        try {
+          await ses.cookies.remove(url, c.name);
+          removed += 1;
+        } catch {
+          // Ignore individual cookie removal failures
+        }
+      }
+      return removed;
+    } catch {
+      return 0;
+    }
   }
 
   applyWebPreferencesToWebContents(wc: WebContents): void {

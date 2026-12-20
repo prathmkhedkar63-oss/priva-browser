@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isPrivaNativeAvailable } from './privaNativeBrowser';
+import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
 import {
   Activity,
   AlertTriangle,
@@ -9,6 +9,7 @@ import {
   Bookmark,
   Check,
   ChevronDown,
+  ChevronUp,
   Cookie,
   Copy,
   Download,
@@ -19,6 +20,7 @@ import {
   Home,
   Lock,
   Menu,
+  Monitor,
   Moon,
   Play,
   Plus,
@@ -26,6 +28,7 @@ import {
   RotateCw,
   Search,
   Settings,
+  Share2,
   Shield,
   ShieldCheck,
   ShieldOff,
@@ -90,7 +93,16 @@ export function MobileApp(): React.ReactElement {
   const [showMenuSheet, setShowMenuSheet] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
+  // Find in Page state
+  const [showFindBar, setShowFindBar] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findMatch, setFindMatch] = useState<{ active: number; total: number }>({
+    active: 0,
+    total: 0,
+  });
+
   const inputRef = useRef<HTMLInputElement>(null);
+  const findInputRef = useRef<HTMLInputElement>(null);
   const topChromeRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   const debounceRef = useRef<number | null>(null);
@@ -113,9 +125,13 @@ export function MobileApp(): React.ReactElement {
           ? window.matchMedia('(prefers-color-scheme: dark)').matches
           : true;
       const isDark =
-        appearance.theme === 'dark' || (appearance.theme === 'system' && prefersDark);
+        appearance.theme === 'dark' ||
+        appearance.theme === 'amoled' ||
+        (appearance.theme === 'system' && prefersDark);
+      const isAmoled = appearance.theme === 'amoled';
       root.classList.toggle('dark', isDark);
       root.classList.toggle('light', !isDark);
+      root.classList.toggle('amoled', isAmoled);
 
       if (appearance.accentColor) {
         root.style.setProperty('--priva-accent', appearance.accentColor);
@@ -125,7 +141,7 @@ export function MobileApp(): React.ReactElement {
       if (themeMeta) {
         themeMeta.setAttribute(
           'content',
-          privateMode ? '#140B24' : isDark ? '#09090B' : '#FAFAFA'
+          privateMode ? '#140B24' : isAmoled ? '#000000' : isDark ? '#09090B' : '#FAFAFA'
         );
       }
     },
@@ -159,12 +175,16 @@ export function MobileApp(): React.ReactElement {
       setSettings(nextSettings);
       applyTheme(nextSettings.appearance, isPrivate);
     });
+    const unsubFind = window.priva.tabs.onFindResult((res) => {
+      setFindMatch({ active: res.activeMatchOrdinal, total: res.matches });
+    });
 
     return () => {
       unsubTabs();
       unsubStats();
       unsubMedia();
       unsubSettings();
+      unsubFind();
     };
   }, [applyTheme, isPrivate]);
 
@@ -282,7 +302,7 @@ export function MobileApp(): React.ReactElement {
       observer.disconnect();
       window.removeEventListener('resize', updateBounds);
     };
-  }, [isNativeWebView, isInternal]);
+  }, [isNativeWebView, isInternal, showFindBar]);
 
   const hasBlockingOverlay =
     showTabSwitcher ||
@@ -398,11 +418,62 @@ export function MobileApp(): React.ReactElement {
   };
 
   const handleToggleTheme = async () => {
-    const nextTheme = settings.appearance.theme === 'dark' ? 'light' : 'dark';
+    const nextTheme =
+      settings.appearance.theme === 'dark' || settings.appearance.theme === 'amoled'
+        ? 'light'
+        : 'dark';
     const updated = await window.priva.settings.update({
       appearance: { ...settings.appearance, theme: nextTheme },
     });
     setSettings(updated);
+  };
+
+  const handleToggleDesktopMode = async () => {
+    if (!activeTab) return;
+    setShowMenuSheet(false);
+    await window.priva.tabs.setDesktopMode(activeTab.id, !activeTab.desktopMode);
+  };
+
+  const handleShareUrl = async () => {
+    setShowMenuSheet(false);
+    if (!activeUrl) return;
+    if (isPrivaNativeAvailable()) {
+      try {
+        await PrivaNativeBrowser.shareUrl({ url: activeUrl, title: activeTab?.title });
+        return;
+      } catch {
+        // Fall through to Web Share / clipboard
+      }
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ url: activeUrl, title: activeTab?.title });
+        return;
+      } catch {
+        // User cancelled or unsupported
+      }
+    }
+    await handleCopyUrl();
+  };
+
+  const handleOpenFindBar = () => {
+    setShowMenuSheet(false);
+    setShowFindBar(true);
+    window.setTimeout(() => findInputRef.current?.focus(), 60);
+  };
+
+  const handleCloseFindBar = () => {
+    setShowFindBar(false);
+    setFindQuery('');
+    setFindMatch({ active: 0, total: 0 });
+    if (activeTab) {
+      void window.priva.tabs.stopFindInPage(activeTab.id);
+    }
+  };
+
+  const handleFindStep = (forward: boolean) => {
+    if (!activeTab || !findQuery) return;
+    void window.priva.tabs.findInPage(activeTab.id, findQuery, { forward, findNext: true });
   };
 
   const currentEngine = SEARCH_ENGINES[settings.general.searchEngine] ?? SEARCH_ENGINES.duckduckgo;
@@ -1084,6 +1155,79 @@ export function MobileApp(): React.ReactElement {
             </div>
           )}
         </div>
+
+        {/* Find in Page Bar */}
+        {showFindBar && (
+          <div className="mobile-find-bar flex items-center gap-2 px-3 py-1.5 border-t border-[var(--priva-border)] bg-[var(--priva-surface)]">
+            <Search className="w-3.5 h-3.5 text-[var(--priva-text-muted)] shrink-0" />
+            <input
+              ref={findInputRef}
+              type="text"
+              value={findQuery}
+              onChange={(e) => {
+                const q = e.target.value;
+                setFindQuery(q);
+                if (activeTab) {
+                  void window.priva.tabs.findInPage(activeTab.id, q, {
+                    forward: true,
+                    findNext: false,
+                  });
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleFindStep(!e.shiftKey);
+                } else if (e.key === 'Escape') {
+                  handleCloseFindBar();
+                }
+              }}
+              placeholder="Find in page..."
+              className="flex-1 min-w-0 bg-transparent text-xs text-[var(--priva-text)] placeholder:text-[var(--priva-text-muted)] focus:outline-none"
+            />
+            <span className="text-[11px] font-mono text-[var(--priva-text-muted)] shrink-0 tabular-nums">
+              {findMatch.total > 0 ? `${findMatch.active + 1}/${findMatch.total}` : '0/0'}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleFindStep(false)}
+              disabled={findMatch.total === 0}
+              aria-label="Previous match"
+              className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
+            >
+              <ChevronUp className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFindStep(true)}
+              disabled={findMatch.total === 0}
+              aria-label="Next match"
+              className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
+            >
+              <ChevronDown className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleCloseFindBar}
+              aria-label="Close find in page"
+              className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Load Progress Bar */}
+        {activeTab?.isLoading && (
+          <div className="mobile-progress-track" aria-hidden="true">
+            <div
+              className="mobile-progress-bar"
+              style={{
+                width: `${Math.max(4, Math.min(100, Math.round((activeTab.progress ?? 0.1) * 100)))}%`,
+              }}
+            />
+          </div>
+        )}
       </header>
 
       {/* Main Viewport */}
@@ -1336,14 +1480,49 @@ export function MobileApp(): React.ReactElement {
                   onClick={() => void handleToggleTheme()}
                   className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-xs font-semibold mobile-touch"
                 >
-                  {settings.appearance.theme === 'dark' ? (
+                  {settings.appearance.theme === 'dark' || settings.appearance.theme === 'amoled' ? (
                     <Sun className="w-4 h-4 text-amber-400 shrink-0" />
                   ) : (
                     <Moon className="w-4 h-4 text-purple-400 shrink-0" />
                   )}
                   <span>
-                    {settings.appearance.theme === 'dark' ? 'Light Theme' : 'Dark Theme'}
+                    {settings.appearance.theme === 'dark' || settings.appearance.theme === 'amoled'
+                      ? 'Light Theme'
+                      : 'Dark Theme'}
                   </span>
+                </button>
+              </div>
+
+              {/* Page Actions */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenFindBar}
+                  className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[11px] font-medium mobile-touch"
+                >
+                  <Search className="w-4 h-4 text-purple-400" />
+                  <span>Find</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleDesktopMode()}
+                  className={`flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl border text-[11px] font-medium mobile-touch transition-colors ${
+                    activeTab?.desktopMode
+                      ? 'bg-purple-600/20 border-purple-500/40 text-purple-300'
+                      : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
+                  }`}
+                >
+                  <Monitor className="w-4 h-4 text-purple-400" />
+                  <span>{activeTab?.desktopMode ? 'Desktop On' : 'Desktop Site'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleShareUrl()}
+                  disabled={!activeUrl || activeUrl === 'priva://newtab'}
+                  className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[11px] font-medium disabled:opacity-40 mobile-touch"
+                >
+                  <Share2 className="w-4 h-4 text-purple-400" />
+                  <span>Share</span>
                 </button>
               </div>
 

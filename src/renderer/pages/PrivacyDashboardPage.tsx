@@ -10,8 +10,9 @@ import {
   Info,
   CheckCircle2,
   Globe,
+  Search,
 } from 'lucide-react';
-import type { FilterListInfo, PrivacyStats } from '../../shared/types';
+import type { CookieItem, FilterListInfo, PrivacyStats } from '../../shared/types';
 
 export const PrivacyDashboardPage: React.FC = () => {
   const [stats, setStats] = useState<PrivacyStats | null>(null);
@@ -30,10 +31,27 @@ export const PrivacyDashboardPage: React.FC = () => {
   });
   const [clearedMsg, setClearedMsg] = useState('');
 
+  const [cookies, setCookies] = useState<CookieItem[]>([]);
+  const [cookieFilter, setCookieFilter] = useState('');
+  const [loadingCookies, setLoadingCookies] = useState(false);
+
+  const loadCookies = async (filterDomain?: string) => {
+    setLoadingCookies(true);
+    try {
+      const list = await window.priva.privacy.listCookies(filterDomain?.trim() || undefined);
+      setCookies(list);
+    } catch {
+      setCookies([]);
+    } finally {
+      setLoadingCookies(false);
+    }
+  };
+
   useEffect(() => {
     void window.priva.privacy.getStats().then(setStats).catch(() => {});
     void window.priva.privacy.getFilterLists().then(setFilterLists).catch(() => {});
     void window.priva.privacy.getAllowlist().then(setAllowlist).catch(() => {});
+    void loadCookies();
 
     const unsub = window.priva.privacy.onStatsUpdated(setStats);
     return unsub;
@@ -77,6 +95,21 @@ export const PrivacyDashboardPage: React.FC = () => {
     await window.priva.privacy.clearBrowsingData(clearOpts);
     setClearedMsg('Selected browsing data cleared.');
     window.setTimeout(() => setClearedMsg(''), 3500);
+    if (clearOpts.cookies) {
+      void loadCookies(cookieFilter);
+    }
+  };
+
+  const handleRemoveCookie = async (cookie: CookieItem) => {
+    const cleanDomain = cookie.domain.replace(/^\./, '');
+    const url = `${cookie.secure ? 'https' : 'http'}://${cleanDomain}${cookie.path || '/'}`;
+    await window.priva.privacy.removeCookie(url, cookie.name);
+    await loadCookies(cookieFilter);
+  };
+
+  const handleClearDomainCookies = async (domain: string) => {
+    await window.priva.privacy.clearSiteCookies(domain);
+    await loadCookies(cookieFilter);
   };
 
   return (
@@ -316,6 +349,118 @@ export const PrivacyDashboardPage: React.FC = () => {
             </section>
           </div>
         </div>
+
+        {/* Cookies & Site Data Inspector */}
+        <section className="p-5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold flex items-center gap-2">
+                <Cookie className="w-4 h-4 text-amber-400" />
+                Cookies &amp; Site Data Inspector
+              </h2>
+              <p className="text-[11px] text-[var(--priva-text-muted)] mt-0.5">
+                Inspect stored cookies, security flags, and clear cookies per item or domain.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[var(--priva-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={cookieFilter}
+                  onChange={(e) => setCookieFilter(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      void loadCookies(cookieFilter);
+                    }
+                  }}
+                  placeholder="Filter domain..."
+                  className="pl-8 pr-3 py-1.5 rounded-xl text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)] focus:outline-none focus:border-purple-500 w-44"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadCookies(cookieFilter)}
+                disabled={loadingCookies}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-purple-600/15 text-purple-400 hover:bg-purple-600/25 disabled:opacity-50 transition-colors"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingCookies ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          {cookies.length === 0 ? (
+            <p className="text-xs text-[var(--priva-text-muted)]">
+              {loadingCookies ? 'Loading cookies...' : 'No cookies match the current filter.'}
+            </p>
+          ) : (
+            <div className="overflow-x-auto max-h-80 overflow-y-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-[var(--priva-text-muted)] border-b border-[var(--priva-border)]">
+                  <tr>
+                    <th className="py-2 pr-3 font-medium">Domain</th>
+                    <th className="py-2 pr-3 font-medium">Name</th>
+                    <th className="py-2 pr-3 font-medium">Flags</th>
+                    <th className="py-2 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--priva-border)]">
+                  {cookies.slice(0, 100).map((cookie, idx) => (
+                    <tr
+                      key={`${cookie.domain}-${cookie.name}-${cookie.path}-${idx}`}
+                      className="hover:bg-[var(--priva-bg)]/40"
+                    >
+                      <td className="py-2 pr-3 font-mono text-[11px] truncate max-w-[200px]">
+                        {cookie.domain}
+                      </td>
+                      <td className="py-2 pr-3 font-medium truncate max-w-[180px]" title={cookie.name}>
+                        {cookie.name}
+                      </td>
+                      <td className="py-2 pr-3">
+                        <div className="flex items-center gap-1">
+                          {cookie.secure && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400">
+                              Secure
+                            </span>
+                          )}
+                          {cookie.httpOnly && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 text-purple-400">
+                              HttpOnly
+                            </span>
+                          )}
+                          {!cookie.secure && !cookie.httpOnly && (
+                            <span className="text-[10px] text-[var(--priva-text-muted)]">—</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-2 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleClearDomainCookies(cookie.domain)}
+                            title={`Clear all cookies for ${cookie.domain}`}
+                            className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[var(--priva-text-muted)] hover:text-amber-400 hover:border-amber-500/40 transition-colors"
+                          >
+                            Clear domain
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleRemoveCookie(cookie)}
+                            title={`Delete ${cookie.name}`}
+                            className="p-1 rounded-lg text-[var(--priva-text-muted)] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         {/* Recent Blocked Requests Log */}
         <section className="p-5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]">

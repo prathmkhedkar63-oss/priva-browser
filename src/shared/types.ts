@@ -44,6 +44,41 @@ export interface TabInfo {
   certificateInfo?: CertificateSummary;
   error?: string;
   active: boolean;
+  zoomFactor?: number;
+  progress?: number;
+  groupId?: string;
+  groupName?: string;
+  groupColor?: string;
+  desktopMode?: boolean;
+}
+
+export interface FindResult {
+  tabId: string;
+  activeMatchOrdinal: number;
+  matches: number;
+  finalUpdate: boolean;
+}
+
+export interface CookieItem {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  secure: boolean;
+  httpOnly: boolean;
+  session: boolean;
+  expirationDate?: number;
+  sameSite?: string;
+}
+
+export interface ReaderArticle {
+  title: string;
+  byline?: string;
+  siteName?: string;
+  url: string;
+  contentHtml: string;
+  textContent: string;
+  readTimeMin: number;
 }
 
 export interface CertificateSummary {
@@ -187,6 +222,7 @@ export interface PrivaSettings {
   };
   security: {
     preferHttps: boolean;
+    httpsOnly: boolean;
     warnInsecureHttp: boolean;
     blockPopups: boolean;
   };
@@ -197,6 +233,7 @@ export interface PrivaSettings {
     showSidebar: boolean;
     compactMode: boolean;
     wallpaper: string;
+    tabLayout: 'horizontal' | 'vertical';
   };
   player: {
     defaultSpeed: number;

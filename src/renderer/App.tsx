@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_SETTINGS } from '../shared/defaults';
-import type { MediaSourcePayload, PrivaSettings, TabInfo } from '../shared/types';
+import type { MediaSourcePayload, PrivaSettings, ReaderArticle, TabInfo } from '../shared/types';
 import { isInternalUrl, normalizeInternalUrl } from '../shared/url';
 import { BookmarkBar } from './components/BookmarkBar';
+import { FindBar } from './components/FindBar';
 import { PermissionPrompt } from './components/PermissionPrompt';
+import { ReaderOverlay } from './components/ReaderOverlay';
 import { Sidebar } from './components/Sidebar';
 import { StatusNotification } from './components/StatusNotification';
 import { TabBar } from './components/TabBar';
@@ -23,12 +25,17 @@ export function App(): React.ReactElement {
   const [settings, setSettings] = useState<PrivaSettings>(DEFAULT_SETTINGS);
   const [showSidebar, setShowSidebar] = useState(true);
   const [pendingMedia, setPendingMedia] = useState<MediaSourcePayload | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
+  const [readerLoading, setReaderLoading] = useState(false);
+  const [readerArticle, setReaderArticle] = useState<ReaderArticle | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
   const activeUrl = activeTab?.url ?? 'priva://newtab';
   const isInternal = isInternalUrl(activeUrl);
   const normalizedInternal = isInternal ? normalizeInternalUrl(activeUrl) : null;
+  const isVerticalTabs = settings.appearance.tabLayout === 'vertical';
 
   const applyTheme = useCallback((appearance: PrivaSettings['appearance']) => {
     const root = document.documentElement;
@@ -101,22 +108,49 @@ export function App(): React.ReactElement {
       observer.disconnect();
       window.removeEventListener('resize', updateBounds);
     };
-  }, [showSidebar, settings.appearance.showBookmarkBar, settings.appearance.compactMode]);
+  }, [
+    showSidebar,
+    settings.appearance.showBookmarkBar,
+    settings.appearance.compactMode,
+    settings.appearance.tabLayout,
+  ]);
 
   useEffect(() => {
-    void window.priva.view.setVisible(!isInternal).catch(() => {});
-  }, [isInternal]);
+    void window.priva.view.setVisible(!isInternal && !readerOpen).catch(() => {});
+  }, [isInternal, readerOpen]);
+
+  const handleOpenReader = useCallback(async () => {
+    if (!activeTab || isInternal) return;
+    setReaderOpen(true);
+    setReaderLoading(true);
+    setReaderArticle(null);
+    try {
+      const article = await window.priva.tabs.extractReader(activeTab.id);
+      setReaderArticle(article);
+    } catch {
+      setReaderArticle(null);
+    } finally {
+      setReaderLoading(false);
+    }
+  }, [activeTab, isInternal]);
+
+  const handleToggleFullscreen = useCallback(() => {
+    void window.priva.window.toggleFullscreen().catch(() => {});
+  }, []);
 
   // Global browser keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 't') {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (mod && !e.shiftKey && key === 't') {
         e.preventDefault();
         void window.priva.tabs.create({ url: 'priva://newtab', active: true });
-      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'n') {
+      } else if (mod && e.shiftKey && key === 'n') {
         e.preventDefault();
         void window.priva.tabs.create({ url: 'priva://newtab', isPrivate: true, active: true });
-      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Backspace') {
+      } else if (mod && e.shiftKey && e.key === 'Backspace') {
         // Panic Wipe: close every tab, erase history/cookies/cache/downloads
         e.preventDefault();
         void (async () => {
@@ -133,24 +167,71 @@ export function App(): React.ReactElement {
             downloads: true,
           });
         })().catch(() => {});
-      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 't') {
+      } else if (mod && e.shiftKey && key === 't') {
         e.preventDefault();
         void window.priva.tabs.restoreClosed();
-      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'w') {
+      } else if (mod && !e.shiftKey && key === 'w') {
         if (activeTab) {
           e.preventDefault();
           void window.priva.tabs.close(activeTab.id);
         }
-      } else if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') || e.key === 'F5') {
+      } else if ((mod && key === 'r') || e.key === 'F5') {
         if (activeTab && !isInternal) {
           e.preventDefault();
           void window.priva.tabs.reload(activeTab.id);
+        }
+      } else if (mod && !e.shiftKey && key === 'f') {
+        e.preventDefault();
+        setFindOpen(true);
+      } else if (mod && (e.key === '=' || e.key === '+')) {
+        if (activeTab) {
+          e.preventDefault();
+          const current = activeTab.zoomFactor ?? 1;
+          const next = Math.min(3, Number((current + 0.1).toFixed(2)));
+          void window.priva.tabs.setZoom(activeTab.id, next).catch(() => {});
+        }
+      } else if (mod && e.key === '-') {
+        if (activeTab) {
+          e.preventDefault();
+          const current = activeTab.zoomFactor ?? 1;
+          const next = Math.max(0.5, Number((current - 0.1).toFixed(2)));
+          void window.priva.tabs.setZoom(activeTab.id, next).catch(() => {});
+        }
+      } else if (mod && e.key === '0') {
+        if (activeTab) {
+          e.preventDefault();
+          void window.priva.tabs.setZoom(activeTab.id, 1).catch(() => {});
+        }
+      } else if (e.key === 'F11') {
+        e.preventDefault();
+        handleToggleFullscreen();
+      } else if (mod && !e.shiftKey && key === 'p') {
+        if (activeTab && !isInternal) {
+          e.preventDefault();
+          void window.priva.tabs.printPage(activeTab.id).catch(() => {});
+        }
+      } else if (mod && e.key === 'Tab') {
+        if (tabs.length > 1) {
+          e.preventDefault();
+          const currentIdx = Math.max(0, tabs.findIndex((t) => t.active));
+          const nextIdx = e.shiftKey
+            ? (currentIdx - 1 + tabs.length) % tabs.length
+            : (currentIdx + 1) % tabs.length;
+          void window.priva.tabs.switch(tabs[nextIdx].id);
+        }
+      } else if (mod && !e.shiftKey && e.key >= '1' && e.key <= '9') {
+        if (tabs.length > 0) {
+          e.preventDefault();
+          const idx = e.key === '9' ? tabs.length - 1 : Number(e.key) - 1;
+          if (tabs[idx]) {
+            void window.priva.tabs.switch(tabs[idx].id);
+          }
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeTab, isInternal]);
+  }, [activeTab, isInternal, tabs, handleToggleFullscreen]);
 
   const handleNavigate = useCallback(
     async (input: string) => {
@@ -208,15 +289,18 @@ export function App(): React.ReactElement {
         compactMode={settings.appearance.compactMode}
       />
 
-      <TabBar
-        tabs={tabs}
-        compactMode={settings.appearance.compactMode}
-        onSelectTab={(id) => void window.priva.tabs.switch(id)}
-        onCloseTab={(id) => void window.priva.tabs.close(id)}
-        onCreateTab={(isPrivate) =>
-          void window.priva.tabs.create({ url: 'priva://newtab', isPrivate, active: true })
-        }
-      />
+      {!isVerticalTabs && (
+        <TabBar
+          tabs={tabs}
+          layout="horizontal"
+          compactMode={settings.appearance.compactMode}
+          onSelectTab={(id) => void window.priva.tabs.switch(id)}
+          onCloseTab={(id) => void window.priva.tabs.close(id)}
+          onCreateTab={(isPrivate) =>
+            void window.priva.tabs.create({ url: 'priva://newtab', isPrivate, active: true })
+          }
+        />
+      )}
 
       <Toolbar
         activeTab={activeTab}
@@ -224,6 +308,9 @@ export function App(): React.ReactElement {
         showSidebar={showSidebar}
         onToggleSidebar={handleToggleSidebar}
         onNavigate={handleNavigate}
+        onOpenFind={() => setFindOpen(true)}
+        onOpenReader={() => void handleOpenReader()}
+        onToggleFullscreen={handleToggleFullscreen}
       />
 
       {settings.appearance.showBookmarkBar && (
@@ -231,6 +318,19 @@ export function App(): React.ReactElement {
       )}
 
       <div className="flex flex-1 min-h-0 overflow-hidden relative">
+        {isVerticalTabs && (
+          <TabBar
+            tabs={tabs}
+            layout="vertical"
+            compactMode={settings.appearance.compactMode}
+            onSelectTab={(id) => void window.priva.tabs.switch(id)}
+            onCloseTab={(id) => void window.priva.tabs.close(id)}
+            onCreateTab={(isPrivate) =>
+              void window.priva.tabs.create({ url: 'priva://newtab', isPrivate, active: true })
+            }
+          />
+        )}
+
         {showSidebar && (
           <Sidebar
             activeUrl={activeUrl}
@@ -264,6 +364,20 @@ export function App(): React.ReactElement {
           )}
         </main>
       </div>
+
+      <FindBar
+        isOpen={findOpen}
+        tabId={activeTab?.id}
+        onClose={() => setFindOpen(false)}
+      />
+
+      {readerOpen && (
+        <ReaderOverlay
+          article={readerArticle}
+          isLoading={readerLoading}
+          onClose={() => setReaderOpen(false)}
+        />
+      )}
 
       <PermissionPrompt />
       <StatusNotification />

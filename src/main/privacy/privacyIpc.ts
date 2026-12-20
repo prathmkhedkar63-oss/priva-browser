@@ -99,6 +99,24 @@ export function registerPrivacyIpc(
     });
   });
 
+  ipcMain.handle(IPC_CHANNELS.PRIVACY_LIST_COOKIES, (_event, filterDomain?: unknown) => {
+    return privacyManager.listCookies(typeof filterDomain === 'string' ? filterDomain : undefined);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PRIVACY_REMOVE_COOKIE, (_event, url: unknown, name: unknown) => {
+    if (typeof url !== 'string' || !url || typeof name !== 'string' || !name) {
+      throw new Error('Invalid cookie removal arguments');
+    }
+    return privacyManager.removeCookie(url, name);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PRIVACY_CLEAR_SITE_COOKIES, (_event, domain: unknown) => {
+    if (typeof domain !== 'string' || !domain.trim()) {
+      throw new Error('Invalid domain for clearing cookies');
+    }
+    return privacyManager.clearSiteCookies(domain);
+  });
+
   ipcMain.handle(IPC_CHANNELS.PERMISSION_LIST, () => {
     return permissionManager.listPermissions();
   });

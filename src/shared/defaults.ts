@@ -128,6 +128,7 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
   },
   security: {
     preferHttps: true,
+    httpsOnly: false,
     warnInsecureHttp: true,
     blockPopups: true,
   },
@@ -138,6 +139,7 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     showSidebar: true,
     compactMode: false,
     wallpaper: 'aurora',
+    tabLayout: 'horizontal',
   },
   player: {
     defaultSpeed: 1,

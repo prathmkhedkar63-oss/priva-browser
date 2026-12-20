@@ -15,6 +15,7 @@ const privaApi = {
     maximize: () => ipcRenderer.invoke('priva:window:maximize'),
     close: () => ipcRenderer.invoke('priva:window:close'),
     isMaximized: () => ipcRenderer.invoke('priva:window:isMaximized'),
+    toggleFullscreen: () => ipcRenderer.invoke('priva:window:toggleFullscreen'),
   },
   view: {
     setBounds: (bounds: { x: number; y: number; width: number; height: number }) =>
@@ -41,6 +42,19 @@ const privaApi = {
     stop: (tabId: string) => ipcRenderer.invoke('priva:tab:stop', tabId),
     home: (tabId: string) => ipcRenderer.invoke('priva:tab:home', tabId),
     openDevTools: (tabId: string) => ipcRenderer.invoke('priva:tab:devtools', tabId),
+    findInPage: (tabId: string, query: string, opts?: { forward?: boolean; findNext?: boolean }) =>
+      ipcRenderer.invoke('priva:tab:find', tabId, query, opts),
+    stopFindInPage: (tabId: string) => ipcRenderer.invoke('priva:tab:stopFind', tabId),
+    onFindResult: (cb: (result: unknown) => void) => subscribe('priva:tab:findResult', cb),
+    setZoom: (tabId: string, zoomFactor: number) =>
+      ipcRenderer.invoke('priva:tab:setZoom', tabId, zoomFactor),
+    printPage: (tabId: string) => ipcRenderer.invoke('priva:tab:print', tabId),
+    saveAsPdf: (tabId: string) => ipcRenderer.invoke('priva:tab:savePdf', tabId),
+    setGroup: (tabId: string, group?: { id: string; name: string; color: string } | null) =>
+      ipcRenderer.invoke('priva:tab:setGroup', tabId, group),
+    extractReader: (tabId: string) => ipcRenderer.invoke('priva:tab:readerExtract', tabId),
+    setDesktopMode: (tabId: string, enabled: boolean) =>
+      ipcRenderer.invoke('priva:tab:setDesktopMode', tabId, enabled),
     onStateChanged: (cb: (tabs: unknown) => void) => subscribe('priva:tab:stateChanged', cb),
   },
   search: {
@@ -102,6 +116,12 @@ const privaApi = {
     toggleAllowlist: (origin: string) => ipcRenderer.invoke('priva:privacy:toggleAllowlist', origin),
     clearBrowsingData: (opts: unknown) =>
       ipcRenderer.invoke('priva:privacy:clearBrowsingData', opts),
+    listCookies: (filterDomain?: string) =>
+      ipcRenderer.invoke('priva:privacy:listCookies', filterDomain),
+    removeCookie: (url: string, name: string) =>
+      ipcRenderer.invoke('priva:privacy:removeCookie', url, name),
+    clearSiteCookies: (domain: string) =>
+      ipcRenderer.invoke('priva:privacy:clearSiteCookies', domain),
   },
   permissions: {
     list: () => ipcRenderer.invoke('priva:permission:list'),

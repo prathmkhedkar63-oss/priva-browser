@@ -1,14 +1,19 @@
 package org.priva.browser;
 
+import android.app.DownloadManager;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Environment;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.SslErrorHandler;
+import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -35,9 +40,14 @@ import org.json.JSONException;
 public class PrivaBrowserPlugin extends Plugin {
 
     private static final String TAG = "PrivaBrowserPlugin";
+    private static final String DESKTOP_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
     private final Map<String, WebView> tabViews = new HashMap<>();
     private final Map<String, Boolean> tabPrivateFlags = new HashMap<>();
+    private final Map<String, Boolean> tabDesktopModes = new HashMap<>();
+    private final Map<String, String> tabDefaultUserAgents = new HashMap<>();
+    private final Map<String, String> tabFindQueries = new HashMap<>();
     // Thread-safe URL cache so shouldInterceptRequest on IO thread NEVER calls WebView.getUrl()
     private final Map<String, String> tabCurrentUrls = new ConcurrentHashMap<>();
     private final Set<String> blockedDomains = ConcurrentHashMap.newKeySet();
@@ -251,6 +261,9 @@ public class PrivaBrowserPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             WebView wv = tabViews.remove(tabId);
             Boolean wasPrivate = tabPrivateFlags.remove(tabId);
+            tabDesktopModes.remove(tabId);
+            tabDefaultUserAgents.remove(tabId);
+            tabFindQueries.remove(tabId);
             tabCurrentUrls.remove(tabId);
             if (wv != null) {
                 if (Boolean.TRUE.equals(wasPrivate)) {
@@ -272,6 +285,107 @@ public class PrivaBrowserPlugin extends Plugin {
                 activeTabId = null;
             }
             call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void setDesktopMode(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        final boolean enabled = call.getBoolean("enabled", false);
+        if (tabId == null) {
+            call.reject("Missing tabId");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            tabDesktopModes.put(tabId, enabled);
+            WebView wv = tabViews.get(tabId);
+            if (wv != null) {
+                WebSettings ws = wv.getSettings();
+                String defaultUa = tabDefaultUserAgents.get(tabId);
+                if (defaultUa == null) {
+                    defaultUa = ws.getUserAgentString();
+                    tabDefaultUserAgents.put(tabId, defaultUa);
+                }
+                ws.setUserAgentString(enabled ? DESKTOP_USER_AGENT : defaultUa);
+                ws.setUseWideViewPort(true);
+                ws.setLoadWithOverviewMode(true);
+                wv.reload();
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void findInPage(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        final String query = call.getString("query", "");
+        final boolean forward = call.getBoolean("forward", true);
+        final boolean findNext = call.getBoolean("findNext", false);
+        if (tabId == null) {
+            call.reject("Missing tabId");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(tabId);
+            if (wv == null) {
+                call.resolve();
+                return;
+            }
+            if (query == null || query.isEmpty()) {
+                tabFindQueries.remove(tabId);
+                wv.clearMatches();
+                call.resolve();
+                return;
+            }
+            String previous = tabFindQueries.get(tabId);
+            if (findNext && query.equals(previous)) {
+                wv.findNext(forward);
+            } else {
+                tabFindQueries.put(tabId, query);
+                wv.findAllAsync(query);
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void stopFindInPage(PluginCall call) {
+        final String tabId = call.getString("tabId");
+        getActivity().runOnUiThread(() -> {
+            if (tabId != null) {
+                tabFindQueries.remove(tabId);
+                WebView wv = tabViews.get(tabId);
+                if (wv != null) {
+                    wv.clearMatches();
+                }
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void shareUrl(PluginCall call) {
+        final String url = call.getString("url", "");
+        final String title = call.getString("title", "");
+        if (url == null || url.isEmpty()) {
+            call.reject("Missing url");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType("text/plain");
+                shareIntent.putExtra(Intent.EXTRA_TEXT, url);
+                if (title != null && !title.isEmpty()) {
+                    shareIntent.putExtra(Intent.EXTRA_SUBJECT, title);
+                }
+                Intent chooser = Intent.createChooser(shareIntent, "Share link");
+                getActivity().startActivity(chooser);
+                call.resolve();
+            } catch (Exception e) {
+                Log.e(TAG, "shareUrl failed", e);
+                call.reject("Failed to share URL: " + e.getMessage());
+            }
         });
     }
 
@@ -406,6 +520,12 @@ public class PrivaBrowserPlugin extends Plugin {
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
         ws.setSupportMultipleWindows(false);
+        String defaultUa = ws.getUserAgentString();
+        tabDefaultUserAgents.put(tabId, defaultUa);
+        boolean desktopMode = Boolean.TRUE.equals(tabDesktopModes.get(tabId));
+        if (desktopMode) {
+            ws.setUserAgentString(DESKTOP_USER_AGENT);
+        }
         ws.setMixedContentMode(
             preferHttps
                 ? WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -526,6 +646,62 @@ public class PrivaBrowserPlugin extends Plugin {
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);
                 emitNavState(tabId, view, false);
+            }
+
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                super.onProgressChanged(view, newProgress);
+                JSObject data = new JSObject();
+                data.put("tabId", tabId);
+                data.put("progress", newProgress / 100.0);
+                notifyListeners("tabProgress", data);
+            }
+        });
+
+        webView.setFindListener((activeMatchOrdinal, numberOfMatches, isDoneCounting) -> {
+            JSObject data = new JSObject();
+            data.put("tabId", tabId);
+            data.put("activeMatchOrdinal", activeMatchOrdinal);
+            data.put("matches", numberOfMatches);
+            data.put("finalUpdate", isDoneCounting);
+            notifyListeners("findResult", data);
+        });
+
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            if (url == null || url.isEmpty()) return;
+            try {
+                Uri uri = Uri.parse(url);
+                String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+                if (!"http".equals(scheme) && !"https".equals(scheme)) {
+                    return;
+                }
+                String filename = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                DownloadManager.Request req = new DownloadManager.Request(uri);
+                if (mimetype != null && !mimetype.isEmpty()) {
+                    req.setMimeType(mimetype);
+                }
+                String cookies = CookieManager.getInstance().getCookie(url);
+                if (cookies != null && !cookies.isEmpty()) {
+                    req.addRequestHeader("cookie", cookies);
+                }
+                if (userAgent != null && !userAgent.isEmpty()) {
+                    req.addRequestHeader("User-Agent", userAgent);
+                }
+                req.setTitle(filename);
+                req.setDescription("Downloading via PRIVA...");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+
+                DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm != null) {
+                    dm.enqueue(req);
+                    JSObject payload = new JSObject();
+                    payload.put("url", url);
+                    payload.put("filename", filename);
+                    notifyListeners("downloadStarted", payload);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Download enqueue failed", e);
             }
         });
 

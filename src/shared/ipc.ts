@@ -4,6 +4,7 @@ export const IPC_CHANNELS = {
   WINDOW_MAXIMIZE: 'priva:window:maximize',
   WINDOW_CLOSE: 'priva:window:close',
   WINDOW_IS_MAXIMIZED: 'priva:window:isMaximized',
+  WINDOW_TOGGLE_FULLSCREEN: 'priva:window:toggleFullscreen',
 
   // Layout bounds for WebContentsView
   VIEW_SET_BOUNDS: 'priva:view:setBounds',
@@ -27,6 +28,15 @@ export const IPC_CHANNELS = {
   TAB_HOME: 'priva:tab:home',
   TAB_DEVTOOLS: 'priva:tab:devtools',
   TAB_STATE_CHANGED: 'priva:tab:stateChanged',
+  TAB_FIND: 'priva:tab:find',
+  TAB_STOP_FIND: 'priva:tab:stopFind',
+  TAB_FIND_RESULT: 'priva:tab:findResult',
+  TAB_SET_ZOOM: 'priva:tab:setZoom',
+  TAB_PRINT: 'priva:tab:print',
+  TAB_SAVE_PDF: 'priva:tab:savePdf',
+  TAB_SET_GROUP: 'priva:tab:setGroup',
+  TAB_READER_EXTRACT: 'priva:tab:readerExtract',
+  TAB_SET_DESKTOP_MODE: 'priva:tab:setDesktopMode',
 
   // Search suggestions
   SEARCH_SUGGESTIONS: 'priva:search:suggestions',
@@ -78,6 +88,9 @@ export const IPC_CHANNELS = {
   PRIVACY_GET_ALLOWLIST: 'priva:privacy:getAllowlist',
   PRIVACY_TOGGLE_ALLOWLIST: 'priva:privacy:toggleAllowlist',
   PRIVACY_CLEAR_BROWSING_DATA: 'priva:privacy:clearBrowsingData',
+  PRIVACY_LIST_COOKIES: 'priva:privacy:listCookies',
+  PRIVACY_REMOVE_COOKIE: 'priva:privacy:removeCookie',
+  PRIVACY_CLEAR_SITE_COOKIES: 'priva:privacy:clearSiteCookies',
 
   // Permissions
   PERMISSION_LIST: 'priva:permission:list',

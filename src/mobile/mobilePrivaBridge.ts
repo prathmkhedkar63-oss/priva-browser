@@ -13,8 +13,10 @@ import type {
   AppNotification,
   BookmarkItem,
   ClosedTabEntry,
+  CookieItem,
   DownloadItemInfo,
   FilterListInfo,
+  FindResult,
   HistoryEntry,
   MediaSourcePayload,
   PerformanceMetrics,
@@ -457,6 +459,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
 
   // Listeners
   const tabListeners = new Set<(tabs: TabInfo[]) => void>();
+  const findResultListeners = new Set<(result: FindResult) => void>();
   const downloadListeners = new Set<(downloads: DownloadItemInfo[]) => void>();
   const settingsListeners = new Set<(settings: PrivaSettings) => void>();
   const statsListeners = new Set<(stats: PrivacyStats) => void>();
@@ -992,6 +995,19 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       maximize: async () => {},
       close: async () => {},
       isMaximized: async () => true,
+      toggleFullscreen: async () => {
+        if (typeof document === 'undefined') return false;
+        try {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen?.();
+            return false;
+          }
+          await document.documentElement.requestFullscreen?.();
+          return Boolean(document.fullscreenElement);
+        } catch {
+          return Boolean(document.fullscreenElement);
+        }
+      },
     },
 
     view: {
@@ -1196,6 +1212,94 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
           'Developer Tools',
           'Full DevTools inspection is available in PRIVA Desktop.'
         );
+      },
+
+      findInPage: async (tabId, query, opts) => {
+        const target = tabs.find((t) => t.id === tabId);
+        if (!target) return;
+        if (isNativePlatform() && !isInternalUrl(target.url)) {
+          await PrivaNativeBrowser.findInPage({
+            tabId,
+            query,
+            forward: opts?.forward ?? true,
+            findNext: opts?.findNext ?? false,
+          });
+          return;
+        }
+        const empty: FindResult = {
+          tabId,
+          activeMatchOrdinal: 0,
+          matches: 0,
+          finalUpdate: true,
+        };
+        for (const cb of findResultListeners) {
+          cb(empty);
+        }
+      },
+
+      stopFindInPage: async (tabId) => {
+        if (isNativePlatform()) {
+          await PrivaNativeBrowser.stopFindInPage({ tabId });
+        }
+      },
+
+      onFindResult: (cb) => {
+        findResultListeners.add(cb);
+        return () => {
+          findResultListeners.delete(cb);
+        };
+      },
+
+      setZoom: async (tabId, zoomFactor) => {
+        const clamped = Math.max(0.25, Math.min(5, zoomFactor));
+        const target = tabs.find((t) => t.id === tabId);
+        if (target) {
+          target.zoomFactor = clamped;
+          emitTabsChanged();
+        }
+        return clamped;
+      },
+
+      printPage: async () => {
+        if (typeof window !== 'undefined' && typeof window.print === 'function') {
+          window.print();
+        }
+      },
+
+      saveAsPdf: async () => {
+        emitNotification(
+          'info',
+          'Save as PDF',
+          'Full PDF export is available in PRIVA Desktop.'
+        );
+        return { saved: false };
+      },
+
+      setGroup: async (tabId, group) => {
+        const target = tabs.find((t) => t.id === tabId);
+        if (!target) return;
+        if (!group) {
+          target.groupId = undefined;
+          target.groupName = undefined;
+          target.groupColor = undefined;
+        } else {
+          target.groupId = group.id;
+          target.groupName = group.name;
+          target.groupColor = group.color;
+        }
+        emitTabsChanged();
+      },
+
+      extractReader: async () => null,
+
+      setDesktopMode: async (tabId, enabled) => {
+        const target = tabs.find((t) => t.id === tabId);
+        if (!target) return;
+        target.desktopMode = Boolean(enabled);
+        if (isNativePlatform() && !isInternalUrl(target.url)) {
+          await PrivaNativeBrowser.setDesktopMode({ tabId, enabled: Boolean(enabled) });
+        }
+        emitTabsChanged();
       },
 
       onStateChanged: (cb) => {
@@ -1736,6 +1840,53 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         }
         emitNotification('success', 'Browsing Data Cleared', 'Selected mobile browsing data was cleared.');
       },
+
+      listCookies: async (filterDomain) => {
+        if (typeof document === 'undefined' || !document.cookie) return [];
+        const filter = filterDomain?.trim().toLowerCase() ?? '';
+        const host = typeof window !== 'undefined' ? window.location.hostname || 'localhost' : 'localhost';
+        if (filter && !host.toLowerCase().includes(filter)) return [];
+        const items: CookieItem[] = [];
+        for (const pair of document.cookie.split(';')) {
+          const idx = pair.indexOf('=');
+          if (idx <= 0) continue;
+          const name = pair.slice(0, idx).trim();
+          const value = pair.slice(idx + 1).trim();
+          if (!name) continue;
+          items.push({
+            name,
+            value,
+            domain: host,
+            path: '/',
+            secure: typeof window !== 'undefined' && window.location.protocol === 'https:',
+            httpOnly: false,
+            session: true,
+          });
+        }
+        return items;
+      },
+
+      removeCookie: async (_url, name) => {
+        if (typeof document === 'undefined' || !name) return;
+        document.cookie = `${encodeURIComponent(name)}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+      },
+
+      clearSiteCookies: async (domain) => {
+        if (typeof document === 'undefined' || !document.cookie) return 0;
+        const filter = domain.trim().toLowerCase();
+        const host = typeof window !== 'undefined' ? (window.location.hostname || '').toLowerCase() : '';
+        if (filter && host && !host.includes(filter) && !filter.includes(host)) {
+          return 0;
+        }
+        let removed = 0;
+        for (const pair of document.cookie.split(';')) {
+          const name = pair.split('=')[0]?.trim();
+          if (!name) continue;
+          document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
+          removed += 1;
+        }
+        return removed;
+      },
     },
 
     permissions: {
@@ -1906,6 +2057,47 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
     });
     void PrivaNativeBrowser.addListener('requestBlocked', (data) => {
       recordBlockedEvent(data.url, data.category || 'tracker', data.siteOrigin || 'unknown');
+    });
+
+    void PrivaNativeBrowser.addListener('tabProgress', (data) => {
+      const target = tabs.find((t) => t.id === data.tabId);
+      if (!target) return;
+      const clamped = Math.max(0, Math.min(1, Number(data.progress) || 0));
+      target.progress = clamped;
+      target.isLoading = clamped < 1;
+      emitTabsChanged();
+    });
+
+    void PrivaNativeBrowser.addListener('findResult', (data) => {
+      const result: FindResult = {
+        tabId: data.tabId,
+        activeMatchOrdinal: Number(data.activeMatchOrdinal) || 0,
+        matches: Number(data.matches) || 0,
+        finalUpdate: Boolean(data.finalUpdate),
+      };
+      for (const cb of findResultListeners) {
+        cb(result);
+      }
+    });
+
+    void PrivaNativeBrowser.addListener('downloadStarted', (data) => {
+      const active = tabs.find((t) => t.active) ?? tabs[0];
+      const item: DownloadItemInfo = {
+        id: generateId(),
+        filename: data.filename || 'download',
+        url: data.url,
+        savePath: `Downloads/${data.filename || 'download'}`,
+        receivedBytes: 0,
+        totalBytes: 0,
+        speedBytesPerSec: 0,
+        state: 'progressing',
+        startedAt: Date.now(),
+        isPrivate: Boolean(active?.isPrivate),
+        canResume: false,
+      };
+      downloads = [item, ...downloads];
+      emitDownloadsUpdated();
+      emitNotification('info', 'Download Started', `Downloading ${item.filename}`);
     });
 
     void PrivaNativeBrowser.addListener('sslError', (data) => {

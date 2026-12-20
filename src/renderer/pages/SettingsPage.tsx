@@ -475,6 +475,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                     }
                   />
                   <ToggleRow
+                    label="HTTPS-Only Strict Mode"
+                    description="Block unencrypted HTTP connections completely and only allow HTTPS"
+                    checked={settings.security.httpsOnly}
+                    onChange={(val) =>
+                      void updateSettings({
+                        security: { ...settings.security, httpsOnly: val },
+                      })
+                    }
+                  />
+                  <ToggleRow
                     label="Warn on Insecure HTTP"
                     description="Display a warning indicator on unencrypted HTTP pages"
                     checked={settings.security.warnInsecureHttp}
@@ -583,6 +593,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                       <option value="nebula">Deep Nebula</option>
                       <option value="obsidian">Obsidian</option>
                       <option value="minimal">Minimal Glow</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Tab Layout</label>
+                    <select
+                      value={settings.appearance.tabLayout}
+                      onChange={(e) =>
+                        void updateSettings({
+                          appearance: {
+                            ...settings.appearance,
+                            tabLayout: e.target.value as 'horizontal' | 'vertical',
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)]"
+                    >
+                      <option value="horizontal">Horizontal</option>
+                      <option value="vertical">Vertical</option>
                     </select>
                   </div>
                 </div>

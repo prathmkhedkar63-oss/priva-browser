@@ -21,6 +21,15 @@ export interface PrivaNativeBrowserPlugin {
   reload(options: { tabId: string }): Promise<void>;
   stopLoading(options: { tabId: string }): Promise<void>;
   closeTab(options: { tabId: string }): Promise<void>;
+  setDesktopMode(options: { tabId: string; enabled: boolean }): Promise<void>;
+  findInPage(options: {
+    tabId: string;
+    query: string;
+    forward?: boolean;
+    findNext?: boolean;
+  }): Promise<void>;
+  stopFindInPage(options: { tabId: string }): Promise<void>;
+  shareUrl(options: { url: string; title?: string }): Promise<void>;
   clearBrowsingData(options: { cookies: boolean; cache: boolean }): Promise<void>;
   addListener(
     eventName: 'tabNavigationState',
@@ -32,6 +41,23 @@ export interface PrivaNativeBrowserPlugin {
       canGoBack: boolean;
       canGoForward: boolean;
     }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'tabProgress',
+    listenerFunc: (data: { tabId: string; progress: number }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'findResult',
+    listenerFunc: (data: {
+      tabId: string;
+      activeMatchOrdinal: number;
+      matches: number;
+      finalUpdate: boolean;
+    }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'downloadStarted',
+    listenerFunc: (data: { url: string; filename: string }) => void
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: 'requestBlocked',

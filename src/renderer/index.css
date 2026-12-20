@@ -73,6 +73,69 @@ body,
 @keyframes priva-tab-in { from { opacity: 0; transform: translateX(-10px) scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes priva-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); } 50% { box-shadow: 0 0 14px 0 rgba(168, 85, 247, 0.35); } }
 @keyframes priva-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+@keyframes priva-progress-indeterminate {
+  0% { transform: translateX(-100%); width: 35%; }
+  50% { transform: translateX(65%); width: 45%; }
+  100% { transform: translateX(260%); width: 35%; }
+}
+
+.priva-loading-bar {
+  background: linear-gradient(90deg, transparent, #7C3AED, #A855F7, #C084FC, transparent);
+  animation: priva-progress-indeterminate 1.4s ease-in-out infinite;
+}
+
+.priva-reader-content h1,
+.priva-reader-content h2,
+.priva-reader-content h3,
+.priva-reader-content h4 {
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 1.5em;
+  margin-bottom: 0.6em;
+}
+.priva-reader-content h1 { font-size: 1.65em; }
+.priva-reader-content h2 { font-size: 1.35em; }
+.priva-reader-content h3 { font-size: 1.15em; }
+.priva-reader-content p { margin: 0.9em 0; }
+.priva-reader-content ul,
+.priva-reader-content ol {
+  margin: 0.9em 0;
+  padding-left: 1.5em;
+}
+.priva-reader-content ul { list-style-type: disc; }
+.priva-reader-content ol { list-style-type: decimal; }
+.priva-reader-content li { margin: 0.35em 0; }
+.priva-reader-content blockquote {
+  border-left: 3px solid #A855F7;
+  padding: 0.4em 1em;
+  margin: 1.1em 0;
+  opacity: 0.88;
+  font-style: italic;
+}
+.priva-reader-content a {
+  color: #A855F7;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.priva-reader-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  margin: 1.25em auto;
+  display: block;
+}
+.priva-reader-content pre,
+.priva-reader-content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+}
+.priva-reader-content pre {
+  padding: 0.9em 1em;
+  border-radius: 0.75rem;
+  background: rgba(124, 58, 237, 0.12);
+  overflow-x: auto;
+  margin: 1em 0;
+}
 
 #root main { animation: priva-fade-in 0.25s ease-out; }
 button, a, [role='button'], input, select {

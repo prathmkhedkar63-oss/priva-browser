@@ -1,8 +1,10 @@
 import type {
   AppNotification,
   BookmarkItem,
+  CookieItem,
   DownloadItemInfo,
   FilterListInfo,
+  FindResult,
   HistoryEntry,
   MediaSourcePayload,
   PerformanceMetrics,
@@ -11,6 +13,7 @@ import type {
   PermissionType,
   PrivaSettings,
   PrivacyStats,
+  ReaderArticle,
   SearchSuggestion,
   ShortcutItem,
   SitePermissionRecord,
@@ -24,6 +27,7 @@ export interface PrivaAPI {
     maximize: () => Promise<void>;
     close: () => Promise<void>;
     isMaximized: () => Promise<boolean>;
+    toggleFullscreen: () => Promise<boolean>;
   };
   view: {
     setBounds: (bounds: { x: number; y: number; width: number; height: number }) => Promise<void>;
@@ -46,6 +50,15 @@ export interface PrivaAPI {
     stop: (tabId: string) => Promise<void>;
     home: (tabId: string) => Promise<void>;
     openDevTools: (tabId: string) => Promise<void>;
+    findInPage: (tabId: string, query: string, opts?: { forward?: boolean; findNext?: boolean }) => Promise<void>;
+    stopFindInPage: (tabId: string) => Promise<void>;
+    onFindResult: (cb: (result: FindResult) => void) => () => void;
+    setZoom: (tabId: string, zoomFactor: number) => Promise<number>;
+    printPage: (tabId: string) => Promise<void>;
+    saveAsPdf: (tabId: string) => Promise<{ saved: boolean; path?: string }>;
+    setGroup: (tabId: string, group?: { id: string; name: string; color: string } | null) => Promise<void>;
+    extractReader: (tabId: string) => Promise<ReaderArticle | null>;
+    setDesktopMode: (tabId: string, enabled: boolean) => Promise<void>;
     onStateChanged: (cb: (tabs: TabInfo[]) => void) => () => void;
   };
   search: {
@@ -105,6 +118,9 @@ export interface PrivaAPI {
       cache: boolean;
       downloads: boolean;
     }) => Promise<void>;
+    listCookies: (filterDomain?: string) => Promise<CookieItem[]>;
+    removeCookie: (url: string, name: string) => Promise<void>;
+    clearSiteCookies: (domain: string) => Promise<number>;
   };
   permissions: {
     list: () => Promise<SitePermissionRecord[]>;

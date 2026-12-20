@@ -70,6 +70,11 @@ export function registerBrowserIpcHandlers(deps: BrowserIpcDeps): void {
     return mainWindow.isMaximized();
   });
 
+  ipcMain.handle(IPC_CHANNELS.WINDOW_TOGGLE_FULLSCREEN, () => {
+    mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    return mainWindow.isFullScreen();
+  });
+
   // WebContentsView layout bounds
   ipcMain.handle(IPC_CHANNELS.VIEW_SET_BOUNDS, (_event, bounds: unknown) => {
     if (!isPlainObject(bounds)) return;
@@ -187,6 +192,81 @@ export function registerBrowserIpcHandlers(deps: BrowserIpcDeps): void {
     if (isNonEmptyString(tabId, 128)) {
       tabManager.openDevTools(tabId);
     }
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.TAB_FIND,
+    (
+      _event,
+      tabId: unknown,
+      query: unknown,
+      opts?: { forward?: unknown; findNext?: unknown }
+    ) => {
+      if (!isNonEmptyString(tabId, 128) || typeof query !== 'string') return;
+      const safeOpts = isPlainObject(opts)
+        ? {
+            forward: typeof opts.forward === 'boolean' ? opts.forward : undefined,
+            findNext: typeof opts.findNext === 'boolean' ? opts.findNext : undefined,
+          }
+        : undefined;
+      tabManager.findInPage(tabId, query, safeOpts);
+    }
+  );
+
+  ipcMain.handle(IPC_CHANNELS.TAB_STOP_FIND, (_event, tabId: unknown) => {
+    if (isNonEmptyString(tabId, 128)) {
+      tabManager.stopFindInPage(tabId);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.TAB_SET_ZOOM, (_event, tabId: unknown, zoomFactor: unknown) => {
+    if (!isNonEmptyString(tabId, 128) || typeof zoomFactor !== 'number' || !Number.isFinite(zoomFactor)) {
+      return tabManager.list();
+    }
+    return tabManager.setZoom(tabId, zoomFactor);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.TAB_PRINT, (_event, tabId: unknown) => {
+    if (isNonEmptyString(tabId, 128)) {
+      tabManager.printPage(tabId);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.TAB_SAVE_PDF, (_event, tabId: unknown) => {
+    if (!isNonEmptyString(tabId, 128)) return { cancelled: true };
+    return tabManager.saveAsPdf(tabId);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.TAB_SET_GROUP, (_event, tabId: unknown, group: unknown) => {
+    if (!isNonEmptyString(tabId, 128)) return tabManager.list();
+    if (group === null || group === undefined) {
+      return tabManager.setGroup(tabId, null);
+    }
+    if (
+      isPlainObject(group) &&
+      isNonEmptyString(group.id, 128) &&
+      typeof group.name === 'string' &&
+      typeof group.color === 'string'
+    ) {
+      return tabManager.setGroup(tabId, {
+        id: group.id,
+        name: group.name.slice(0, 64),
+        color: group.color.slice(0, 32),
+      });
+    }
+    return tabManager.list();
+  });
+
+  ipcMain.handle(IPC_CHANNELS.TAB_READER_EXTRACT, (_event, tabId: unknown) => {
+    if (!isNonEmptyString(tabId, 128)) return null;
+    return tabManager.extractReader(tabId);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.TAB_SET_DESKTOP_MODE, (_event, tabId: unknown, enabled: unknown) => {
+    if (!isNonEmptyString(tabId, 128) || typeof enabled !== 'boolean') {
+      return tabManager.list();
+    }
+    return tabManager.setDesktopMode(tabId, enabled);
   });
 
   // Search suggestions (local bookmarks + history + DuckDuckGo autocomplete)

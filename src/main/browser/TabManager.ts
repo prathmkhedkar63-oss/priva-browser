@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
+  app,
   clipboard,
+  dialog,
   Menu,
   session,
   WebContentsView,
@@ -11,7 +15,13 @@ import {
 } from 'electron';
 import { buildPageScript } from '../../shared/pageScripts';
 import { IPC_CHANNELS, isValidHttpOrInternalUrl } from '../../shared/ipc';
-import type { ClosedTabEntry, MediaSourcePayload, TabInfo } from '../../shared/types';
+import type {
+  ClosedTabEntry,
+  FindResult,
+  MediaSourcePayload,
+  ReaderArticle,
+  TabInfo,
+} from '../../shared/types';
 import {
   isInternalUrl,
   isLocalHost,
@@ -308,6 +318,7 @@ export class TabManager {
       tab.url = parsed.url;
       tab.title = INTERNAL_PAGE_TITLES[normalized] ?? 'PRIVA';
       tab.isLoading = false;
+      tab.progress = 1;
       tab.error = undefined;
       tab.securityState = 'internal';
       tab.canGoBack = false;
@@ -389,6 +400,258 @@ export class TabManager {
     }
   }
 
+  public findInPage(
+    tabId: string,
+    query: string,
+    opts?: { forward?: boolean; findNext?: boolean }
+  ): void {
+    const view = this.views.get(tabId);
+    if (!view || view.webContents.isDestroyed()) return;
+    if (!query) {
+      this.stopFindInPage(tabId);
+      return;
+    }
+    view.webContents.findInPage(query, {
+      forward: opts?.forward ?? true,
+      findNext: opts?.findNext ?? false,
+    });
+  }
+
+  public stopFindInPage(tabId: string): void {
+    const view = this.views.get(tabId);
+    if (view && !view.webContents.isDestroyed()) {
+      view.webContents.stopFindInPage('clearSelection');
+    }
+  }
+
+  public setZoom(tabId: string, zoomFactor: number): TabInfo[] {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    if (!tab) return this.list();
+    const clamped = Math.min(3.0, Math.max(0.25, Number(zoomFactor) || 1));
+    tab.zoomFactor = clamped;
+    const view = this.views.get(tabId);
+    if (view && !view.webContents.isDestroyed()) {
+      view.webContents.setZoomFactor(clamped);
+    }
+    this.emitStateChanged();
+    return this.list();
+  }
+
+  public printPage(tabId: string): void {
+    const view = this.views.get(tabId);
+    if (view && !view.webContents.isDestroyed()) {
+      view.webContents.print({});
+    }
+  }
+
+  public async saveAsPdf(tabId: string): Promise<{ cancelled: boolean; filePath?: string }> {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    const view = this.views.get(tabId);
+    if (!view || view.webContents.isDestroyed()) {
+      return { cancelled: true };
+    }
+    const safeTitle = (tab?.title || 'page').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64);
+    const result = await dialog.showSaveDialog(this.mainWindow, {
+      title: 'Save Page as PDF',
+      defaultPath: `${safeTitle || 'page'}.pdf`,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (result.canceled || !result.filePath) {
+      return { cancelled: true };
+    }
+    const data = await view.webContents.printToPDF({});
+    await fs.promises.writeFile(result.filePath, data);
+    return { cancelled: false, filePath: result.filePath };
+  }
+
+  public setGroup(
+    tabId: string,
+    group?: { id: string; name: string; color: string } | null
+  ): TabInfo[] {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    if (!tab) return this.list();
+    if (!group) {
+      tab.groupId = undefined;
+      tab.groupName = undefined;
+      tab.groupColor = undefined;
+    } else {
+      tab.groupId = group.id;
+      tab.groupName = group.name;
+      tab.groupColor = group.color;
+    }
+    this.emitStateChanged();
+    return this.list();
+  }
+
+  public setDesktopMode(tabId: string, enabled: boolean): TabInfo[] {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    if (!tab) return this.list();
+    tab.desktopMode = Boolean(enabled);
+    this.emitStateChanged();
+    return this.list();
+  }
+
+  public async extractReader(tabId: string): Promise<ReaderArticle | null> {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    const view = this.views.get(tabId);
+    if (!tab || !view || view.webContents.isDestroyed() || isInternalUrl(tab.url)) {
+      return null;
+    }
+    try {
+      const script = `(() => {
+        const ALLOWED = new Set(['P','H1','H2','H3','H4','UL','OL','LI','BLOCKQUOTE','PRE','CODE','STRONG','EM','BR','A','IMG']);
+        const DROP = new Set(['SCRIPT','STYLE','NOSCRIPT','IFRAME','SVG','FORM','NAV','FOOTER','ASIDE','HEADER']);
+        const root = document.querySelector('article') || document.querySelector('main') || document.querySelector('[role="main"]') || document.body;
+        if (!root) return null;
+        function sanitize(node) {
+          if (node.nodeType === 3) {
+            return document.createTextNode(node.textContent || '');
+          }
+          if (node.nodeType !== 1) return null;
+          const tag = node.tagName.toUpperCase();
+          if (DROP.has(tag)) return null;
+          if (!ALLOWED.has(tag)) {
+            const frag = document.createDocumentFragment();
+            for (const child of node.childNodes) {
+              const s = sanitize(child);
+              if (s) frag.appendChild(s);
+            }
+            return frag;
+          }
+          const el = document.createElement(tag.toLowerCase());
+          if (tag === 'A') {
+            const href = node.getAttribute('href') || '';
+            try {
+              const u = new URL(href, location.href);
+              if (u.protocol === 'http:' || u.protocol === 'https:') {
+                el.setAttribute('href', u.href);
+              }
+            } catch {}
+          } else if (tag === 'IMG') {
+            const src = node.getAttribute('src') || '';
+            try {
+              const u = new URL(src, location.href);
+              if (u.protocol === 'http:' || u.protocol === 'https:') {
+                el.setAttribute('src', u.href);
+              }
+            } catch {}
+            const alt = node.getAttribute('alt');
+            if (alt) el.setAttribute('alt', alt);
+          }
+          if (tag !== 'BR' && tag !== 'IMG') {
+            for (const child of node.childNodes) {
+              const s = sanitize(child);
+              if (s) el.appendChild(s);
+            }
+          }
+          return el;
+        }
+        const wrapper = document.createElement('div');
+        const sanitized = sanitize(root);
+        if (sanitized) wrapper.appendChild(sanitized);
+        const contentHtml = wrapper.innerHTML.trim();
+        const textContent = (wrapper.textContent || '').replace(/\\s+/g, ' ').trim();
+        if (!textContent) return null;
+        const words = textContent.split(' ').filter(Boolean).length;
+        const readTimeMin = Math.max(1, Math.round(words / 200));
+        const bylineEl = document.querySelector('[rel="author"], .byline, [itemprop="author"], meta[name="author"]');
+        const byline = bylineEl ? (bylineEl.getAttribute && bylineEl.getAttribute('content')) || bylineEl.textContent || '' : '';
+        const siteMeta = document.querySelector('meta[property="og:site_name"]');
+        const siteName = (siteMeta && siteMeta.getAttribute('content')) || location.hostname;
+        return {
+          title: (document.querySelector('h1')?.textContent || document.title || location.href).trim(),
+          byline: byline.trim() || undefined,
+          siteName: siteName.trim() || undefined,
+          url: location.href,
+          contentHtml,
+          textContent,
+          readTimeMin,
+        };
+      })()`;
+      const result = (await view.webContents.executeJavaScript(script, true)) as ReaderArticle | null;
+      return result && result.textContent ? result : null;
+    } catch {
+      return null;
+    }
+  }
+
+  public saveSessionTabs(): void {
+    try {
+      const filePath = this.getSessionTabsPath();
+      if (!filePath) return;
+      const persisted = this.tabs
+        .filter((t) => !t.isPrivate)
+        .map((t) => ({
+          url: t.url,
+          title: t.title,
+          isPinned: t.isPinned,
+          active: t.active,
+          groupId: t.groupId,
+          groupName: t.groupName,
+          groupColor: t.groupColor,
+        }));
+      fs.writeFileSync(filePath, JSON.stringify({ tabs: persisted }, null, 2), 'utf8');
+    } catch {
+      // Ignore persistence errors (e.g. headless test environments)
+    }
+  }
+
+  public restoreSessionTabs(): boolean {
+    try {
+      const filePath = this.getSessionTabsPath();
+      if (!filePath || !fs.existsSync(filePath)) return false;
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const parsed = JSON.parse(raw) as {
+        tabs?: Array<{
+          url?: unknown;
+          isPinned?: unknown;
+          active?: unknown;
+          groupId?: unknown;
+          groupName?: unknown;
+          groupColor?: unknown;
+        }>;
+      };
+      if (!Array.isArray(parsed.tabs) || parsed.tabs.length === 0) return false;
+      let restored = 0;
+      for (const entry of parsed.tabs) {
+        if (!entry || !isValidHttpOrInternalUrl(entry.url)) continue;
+        const created = this.create({
+          url: entry.url,
+          isPrivate: false,
+          active: Boolean(entry.active),
+        });
+        const target = this.tabs.find((t) => t.id === created.id);
+        if (target) {
+          if (typeof entry.isPinned === 'boolean') target.isPinned = entry.isPinned;
+          if (typeof entry.groupId === 'string') target.groupId = entry.groupId;
+          if (typeof entry.groupName === 'string') target.groupName = entry.groupName;
+          if (typeof entry.groupColor === 'string') target.groupColor = entry.groupColor;
+        }
+        restored += 1;
+      }
+      if (restored > 0) {
+        if (!this.tabs.some((t) => t.active)) {
+          this.tabs[0].active = true;
+        }
+        this.syncViewVisibility();
+        this.emitStateChanged();
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  private getSessionTabsPath(): string | null {
+    try {
+      if (typeof app?.getPath !== 'function') return null;
+      return path.join(app.getPath('userData'), 'session-tabs.json');
+    } catch {
+      return null;
+    }
+  }
+
   public openInPrivaPlayer(payload: MediaSourcePayload): void {
     let playerTab = this.tabs.find((t) => normalizeInternalUrl(t.url) === 'priva://player');
     if (playerTab) {
@@ -452,6 +715,9 @@ export class TabManager {
     if (tab.isMuted) {
       view.webContents.setAudioMuted(true);
     }
+    if (tab.zoomFactor !== undefined) {
+      view.webContents.setZoomFactor(tab.zoomFactor);
+    }
 
     return view;
   }
@@ -493,15 +759,29 @@ export class TabManager {
 
     wc.on('did-start-loading', () => {
       tab.isLoading = true;
+      tab.progress = 0.2;
       tab.error = undefined;
       this.emitStateChanged();
     });
 
     wc.on('did-stop-loading', () => {
       tab.isLoading = false;
+      tab.progress = 1;
       tab.canGoBack = wc.navigationHistory.canGoBack();
       tab.canGoForward = wc.navigationHistory.canGoForward();
       this.emitStateChanged();
+    });
+
+    wc.on('found-in-page', (_event, result) => {
+      if (!this.mainWindow.isDestroyed()) {
+        const payload: FindResult = {
+          tabId: tab.id,
+          activeMatchOrdinal: result.activeMatchOrdinal,
+          matches: result.matches,
+          finalUpdate: result.finalUpdate,
+        };
+        this.mainWindow.webContents.send(IPC_CHANNELS.TAB_FIND_RESULT, payload);
+      }
     });
 
     const handleNav = (url: string) => {
@@ -536,7 +816,11 @@ export class TabManager {
       if (msg === '__priva:ad') this.onPageEvent('ad');
       else if (msg === '__priva:cmp') this.onPageEvent('cmp');
     });
-    wc.on('dom-ready', injectPageScript);
+    wc.on('dom-ready', () => {
+      tab.progress = 0.7;
+      injectPageScript();
+      this.emitStateChanged();
+    });
     wc.on('did-navigate-in-page', injectPageScript);
 
     wc.on('did-navigate', (_event, url) => handleNav(url));
@@ -570,6 +854,7 @@ export class TabManager {
     wc.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
       if (!isMainFrame || errorCode === -3) return; // -3 is ERR_ABORTED
       tab.isLoading = false;
+      tab.progress = 1;
       tab.error = errorDescription || `Failed to load ${validatedURL}`;
       this.emitStateChanged();
     });
@@ -712,5 +997,6 @@ export class TabManager {
     if (!this.mainWindow.isDestroyed()) {
       this.mainWindow.webContents.send(IPC_CHANNELS.TAB_STATE_CHANGED, this.list());
     }
+    this.saveSessionTabs();
   }
 }

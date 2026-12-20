@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+- Desktop: Find in Page (Ctrl+F), Zoom controls (Ctrl+=/-/0), Fullscreen (F11), Print (Ctrl+P), Save as PDF, and tab session restore on startup.
+- Desktop: Vertical tabs layout, tab groups, loading progress bars, and Ctrl+Tab / Ctrl+1-9 shortcuts.
+- Privacy: Per-site Cookie & Site Data Inspector, Reader Mode, and HTTPS-Only strict mode.
+- Android: Load progress bar, Desktop Site toggle, Find in Page bar, system DownloadManager integration, and Share sheet.
+
 ## 1.1.0
 - New: Clean Tracking Links - strips utm_*, fbclid, gclid etc. on typed URLs and link clicks (Settings > Privacy).
 - New: Panic Wipe (Ctrl+Shift+Backspace) - closes all tabs and erases history, cookies, cache and downloads.
