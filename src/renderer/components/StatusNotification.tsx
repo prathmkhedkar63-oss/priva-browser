@@ -48,7 +48,7 @@ export const StatusNotification: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] md:bottom-4 right-4 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)] pointer-events-none">
+    <div className="fixed top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 right-3 sm:top-auto sm:left-auto sm:bottom-4 sm:right-4 sm:w-80 z-[60] flex flex-col gap-2 pointer-events-none">
       {notifications.map((n) => (
         <div
           key={n.id}
