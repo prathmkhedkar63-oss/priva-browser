@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.3
+- Android: Added `windowSoftInputMode="adjustResize"` so the bottom omnibox rides cleanly above the soft keyboard instead of being hidden.
+- Android: Locked viewport to `100dvh` with `overflow: hidden` / `overscroll-behavior: none` to prevent blank gaps and clipping when resizing or scrolling.
+- Android: Fixed Onboarding modal centering (`.mobile-overlay-center`) and added it to `hasBlockingOverlay` so the native WebView never paints over it.
+- Android: Added `max-height` + scrolling to omnibox popovers (suggestions, Shields, search engine menu) so they never clip off-screen.
+- Android: Added explicit ProGuard `-keep` rules for `org.priva.browser.**` and Capacitor plugin annotations in release builds.
+
 ## 1.4.2
 - Privacy: Added 135+ high-impact ad, native, header-bidding, video/streaming pre-roll, and popunder/redirect domains to built-in filter rules.
 - Privacy: Added cosmetic hiding for Google AdSense/GPT, Taboola, Outbrain, MGID, and ad iframes.

@@ -315,7 +315,8 @@ export function MobileApp(): React.ReactElement {
     showShieldsPopover ||
     showSuggestions ||
     showEngineMenu ||
-    showSecurityPopover;
+    showSecurityPopover ||
+    !settings.appearance.onboardingDone;
 
   useEffect(() => {
     if (!isNativeWebView) return;
@@ -1737,7 +1738,7 @@ export function MobileApp(): React.ReactElement {
       )}
 
       {showOnboarding && (
-        <div className="mobile-overlay flex items-center justify-center p-4">
+        <div className="mobile-overlay mobile-overlay-center p-4">
           <div className="w-full max-w-sm rounded-3xl border border-purple-500/30 bg-[var(--priva-surface)] p-5 shadow-2xl space-y-4">
             <div className="flex flex-col items-center text-center gap-1.5">
               <img src={privaLogo} alt="PRIVA" className="w-11 h-11 object-contain" />
