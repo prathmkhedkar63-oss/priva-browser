@@ -87,6 +87,17 @@
   z-index: 50;
 }
 
+.mobile-omnibox-bottom .mobile-omnibox-popover,
+.mobile-omnibox-bottom .mobile-engine-popover {
+  top: auto;
+  bottom: 3.25rem;
+}
+
+.mobile-omnibox-bottom .mobile-progress-track {
+  bottom: auto;
+  top: 0;
+}
+
 .mobile-engine-name {
   max-width: 72px;
 }

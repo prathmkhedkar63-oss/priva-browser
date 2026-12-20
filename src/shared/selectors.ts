@@ -8,7 +8,16 @@ export const YT_HIDE = [
 ];
 export const YT_SKIP = [
   '.ytp-skip-ad-button', '.ytp-ad-skip-button', '.ytp-ad-skip-button-modern',
-  '.ytp-ad-skip-button-container button',
+  '.ytp-ad-skip-button-container button', '.ytp-ad-skip-button-slot button',
+  '[class*="skip-ad" i]', '[class*="ad-skip" i]', 'button[aria-label*="Skip ad" i]',
+  'button[aria-label*="Skip Ad" i]', '[data-testid*="skip-ad" i]',
+  '.vjs-skip-ad', '.jw-skip', '.video-ad-skip', '.ad-skip-button',
+];
+export const STREAM_AD_HIDE = [
+  '.ima-ad-container', '.video-ad-container', '.vjs-ad-playing .vjs-ad-overlay',
+  '.ad-overlay-container', '.player-ad-overlay', '[data-a-target="video-ad-label"]',
+  '[data-test-selector="ad-banner-default-text"]', '.dm-ad-container',
+  '.jw-ad-media-container', '.vast-ad-overlay', '.preroll-ad',
 ];
 export const CMP_REJECT = [
   '#onetrust-reject-all-handler', '#CybotCookiebotDialogBodyButtonDecline', '#didomi-notice-disagree-button',

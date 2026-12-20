@@ -9,7 +9,7 @@ import { deepMergeSettings } from '../src/main/browser/SettingsService';
 describe('Settings, Search Engines, & DNS Providers', () => {
   it('defines complete DEFAULT_SETTINGS structure with privacy-first defaults', () => {
     expect(DEFAULT_SETTINGS.general.homepage).toBe('priva://newtab');
-    expect(DEFAULT_SETTINGS.general.searchEngine).toBe('duckduckgo');
+    expect(DEFAULT_SETTINGS.general.searchEngine).toBe('google');
     expect(DEFAULT_SETTINGS.privacy.adBlocking).toBe(true);
     expect(DEFAULT_SETTINGS.privacy.trackerBlocking).toBe(true);
     expect(DEFAULT_SETTINGS.privacy.thirdPartyCookieBlocking).toBe(true);

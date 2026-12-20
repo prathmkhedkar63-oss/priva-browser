@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
   X,
@@ -6,16 +6,19 @@ import {
   Loader2,
   Volume2,
   VolumeX,
-  Globe,
   Shield,
   EyeOff,
   Copy,
   RotateCw,
   RotateCcw,
   FolderMinus,
+  Minus,
+  Square,
 } from 'lucide-react';
 import type { TabInfo } from '../../shared/types';
 import { ContextMenu, type ContextMenuItem } from './ContextMenu';
+import { SiteFavicon } from './SiteFavicon';
+import privaLogo from '../../../assets/priva-logo.svg';
 
 const TAB_GROUPS = [
   { id: 'work', name: 'Work', color: '#3B82F6' },
@@ -28,6 +31,8 @@ export interface TabBarProps {
   tabs: TabInfo[];
   compactMode?: boolean;
   layout?: 'horizontal' | 'vertical';
+  unified?: boolean;
+  isPrivate?: boolean;
   onSelectTab?: (tabId: string) => void;
   onCloseTab?: (tabId: string) => void;
   onCreateTab?: (isPrivate?: boolean) => void;
@@ -37,10 +42,32 @@ export const TabBar: React.FC<TabBarProps> = ({
   tabs,
   compactMode = false,
   layout = 'horizontal',
+  unified = false,
+  isPrivate = false,
   onSelectTab,
   onCloseTab,
   onCreateTab,
 }) => {
+  const [maximized, setMaximized] = useState(false);
+
+  useEffect(() => {
+    if (!unified || layout !== 'horizontal') return;
+    let mounted = true;
+    const check = () => {
+      void window.priva.window
+        .isMaximized()
+        .then((s) => {
+          if (mounted) setMaximized(s);
+        })
+        .catch(() => {});
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => {
+      mounted = false;
+      window.removeEventListener('resize', check);
+    };
+  }, [unified, layout]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [menuState, setMenuState] = useState<{
@@ -239,19 +266,17 @@ export const TabBar: React.FC<TabBarProps> = ({
                     <Loader2 className="w-3.5 h-3.5 text-purple-500 animate-spin" />
                   ) : tab.isPrivate ? (
                     <EyeOff className="w-3.5 h-3.5 text-purple-400" />
-                  ) : tab.favicon ? (
-                    <img
-                      src={tab.favicon}
-                      alt=""
-                      className="w-3.5 h-3.5 rounded-sm object-contain"
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.display = 'none';
-                      }}
-                    />
                   ) : isInternal ? (
                     <Shield className="w-3.5 h-3.5 text-purple-400" />
                   ) : (
-                    <Globe className="w-3.5 h-3.5 text-[var(--priva-text-muted)]" />
+                    <SiteFavicon
+                      url={tab.url}
+                      favicon={tab.favicon}
+                      title={tab.title}
+                      size={14}
+                      className="w-3.5 h-3.5 rounded-sm object-contain"
+                      fallbackClassName="w-3.5 h-3.5 rounded-sm bg-purple-600/20 text-purple-300 text-[9px] font-semibold flex items-center justify-center"
+                    />
                   )}
                 </div>
 
@@ -349,11 +374,28 @@ export const TabBar: React.FC<TabBarProps> = ({
 
   return (
     <div
-      className={`w-full flex items-center gap-1 px-2 border-b border-[var(--priva-border)] bg-[var(--priva-bg)] select-none overflow-x-auto ${
-        compactMode ? 'h-8' : 'h-10'
-      }`}
+      className={`${unified ? 'app-drag' : ''} w-full flex items-center gap-1.5 px-2 border-b bg-[var(--priva-bg)] select-none overflow-x-auto ${
+        isPrivate && unified
+          ? 'bg-gradient-to-r from-[#140B24] via-[var(--priva-bg)] to-[#140B24] border-purple-500/30'
+          : 'border-[var(--priva-border)]'
+      } ${compactMode ? 'h-8' : 'h-10'}`}
     >
-      <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar">
+      {unified && (
+        <div className="flex items-center gap-1.5 pr-2 shrink-0">
+          <img src={privaLogo} alt="PRIVA" className="w-4 h-4 object-contain" />
+          <span className="text-[11px] font-bold tracking-wider bg-gradient-to-r from-[#A855F7] to-[#7C3AED] bg-clip-text text-transparent">
+            PRIVA
+          </span>
+          {isPrivate && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+              <EyeOff className="w-2.5 h-2.5" />
+              Private
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className={`${unified ? 'app-no-drag' : ''} flex items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar`}>
         {tabs.map((tab, index) => {
           const isDragOver = dragOverIndex === index && draggedIndex !== index;
           const isInternal = tab.url.startsWith('priva://');
@@ -405,19 +447,17 @@ export const TabBar: React.FC<TabBarProps> = ({
                   <Loader2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 animate-spin" />
                 ) : tab.isPrivate ? (
                   <EyeOff className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                ) : tab.favicon ? (
-                  <img
-                    src={tab.favicon}
-                    alt=""
-                    className="w-3.5 h-3.5 rounded-sm object-contain"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = 'none';
-                    }}
-                  />
                 ) : isInternal ? (
                   <Shield className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                 ) : (
-                  <Globe className="w-3.5 h-3.5 text-[var(--priva-text-muted)]" />
+                  <SiteFavicon
+                    url={tab.url}
+                    favicon={tab.favicon}
+                    title={tab.title}
+                    size={14}
+                    className="w-3.5 h-3.5 rounded-sm object-contain"
+                    fallbackClassName="w-3.5 h-3.5 rounded-sm bg-purple-600/20 text-purple-300 text-[9px] font-semibold flex items-center justify-center"
+                  />
                 )}
               </div>
 
@@ -492,7 +532,7 @@ export const TabBar: React.FC<TabBarProps> = ({
       </div>
 
       {/* Create Tab & Create Private Tab */}
-      <div className="flex items-center gap-1 shrink-0 pl-1 border-l border-[var(--priva-border)]">
+      <div className={`${unified ? 'app-no-drag' : ''} flex items-center gap-1 shrink-0 pl-1 border-l border-[var(--priva-border)]`}>
         <button
           type="button"
           onClick={() => handleCreate(false)}
@@ -513,6 +553,45 @@ export const TabBar: React.FC<TabBarProps> = ({
           <EyeOff className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {unified && (
+        <div className="app-no-drag flex items-center gap-0.5 pl-1.5 ml-0.5 border-l border-[var(--priva-border)] shrink-0">
+          <button
+            type="button"
+            onClick={() => void window.priva.window.minimize()}
+            title="Minimize"
+            aria-label="Minimize window"
+            className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] hover:bg-[var(--priva-surface)] transition-colors"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              await window.priva.window.maximize();
+              try {
+                setMaximized(await window.priva.window.isMaximized());
+              } catch {
+                setMaximized((prev) => !prev);
+              }
+            }}
+            title={maximized ? 'Restore' : 'Maximize'}
+            aria-label={maximized ? 'Restore window' : 'Maximize window'}
+            className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] hover:bg-[var(--priva-surface)] transition-colors"
+          >
+            {maximized ? <Copy className="w-3 h-3" /> : <Square className="w-3 h-3" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => void window.priva.window.close()}
+            title="Close"
+            aria-label="Close window"
+            className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--priva-text-muted)] hover:text-white hover:bg-red-500/90 transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       <ContextMenu
         isOpen={menuState.isOpen}

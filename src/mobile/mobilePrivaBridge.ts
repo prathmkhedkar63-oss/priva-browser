@@ -2017,7 +2017,11 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       preferHttps: settings.security.preferHttps,
       blockedDomains: collectBlockedDomains(rulesByList),
       allowlist: [...allowlist],
-      pageScript: buildPageScript({ ...settings.privacy, skipOrigins: [...allowlist].map((o) => o.toLowerCase()) }),
+      pageScript: buildPageScript({
+        ...settings.privacy,
+        forceDarkSites: settings.appearance.forceDarkSites,
+        skipOrigins: [...allowlist].map((o) => o.toLowerCase()),
+      }),
       wipeOnExit: settings.privacy.wipeOnExit,
     });
   };

@@ -103,8 +103,8 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
   general: {
     homepage: 'priva://newtab',
     startupMode: 'newtab',
-    searchEngine: 'duckduckgo',
-    customSearchUrl: 'https://duckduckgo.com/?q={query}',
+    searchEngine: 'google',
+    customSearchUrl: 'https://www.google.com/search?q={query}',
     language: 'en-US',
     downloadDirectory: '',
     askWhereToSave: false,
@@ -140,6 +140,9 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     compactMode: false,
     wallpaper: 'aurora',
     tabLayout: 'horizontal',
+    omniboxPosition: 'bottom',
+    forceDarkSites: false,
+    onboardingDone: false,
   },
   player: {
     defaultSpeed: 1,

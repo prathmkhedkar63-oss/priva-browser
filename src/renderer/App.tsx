@@ -314,16 +314,18 @@ export function App(): React.ReactElement {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--priva-bg)] text-[var(--priva-text)] select-none">
-      <TitleBar
-        isPrivate={activeTab?.isPrivate}
-        activeTabTitle={activeTab?.title}
-        compactMode={settings.appearance.compactMode}
-      />
-
-      {!isVerticalTabs && (
+      {isVerticalTabs ? (
+        <TitleBar
+          isPrivate={activeTab?.isPrivate}
+          activeTabTitle={activeTab?.title}
+          compactMode={settings.appearance.compactMode}
+        />
+      ) : (
         <TabBar
           tabs={tabs}
           layout="horizontal"
+          unified
+          isPrivate={activeTab?.isPrivate}
           compactMode={settings.appearance.compactMode}
           onSelectTab={(id) => void window.priva.tabs.switch(id)}
           onCloseTab={(id) => void window.priva.tabs.close(id)}

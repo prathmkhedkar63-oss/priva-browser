@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+- UI: Website favicons with initial fallbacks across tabs, shortcuts, bookmarks, history, address bar suggestions, and the mobile tab grid.
+- UI: Google set as default search engine with colored engine badge and one-tap switcher (still customizable to DuckDuckGo, Brave, Startpage, or Custom).
+- Desktop: Unified single-strip tab bar and window chrome in horizontal mode, plus a live Privacy Shield ring on the New Tab page.
+- Android: Bottom omnibox by default (switchable to Top in Settings/Menu), swipe left/right on bottom bar to switch tabs, swipe up for the searchable/filterable tab grid, Force Dark Sites toggle, and quick first-run setup.
+- Privacy: Stronger streaming pre-roll/VAST/video ad blocking rules and skip helpers while keeping legitimate video CDNs allowlisted.
+
 ## 1.3.1
 - UI: Cleaned up global hover/focus CSS noise, added Command Palette (Ctrl+K), bottom Status Bar, and fixed WebContentsView popover/FindBar clipping.
 - UI: Fixed stale Reader Mode state across tab switches and prevented double-sidebar clutter with Vertical Tabs.

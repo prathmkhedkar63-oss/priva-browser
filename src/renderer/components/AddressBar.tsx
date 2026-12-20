@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import type { SearchEngineId, SearchSuggestion, TabInfo } from '../../shared/types';
 import { SEARCH_ENGINES } from '../../shared/defaults';
+import { getEngineColor, getEngineShortLabel } from '../../shared/favicons';
+import { SiteFavicon } from './SiteFavicon';
 
 export interface AddressBarProps {
   activeTab?: TabInfo;
@@ -36,7 +38,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showSecurityPopover, setShowSecurityPopover] = useState(false);
   const [showEngineMenu, setShowEngineMenu] = useState(false);
-  const [engineId, setEngineId] = useState<SearchEngineId>(propSearchEngine ?? 'duckduckgo');
+  const [engineId, setEngineId] = useState<SearchEngineId>(propSearchEngine ?? 'google');
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -177,7 +179,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   };
 
   const securityState = activeTab?.securityState ?? 'internal';
-  const currentEngine = SEARCH_ENGINES[engineId] ?? SEARCH_ENGINES.duckduckgo;
+  const currentEngine = SEARCH_ENGINES[engineId] ?? SEARCH_ENGINES.google;
 
   const renderSecurityIcon = () => {
     switch (securityState) {
@@ -192,14 +194,26 @@ export const AddressBar: React.FC<AddressBarProps> = ({
     }
   };
 
-  const renderSuggestionIcon = (type: SearchSuggestion['type']) => {
-    switch (type) {
+  const renderSuggestionIcon = (s: SearchSuggestion) => {
+    switch (s.type) {
       case 'history':
-        return <History className="w-3.5 h-3.5 text-[var(--priva-text-muted)]" />;
+        return s.url.startsWith('http') ? (
+          <SiteFavicon url={s.url} title={s.title} size={14} className="w-3.5 h-3.5 rounded-sm object-contain" />
+        ) : (
+          <History className="w-3.5 h-3.5 text-[var(--priva-text-muted)]" />
+        );
       case 'bookmark':
-        return <Bookmark className="w-3.5 h-3.5 text-purple-400" />;
+        return s.url.startsWith('http') ? (
+          <SiteFavicon url={s.url} title={s.title} size={14} className="w-3.5 h-3.5 rounded-sm object-contain" />
+        ) : (
+          <Bookmark className="w-3.5 h-3.5 text-purple-400" />
+        );
       case 'url':
-        return <Globe className="w-3.5 h-3.5 text-emerald-400" />;
+        return s.url.startsWith('http') ? (
+          <SiteFavicon url={s.url} title={s.title} size={14} className="w-3.5 h-3.5 rounded-sm object-contain" />
+        ) : (
+          <Globe className="w-3.5 h-3.5 text-emerald-400" />
+        );
       default:
         return <Search className="w-3.5 h-3.5 text-purple-400" />;
     }
@@ -236,26 +250,38 @@ export const AddressBar: React.FC<AddressBarProps> = ({
               setShowSecurityPopover(false);
             }}
             title={`Search engine: ${currentEngine.name}`}
-            className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--priva-accent-soft)] text-[var(--priva-accent)] hover:opacity-90 transition-opacity"
+            className="flex items-center gap-1.5 pl-1 pr-1.5 py-0.5 rounded-md text-[11px] font-medium bg-[var(--priva-surface-elevated)] text-[var(--priva-text)] hover:opacity-90 transition-opacity"
           >
-            <span className="truncate max-w-[78px]">{currentEngine.name}</span>
-            <ChevronDown className="w-3 h-3 opacity-75" />
+            <span
+              className="w-4 h-4 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0"
+              style={{ backgroundColor: getEngineColor(currentEngine.id) }}
+            >
+              {getEngineShortLabel(currentEngine.id)}
+            </span>
+            <span className="truncate max-w-[68px] hidden md:inline">{currentEngine.name}</span>
+            <ChevronDown className="w-3 h-3 opacity-70" />
           </button>
 
           {showEngineMenu && (
-            <div className="priva-popover absolute left-0 top-9 z-50 w-44 py-1 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)]/95 shadow-2xl">
+            <div className="priva-popover absolute left-0 top-9 z-50 w-48 py-1 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)]/95 shadow-2xl">
               {Object.values(SEARCH_ENGINES).map((eng) => (
                 <button
                   key={eng.id}
                   type="button"
                   onClick={() => void handleSelectEngine(eng.id)}
-                  className={`w-full flex items-center justify-between px-3 py-1.5 text-xs ${
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs ${
                     eng.id === engineId
                       ? 'bg-[var(--priva-accent-soft)] text-[var(--priva-accent)] font-semibold'
                       : 'text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)]'
                   }`}
                 >
-                  <span>{eng.name}</span>
+                  <span
+                    className="w-4 h-4 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: getEngineColor(eng.id) }}
+                  >
+                    {getEngineShortLabel(eng.id)}
+                  </span>
+                  <span className="flex-1 text-left">{eng.name}</span>
                   {eng.id === engineId && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--priva-accent)]" />
                   )}
@@ -372,7 +398,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
                   : 'text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)]'
               }`}
             >
-              <span className="shrink-0">{renderSuggestionIcon(s.type)}</span>
+              <span className="shrink-0">{renderSuggestionIcon(s)}</span>
               <span className="font-medium truncate">{s.title}</span>
               <span className="text-[11px] text-[var(--priva-text-muted)] truncate ml-auto max-w-[45%]">
                 {s.url}

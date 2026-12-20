@@ -644,6 +644,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                       })
                     }
                   />
+                  <ToggleRow
+                    label="Force Dark Mode on Websites"
+                    checked={settings.appearance.forceDarkSites}
+                    onChange={(val) =>
+                      void updateSettings({
+                        appearance: { ...settings.appearance, forceDarkSites: val },
+                      })
+                    }
+                  />
                 </div>
               </div>
             )}

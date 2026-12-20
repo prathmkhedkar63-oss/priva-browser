@@ -40,6 +40,8 @@ import {
 } from 'lucide-react';
 import privaLogo from '../../assets/priva-logo.svg';
 import { DEFAULT_SETTINGS, SEARCH_ENGINES } from '../shared/defaults';
+import { getEngineColor, getEngineShortLabel } from '../shared/favicons';
+import { SiteFavicon } from '../renderer/components/SiteFavicon';
 import type {
   BookmarkItem,
   FilterListInfo,
@@ -92,6 +94,9 @@ export function MobileApp(): React.ReactElement {
   const [showTabSwitcher, setShowTabSwitcher] = useState(false);
   const [showMenuSheet, setShowMenuSheet] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [tabSearch, setTabSearch] = useState('');
+  const [tabFilter, setTabFilter] = useState<'all' | 'normal' | 'private'>('all');
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Find in Page state
   const [showFindBar, setShowFindBar] = useState(false);
@@ -476,7 +481,9 @@ export function MobileApp(): React.ReactElement {
     void window.priva.tabs.findInPage(activeTab.id, findQuery, { forward, findNext: true });
   };
 
-  const currentEngine = SEARCH_ENGINES[settings.general.searchEngine] ?? SEARCH_ENGINES.duckduckgo;
+  const currentEngine = SEARCH_ENGINES[settings.general.searchEngine] ?? SEARCH_ENGINES.google;
+  const isBottomOmnibox = settings.appearance.omniboxPosition !== 'top';
+  const showOnboarding = !settings.appearance.onboardingDone;
   const securityState = activeTab?.securityState ?? 'internal';
   const isOriginAllowlisted = Boolean(
     currentOrigin && (allowlist.includes(currentOrigin) || (currentHost && allowlist.includes(currentHost)))
@@ -507,14 +514,26 @@ export function MobileApp(): React.ReactElement {
     }
   };
 
-  const renderSuggestionIcon = (type: SearchSuggestion['type']) => {
-    switch (type) {
+  const renderSuggestionIcon = (s: SearchSuggestion) => {
+    switch (s.type) {
       case 'history':
-        return <History className="w-4 h-4 text-[var(--priva-text-muted)]" />;
+        return s.url.startsWith('http') ? (
+          <SiteFavicon url={s.url} title={s.title} size={16} className="w-4 h-4 rounded-sm object-contain" />
+        ) : (
+          <History className="w-4 h-4 text-[var(--priva-text-muted)]" />
+        );
       case 'bookmark':
-        return <Bookmark className="w-4 h-4 text-purple-400" />;
+        return s.url.startsWith('http') ? (
+          <SiteFavicon url={s.url} title={s.title} size={16} className="w-4 h-4 rounded-sm object-contain" />
+        ) : (
+          <Bookmark className="w-4 h-4 text-purple-400" />
+        );
       case 'url':
-        return <Globe className="w-4 h-4 text-emerald-400" />;
+        return s.url.startsWith('http') ? (
+          <SiteFavicon url={s.url} title={s.title} size={16} className="w-4 h-4 rounded-sm object-contain" />
+        ) : (
+          <Globe className="w-4 h-4 text-emerald-400" />
+        );
       default:
         return <Search className="w-4 h-4 text-purple-400" />;
     }
@@ -807,6 +826,63 @@ export function MobileApp(): React.ReactElement {
     }
   };
 
+  // Move omnibox header to bottom when omniboxPosition === 'bottom' (default)
+  const visibleTabs = useMemo(() => {
+    const q = tabSearch.trim().toLowerCase();
+    return tabs.filter((t) => {
+      if (tabFilter === 'private' && !t.isPrivate) return false;
+      if (tabFilter === 'normal' && t.isPrivate) return false;
+      if (!q) return true;
+      return (t.title || '').toLowerCase().includes(q) || (t.url || '').toLowerCase().includes(q);
+    });
+  }, [tabs, tabSearch, tabFilter]);
+
+  const handleToggleForceDark = async () => {
+    const updated = await window.priva.settings.update({
+      appearance: {
+        ...settings.appearance,
+        forceDarkSites: !settings.appearance.forceDarkSites,
+      },
+    });
+    setSettings(updated);
+  };
+
+  const handleCompleteOnboarding = async (patch: Partial<PrivaSettings>) => {
+    const updated = await window.priva.settings.update({
+      ...patch,
+      appearance: {
+        ...settings.appearance,
+        ...(patch.appearance ?? {}),
+        onboardingDone: true,
+      },
+    });
+    setSettings(updated);
+  };
+
+  const handleBottomSwipeStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (t) swipeStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleBottomSwipeEnd = (e: React.TouchEvent) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (dy < -42 && Math.abs(dy) > Math.abs(dx)) {
+      setShowMenuSheet(false);
+      setShowTabSwitcher(true);
+      return;
+    }
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) && tabs.length > 1) {
+      const idx = Math.max(0, tabs.findIndex((tab) => tab.active));
+      const nextIdx = dx < 0 ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+      void window.priva.tabs.switch(tabs[nextIdx].id);
+    }
+  };
+
   const menuDestinations: Array<{
     label: string;
     url: InternalPage;
@@ -824,10 +900,12 @@ export function MobileApp(): React.ReactElement {
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-[var(--priva-bg)] text-[var(--priva-text)] select-none">
-      {/* Top Mobile Chrome */}
+      {/* Mobile Chrome (Top or Bottom depending on omniboxPosition) */}
       <header
         ref={topChromeRef}
-        className={`mobile-header shrink-0 mobile-safe-top mobile-safe-x border-b transition-colors ${
+        className={`mobile-header shrink-0 ${
+          isBottomOmnibox ? 'mobile-omnibox-bottom order-2 border-t' : 'order-1 mobile-safe-top border-b'
+        } mobile-safe-x transition-colors ${
           isPrivate
             ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -905,9 +983,14 @@ export function MobileApp(): React.ReactElement {
                 setShowShieldsPopover(false);
               }}
               aria-label={`Search engine: ${currentEngine.name}`}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-purple-600/15 text-purple-400 mobile-touch shrink-0"
+              className="flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[var(--priva-surface-elevated)] text-[var(--priva-text)] mobile-touch shrink-0"
             >
-              <span className="truncate mobile-engine-name">{currentEngine.name}</span>
+              <span
+                className="w-5 h-5 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0"
+                style={{ backgroundColor: getEngineColor(currentEngine.id) }}
+              >
+                {getEngineShortLabel(currentEngine.id)}
+              </span>
               <ChevronDown className="w-3 h-3 opacity-75" />
             </button>
 
@@ -1040,13 +1123,19 @@ export function MobileApp(): React.ReactElement {
                   key={eng.id}
                   type="button"
                   onClick={() => void handleSelectEngine(eng.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2 text-xs mobile-touch transition-colors ${
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs mobile-touch transition-colors ${
                     eng.id === settings.general.searchEngine
                       ? 'bg-purple-600/20 text-purple-400 font-semibold'
                       : 'text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)]'
                   }`}
                 >
-                  <span>{eng.name}</span>
+                  <span
+                    className="w-4 h-4 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: getEngineColor(eng.id) }}
+                  >
+                    {getEngineShortLabel(eng.id)}
+                  </span>
+                  <span className="flex-1 text-left">{eng.name}</span>
                   {eng.id === settings.general.searchEngine && (
                     <span className="w-2 h-2 rounded-full bg-purple-400" />
                   )}
@@ -1145,7 +1234,7 @@ export function MobileApp(): React.ReactElement {
                   }}
                   className="w-full flex items-center gap-3 px-3.5 py-2 text-left text-xs text-[var(--priva-text)] hover:bg-[var(--priva-surface-elevated)] mobile-touch transition-colors"
                 >
-                  <span className="shrink-0">{renderSuggestionIcon(s.type)}</span>
+                  <span className="shrink-0">{renderSuggestionIcon(s)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium truncate">{s.title}</p>
                     <p className="text-[11px] text-[var(--priva-text-muted)] truncate">{s.url}</p>
@@ -1233,15 +1322,19 @@ export function MobileApp(): React.ReactElement {
       {/* Main Viewport */}
       <main
         ref={contentRef}
-        className="flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)]"
+        className={`flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)] ${
+          isBottomOmnibox ? 'order-1 mobile-safe-top' : 'order-2'
+        }`}
       >
         {isInternal ? renderInternalPage() : renderExternalViewport()}
       </main>
 
-      {/* Bottom Thumb Navigation Bar */}
+      {/* Bottom Thumb Navigation Bar (swipe left/right to switch tabs, swipe up for tab grid) */}
       <nav
         aria-label="Mobile browser navigation"
-        className={`shrink-0 border-t mobile-safe-bottom mobile-safe-x px-2 py-1 flex items-center justify-between transition-colors ${
+        onTouchStart={handleBottomSwipeStart}
+        onTouchEnd={handleBottomSwipeEnd}
+        className={`order-3 shrink-0 border-t mobile-safe-bottom mobile-safe-x px-2 py-1 flex items-center justify-between transition-colors ${
           isPrivate
             ? 'bg-gradient-to-r from-purple-950/25 via-[var(--priva-bg)] to-purple-950/25 border-purple-500/30'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -1344,9 +1437,49 @@ export function MobileApp(): React.ReactElement {
               </div>
             </div>
 
+            <div className="px-4 py-2.5 border-b border-[var(--priva-border)] space-y-2.5">
+              <div className="flex items-center gap-2 px-3 h-9 rounded-xl bg-[var(--priva-surface)] border border-[var(--priva-border)]">
+                <Search className="w-3.5 h-3.5 text-[var(--priva-text-muted)] shrink-0" />
+                <input
+                  type="text"
+                  value={tabSearch}
+                  onChange={(e) => setTabSearch(e.target.value)}
+                  placeholder="Search open tabs..."
+                  className="flex-1 bg-transparent text-xs text-[var(--priva-text)] placeholder:text-[var(--priva-text-muted)] focus:outline-none"
+                />
+                {tabSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setTabSearch('')}
+                    aria-label="Clear tab search"
+                    className="text-[var(--priva-text-muted)]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {(['all', 'normal', 'private'] as const).map((filterId) => (
+                  <button
+                    key={filterId}
+                    type="button"
+                    onClick={() => setTabFilter(filterId)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize mobile-touch transition-colors ${
+                      tabFilter === filterId
+                        ? 'bg-[#7C3AED] text-white'
+                        : 'bg-[var(--priva-surface)] border border-[var(--priva-border)] text-[var(--priva-text-muted)]'
+                    }`}
+                  >
+                    {filterId}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex-1 overflow-y-auto mobile-scroll p-4">
               <div className="grid grid-cols-2 gap-3">
-                {tabs.map((tab) => {
+                {visibleTabs.map((tab) => {
                   const tabInternal = isInternalUrl(tab.url);
                   const tabHost = getHostnameSafe(tab.url);
                   return (
@@ -1378,7 +1511,14 @@ export function MobileApp(): React.ReactElement {
                           ) : tabInternal ? (
                             <Shield className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                           ) : (
-                            <Globe className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                            <SiteFavicon
+                              url={tab.url}
+                              favicon={tab.favicon}
+                              title={tab.title}
+                              size={16}
+                              className="w-4 h-4 rounded-sm object-contain shrink-0"
+                              fallbackClassName="w-4 h-4 rounded-sm bg-purple-600/20 text-purple-300 text-[9px] font-semibold flex items-center justify-center shrink-0"
+                            />
                           )}
                           <span className="text-xs font-semibold truncate">
                             {tab.title || 'New Tab'}
@@ -1477,6 +1617,21 @@ export function MobileApp(): React.ReactElement {
                 </button>
                 <button
                   type="button"
+                  onClick={() => void handleToggleForceDark()}
+                  className={`flex items-center gap-2.5 p-3 rounded-2xl border text-xs font-semibold mobile-touch transition-colors ${
+                    settings.appearance.forceDarkSites
+                      ? 'bg-purple-600/20 border-purple-500/40 text-purple-300'
+                      : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
+                  }`}
+                >
+                  <Moon className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span>{settings.appearance.forceDarkSites ? 'Dark Sites On' : 'Force Dark Sites'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
                   onClick={() => void handleToggleTheme()}
                   className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-xs font-semibold mobile-touch"
                 >
@@ -1490,6 +1645,26 @@ export function MobileApp(): React.ReactElement {
                       ? 'Light Theme'
                       : 'Dark Theme'}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const updated = await window.priva.settings.update({
+                      appearance: {
+                        ...settings.appearance,
+                        omniboxPosition: isBottomOmnibox ? 'top' : 'bottom',
+                      },
+                    });
+                    setSettings(updated);
+                  }}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-xs font-semibold mobile-touch"
+                >
+                  {isBottomOmnibox ? (
+                    <ChevronUp className="w-4 h-4 text-purple-400 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-purple-400 shrink-0" />
+                  )}
+                  <span>{isBottomOmnibox ? 'Bar at Top' : 'Bar at Bottom'}</span>
                 </button>
               </div>
 
@@ -1557,6 +1732,114 @@ export function MobileApp(): React.ReactElement {
                 })}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showOnboarding && (
+        <div className="mobile-overlay flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl border border-purple-500/30 bg-[var(--priva-surface)] p-5 shadow-2xl space-y-4">
+            <div className="flex flex-col items-center text-center gap-1.5">
+              <img src={privaLogo} alt="PRIVA" className="w-11 h-11 object-contain" />
+              <h2 className="text-base font-bold">Welcome to PRIVA</h2>
+              <p className="text-xs text-[var(--priva-text-muted)]">
+                Quick setup — you can change these anytime in Settings.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--priva-text-muted)]">
+                Theme
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {(['dark', 'amoled', 'light'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        appearance: { ...prev.appearance, theme: t },
+                      }))
+                    }
+                    className={`py-2 rounded-xl text-xs font-semibold capitalize border mobile-touch ${
+                      settings.appearance.theme === t
+                        ? 'bg-[#7C3AED] border-purple-400 text-white'
+                        : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--priva-text-muted)]">
+                Search Engine
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {(['google', 'duckduckgo', 'brave'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        general: { ...prev.general, searchEngine: id },
+                      }))
+                    }
+                    className={`py-2 rounded-xl text-xs font-semibold border mobile-touch ${
+                      settings.general.searchEngine === id
+                        ? 'bg-[#7C3AED] border-purple-400 text-white'
+                        : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
+                    }`}
+                  >
+                    {id === 'google' ? 'Google' : id === 'duckduckgo' ? 'DDG' : 'Brave'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--priva-text-muted)]">
+                Address Bar
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {(['bottom', 'top'] as const).map((pos) => (
+                  <button
+                    key={pos}
+                    type="button"
+                    onClick={() =>
+                      setSettings((prev) => ({
+                        ...prev,
+                        appearance: { ...prev.appearance, omniboxPosition: pos },
+                      }))
+                    }
+                    className={`py-2 rounded-xl text-xs font-semibold capitalize border mobile-touch ${
+                      (settings.appearance.omniboxPosition ?? 'bottom') === pos
+                        ? 'bg-[#7C3AED] border-purple-400 text-white'
+                        : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
+                    }`}
+                  >
+                    {pos}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                void handleCompleteOnboarding({
+                  general: settings.general,
+                  appearance: settings.appearance,
+                })
+              }
+              className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white text-sm font-semibold shadow-lg shadow-purple-500/25 mobile-touch"
+            >
+              Start Browsing
+            </button>
           </div>
         </div>
       )}

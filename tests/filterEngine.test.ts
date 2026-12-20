@@ -179,5 +179,46 @@ describe('FilterLists & FilterEngine', () => {
       expect(trackerRes.blocked).toBe(true);
       expect(trackerRes.category).toBe('tracker');
     });
+
+    it('blocks streaming pre-roll ad endpoints without blocking video CDNs', () => {
+      const engine = new FilterEngine();
+      engine.loadListRules('easylist', getBuiltinRulesForList('easylist'));
+
+      expect(
+        engine.shouldBlock(
+          'https://imasdk.googleapis.com/js/sdkloader/ima3.js',
+          'https://stream.example.com/',
+          'script',
+          DEFAULT_SETTINGS
+        ).blocked
+      ).toBe(true);
+
+      expect(
+        engine.shouldBlock(
+          'https://pubads.g.doubleclick.net/gampad/ads',
+          'https://stream.example.com/',
+          'xhr',
+          DEFAULT_SETTINGS
+        ).blocked
+      ).toBe(true);
+
+      expect(
+        engine.shouldBlock(
+          'https://rr1---sn-test.googlevideo.com/videoplayback',
+          'https://www.youtube.com/',
+          'media',
+          DEFAULT_SETTINGS
+        ).blocked
+      ).toBe(false);
+
+      expect(
+        engine.shouldBlock(
+          'https://video-weaver.jfk03.hls.ttvnw.net/v1/playlist.m3u8',
+          'https://www.twitch.tv/',
+          'xhr',
+          DEFAULT_SETTINGS
+        ).blocked
+      ).toBe(false);
+    });
   });
 });

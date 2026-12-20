@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Globe, ExternalLink, Trash2, Bookmark } from 'lucide-react';
+import { ExternalLink, Trash2, Bookmark } from 'lucide-react';
 import type { BookmarkItem } from '../../shared/types';
 import { ContextMenu, type ContextMenuItem } from './ContextMenu';
+import { SiteFavicon } from './SiteFavicon';
 
 export interface BookmarkBarProps {
   activeTabId?: string;
@@ -100,18 +101,14 @@ export const BookmarkBar: React.FC<BookmarkBarProps> = ({
             title={`${bm.title}\n${bm.url}`}
             className="flex items-center gap-1.5 px-2 py-1 rounded-md text-xs text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] hover:bg-[var(--priva-surface)] transition-colors max-w-[160px] shrink-0"
           >
-            {bm.favicon ? (
-              <img
-                src={bm.favicon}
-                alt=""
-                className="w-3.5 h-3.5 rounded-sm object-contain shrink-0"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.display = 'none';
-                }}
-              />
-            ) : (
-              <Globe className="w-3 h-3 text-purple-400 shrink-0" />
-            )}
+            <SiteFavicon
+              url={bm.url}
+              favicon={bm.favicon}
+              title={bm.title}
+              size={14}
+              className="w-3.5 h-3.5 rounded-sm object-contain shrink-0"
+              fallbackClassName="w-3.5 h-3.5 rounded-sm bg-purple-600/20 text-purple-300 text-[9px] font-semibold flex items-center justify-center shrink-0"
+            />
             <span className="truncate">{bm.title || bm.url}</span>
           </button>
         ))

@@ -234,6 +234,9 @@ export interface PrivaSettings {
     compactMode: boolean;
     wallpaper: string;
     tabLayout: 'horizontal' | 'vertical';
+    omniboxPosition: 'top' | 'bottom';
+    forceDarkSites: boolean;
+    onboardingDone: boolean;
   };
   player: {
     defaultSpeed: number;

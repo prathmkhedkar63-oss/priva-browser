@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { History, Search, Trash2, Globe } from 'lucide-react';
+import { History, Search, Trash2 } from 'lucide-react';
 import type { HistoryEntry } from '../../shared/types';
+import { SiteFavicon } from '../components/SiteFavicon';
 
 export interface HistoryPageProps {
   activeTabId?: string;
@@ -121,7 +122,14 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ activeTabId, onNavigat
                   onClick={() => void navigate(item.url)}
                   className="flex items-center gap-3 min-w-0 flex-1 text-left"
                 >
-                  <Globe className="w-4 h-4 text-purple-400 shrink-0" />
+                  <SiteFavicon
+                    url={item.url}
+                    favicon={item.favicon}
+                    title={item.title}
+                    size={16}
+                    className="w-4 h-4 rounded object-contain shrink-0"
+                    fallbackClassName="w-4 h-4 rounded bg-purple-600/20 text-purple-300 text-[10px] font-semibold flex items-center justify-center shrink-0"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium truncate">
                       {item.title || item.url}

@@ -806,8 +806,12 @@ export class TabManager {
 
     const injectPageScript = () => {
       if (wc.isDestroyed() || isInternalUrl(wc.getURL())) return;
-      const p = this.settingsService.get().privacy;
-      const code = buildPageScript({ ...p, skipOrigins: this.getAllowlist() });
+      const s = this.settingsService.get();
+      const code = buildPageScript({
+        ...s.privacy,
+        forceDarkSites: s.appearance.forceDarkSites,
+        skipOrigins: this.getAllowlist(),
+      });
       if (code) void wc.executeJavaScript(code).catch(() => {});
     };
     wc.on('console-message', (...a: unknown[]) => {

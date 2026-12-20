@@ -7,12 +7,12 @@ import {
   Trash2,
   Download,
   Upload,
-  Globe,
   Folder,
   Check,
   X,
 } from 'lucide-react';
 import type { BookmarkItem } from '../../shared/types';
+import { SiteFavicon } from '../components/SiteFavicon';
 
 export interface BookmarksPageProps {
   activeTabId?: string;
@@ -294,7 +294,14 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({
                           onClick={() => void navigate(bm.url)}
                           className="flex items-center gap-3 min-w-0 flex-1 text-left"
                         >
-                          <Globe className="w-4 h-4 text-purple-400 shrink-0" />
+                          <SiteFavicon
+                            url={bm.url}
+                            favicon={bm.favicon}
+                            title={bm.title}
+                            size={16}
+                            className="w-4 h-4 rounded object-contain shrink-0"
+                            fallbackClassName="w-4 h-4 rounded bg-purple-600/20 text-purple-300 text-[10px] font-semibold flex items-center justify-center shrink-0"
+                          />
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-medium truncate">{bm.title}</p>
                             <p className="text-[11px] text-[var(--priva-text-muted)] truncate">
