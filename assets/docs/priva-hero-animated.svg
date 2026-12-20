@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 420" width="1100" height="420" role="img" aria-label="PRIVA Browser Live Interface Demo">
+  <defs>
+    <linearGradient id="hbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090B" />
+      <stop offset="50%" stop-color="#140B24" />
+      <stop offset="100%" stop-color="#09090B" />
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7C3AED" />
+      <stop offset="100%" stop-color="#A855F7" />
+    </linearGradient>
+    <radialGradient id="orb" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="50%" stop-color="#A855F7" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1100" height="420" rx="24" fill="url(#hbg)" stroke="#27272A" stroke-width="2" />
+  <ellipse cx="550" cy="180" rx="460" ry="200" fill="url(#orb)">
+    <animate attributeName="opacity" values="0.65;1;0.65" dur="4s" repeatCount="indefinite" />
+  </ellipse>
+
+  <!-- Desktop Window Mockup (Left) -->
+  <g transform="translate(48,46)">
+    <rect width="680" height="328" rx="16" fill="#09090B" stroke="#3F3F46" stroke-width="1.5" />
+    <!-- Unified Single-Strip Tab Bar -->
+    <rect width="680" height="40" rx="16" fill="#111115" />
+    <rect y="28" width="680" height="12" fill="#111115" />
+    <circle cx="24" cy="20" r="6" fill="#7C3AED" />
+    <text x="38" y="24" fill="#A855F7" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="800" letter-spacing="1.2">PRIVA</text>
+    <!-- Active Tab -->
+    <rect x="96" y="8" width="170" height="26" rx="8" fill="#18181B" stroke="#3F3F46" stroke-width="1" />
+    <rect x="108" y="8" width="146" height="2.5" rx="1.2" fill="url(#violet)" />
+    <circle cx="114" cy="21" r="4" fill="#4285F4" />
+    <text x="125" y="25" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600">New Tab Hub</text>
+    <!-- Second Tab -->
+    <rect x="274" y="8" width="150" height="26" rx="8" fill="transparent" />
+    <circle cx="290" cy="21" r="4" fill="#EF4444" />
+    <text x="301" y="25" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="11">YouTube (Ad-Free)</text>
+    <!-- Window Controls -->
+    <text x="615" y="25" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="13">—   □   ×</text>
+
+    <!-- Toolbar -->
+    <rect y="40" width="680" height="44" fill="#0D0D11" stroke="#27272A" stroke-width="1" />
+    <rect x="100" y="48" width="440" height="28" rx="14" fill="#18181B" stroke="#3F3F46" stroke-width="1" />
+    <circle cx="122" cy="62" r="8" fill="#4285F4" />
+    <text x="122" y="66" text-anchor="middle" fill="#FFF" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="700">G</text>
+    <text x="140" y="66" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Search with Google or enter URL...</text>
+    <!-- Animated loading bar -->
+    <rect x="0" y="82" width="0" height="2.5" fill="url(#violet)">
+      <animate attributeName="width" values="0;680;0" dur="3.6s" repeatCount="indefinite" />
+    </rect>
+
+    <!-- Shield Ring & Clock -->
+    <text x="340" y="150" text-anchor="middle" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="44" font-weight="700" letter-spacing="1">20:56</text>
+    <text x="340" y="172" text-anchor="middle" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Privacy-first • Zero Telemetry</text>
+
+    <!-- Animated Shield Ring Card -->
+    <rect x="80" y="196" width="520" height="104" rx="16" fill="#18181B" stroke="#27272A" stroke-width="1" />
+    <g transform="translate(142,248)">
+      <circle r="34" fill="none" stroke="#27272A" stroke-width="7" />
+      <circle r="34" fill="none" stroke="#7C3AED" stroke-width="7" stroke-dasharray="155 60" stroke-linecap="round" transform="rotate(-90)">
+        <animateTransform attributeName="transform" type="rotate" from="-90" to="270" dur="6s" repeatCount="indefinite" />
+      </circle>
+      <text y="5" text-anchor="middle" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="800">99%</text>
+    </g>
+    <text x="206" y="232" fill="#A855F7" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700">Ads Blocked</text>
+    <text x="206" y="262" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800">2,418</text>
+    <text x="336" y="232" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700">Trackers</text>
+    <text x="336" y="262" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800">842</text>
+    <text x="466" y="232" fill="#10B981" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700">HTTPS</text>
+    <text x="466" y="262" fill="#10B981" font-family="Segoe UI, system-ui, sans-serif" font-size="22" font-weight="800">100%</text>
+  </g>
+
+  <!-- Android Phone Mockup (Right) -->
+  <g transform="translate(778,24)">
+    <rect width="268" height="372" rx="34" fill="#09090B" stroke="#3F3F46" stroke-width="2.5" />
+    <!-- Status Bar -->
+    <text x="24" y="24" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600">9:41</text>
+    <rect x="108" y="13" width="52" height="12" rx="6" fill="#000" stroke="#27272A" stroke-width="1" />
+    <text x="214" y="24" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600">5G 86%</text>
+
+    <!-- YouTube Player Area -->
+    <rect x="14" y="38" width="240" height="134" rx="14" fill="#140B24" stroke="#27272A" stroke-width="1" />
+    <circle cx="134" cy="100" r="20" fill="#000" fill-opacity="0.55" stroke="#FFF" stroke-opacity="0.25" stroke-width="1" />
+    <polygon points="129,90 129,110 146,100" fill="#FAFAFA" />
+    <rect x="52" y="134" width="164" height="22" rx="11" fill="#000" fill-opacity="0.55" stroke="#7C3AED" stroke-opacity="0.6" stroke-width="1" />
+    <text x="134" y="149" text-anchor="middle" fill="#E9D5FF" font-family="Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="600">Ad-Free • googlevideo.com</text>
+    <rect x="14" y="169" width="240" height="3" fill="#27272A" />
+    <rect x="14" y="169" width="90" height="3" fill="#FF0033">
+      <animate attributeName="width" values="30;220;30" dur="8s" repeatCount="indefinite" />
+    </rect>
+
+    <!-- Video Info -->
+    <text x="20" y="196" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">Building PRIVA Browser</text>
+    <text x="20" y="213" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="10">PRIVA Labs • Fullscreen Ready</text>
+
+    <rect x="14" y="228" width="240" height="28" rx="10" fill="#18181B" stroke="#27272A" stroke-width="1" />
+    <text x="134" y="246" text-anchor="middle" fill="#A855F7" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="600">Edge-to-Edge WindowInsets Fixed</text>
+
+    <!-- Bottom Omnibox Dock -->
+    <rect x="10" y="276" width="248" height="44" rx="14" fill="#18181B" stroke="#7C3AED" stroke-opacity="0.55" stroke-width="1.2" />
+    <circle cx="30" cy="298" r="9" fill="#4285F4" />
+    <text x="30" y="302" text-anchor="middle" fill="#FFF" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="700">G</text>
+    <text x="46" y="302" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="11">m.youtube.com</text>
+    <rect x="206" y="287" width="44" height="22" rx="11" fill="#7C3AED" />
+    <text x="228" y="302" text-anchor="middle" fill="#FFF" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="700">14</text>
+
+    <!-- Always-Visible Bottom Taskbar -->
+    <rect x="10" y="328" width="248" height="34" rx="12" fill="#111115" stroke="#27272A" stroke-width="1" />
+    <text x="36" y="350" text-anchor="middle" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="14">←</text>
+    <text x="84" y="350" text-anchor="middle" fill="#52525B" font-family="Segoe UI, system-ui, sans-serif" font-size="14">→</text>
+    <text x="134" y="350" text-anchor="middle" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="13">⌂</text>
+    <rect x="172" y="336" width="24" height="18" rx="5" fill="none" stroke="#A855F7" stroke-width="1.5" />
+    <text x="184" y="349" text-anchor="middle" fill="#FAFAFA" font-family="Segoe UI, system-ui, sans-serif" font-size="10" font-weight="700">3</text>
+    <text x="232" y="350" text-anchor="middle" fill="#A1A1AA" font-family="Segoe UI, system-ui, sans-serif" font-size="14">≡</text>
+  </g>
+
+  <!-- Subtle light sweep -->
+  <rect x="-320" y="0" width="320" height="420" fill="url(#shine)">
+    <animate attributeName="x" from="-320" to="1100" dur="5.5s" repeatCount="indefinite" />
+  </rect>
+</svg>

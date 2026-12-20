@@ -33,48 +33,26 @@
 
 ---
 
+## Live Preview
+
 <p align="center">
-  <img src="assets/github-privacy-pillars.png" alt="PRIVA Highlights" width="100%" />
+  <img src="assets/docs/priva-hero-animated.svg" alt="PRIVA Desktop and Android animated preview" width="100%" />
+</p>
+
+<p align="center">
+  <img src="assets/docs/priva-adblock-demo.svg" alt="PRIVA Shields streaming and ad-block animated flow" width="100%" />
 </p>
 
 ---
 
-## Android Showcase
-
-<p align="center">
-  <img src="assets/docs/android-bottom-omnibox.png" alt="PRIVA Android Bottom Omnibox" width="23%" />
-  <img src="assets/docs/android-tab-grid.png" alt="PRIVA Android Tab Switcher Grid" width="23%" />
-  <img src="assets/docs/android-shields-sheet.png" alt="PRIVA Android Shields Sheet" width="23%" />
-  <img src="assets/docs/android-newtab-mobile.png" alt="PRIVA Android AMOLED New Tab" width="23%" />
-</p>
-
-<p align="center">
-  <sub>Bottom Omnibox (default) • Searchable Tab Grid • Shields Control Sheet • AMOLED New Tab</sub>
-</p>
-
----
-
-## Desktop Showcase
+## Showcase
 
 <p align="center">
   <img src="assets/github-showcase.png" alt="PRIVA Desktop and Mobile Preview" width="100%" />
 </p>
 
-<table>
-  <tr>
-    <td width="50%">
-      <img src="assets/docs/desktop-unified-chrome.png" alt="Unified Single-Strip Chrome" width="100%" />
-      <p align="center"><sub>Unified single-strip tab bar &amp; window controls</sub></p>
-    </td>
-    <td width="50%">
-      <img src="assets/docs/desktop-newtab-hub.png" alt="Editorial New Tab Hub" width="100%" />
-      <p align="center"><sub>New Tab Hub with live Privacy Shield ring &amp; favicons</sub></p>
-    </td>
-  </tr>
-</table>
-
 <p align="center">
-  <img src="assets/docs/desktop-split-view.png" alt="Desktop Workspace Concept" width="100%" />
+  <img src="assets/docs/desktop-newtab-hub.png" alt="PRIVA Desktop New Tab Hub" width="100%" />
 </p>
 
 ---
