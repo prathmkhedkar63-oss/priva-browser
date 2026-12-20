@@ -118,3 +118,16 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ---- Mobile motion ---- */
+@keyframes mobile-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes mobile-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mobile-bar-in { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+.mobile-overlay { animation: mobile-overlay-in 0.2s ease-out; }
+.mobile-sheet { animation: mobile-sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.mobile-touch { transition: transform 0.12s ease, background-color 0.15s ease; }
+.mobile-touch:active { transform: scale(0.94); }
+nav.mobile-safe-bottom, .mobile-safe-bottom:not(.mobile-sheet) { animation: mobile-bar-in 0.35s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-overlay, .mobile-sheet, .mobile-safe-bottom { animation: none; }
+}
