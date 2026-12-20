@@ -18,6 +18,13 @@ export const STREAM_AD_HIDE = [
   '.ad-overlay-container', '.player-ad-overlay', '[data-a-target="video-ad-label"]',
   '[data-test-selector="ad-banner-default-text"]', '.dm-ad-container',
   '.jw-ad-media-container', '.vast-ad-overlay', '.preroll-ad',
+  'ins.adsbygoogle', '[id^="div-gpt-ad"]', '[id^="google_ads_iframe"]',
+  '[data-google-query-id]', '[data-ad-slot]', '[data-ad-unit]',
+  'iframe[src*="doubleclick.net"]', 'iframe[src*="googlesyndication.com"]',
+  'iframe[src*="adnxs.com"]', 'iframe[src*="popads"]', 'iframe[src*="exoclick"]',
+  'iframe[src*="adsterra"]', 'iframe[src*="exosrv"]', 'iframe[src*="magsrv"]',
+  '.OUTBRAIN', '[id^="taboola-"]', '.taboola-widget', '.trc_related_container',
+  '.mgbox', '[id^="MarketGidScriptRoot"]', '.adsbygoogle-noablate',
 ];
 export const CMP_REJECT = [
   '#onetrust-reject-all-handler', '#CybotCookiebotDialogBodyButtonDecline', '#didomi-notice-disagree-button',

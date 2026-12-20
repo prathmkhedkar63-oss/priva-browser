@@ -32,6 +32,16 @@ if(!${hasAny})return;
 if(window.__privaPS)return;
 window.__privaPS=1;
 var YT=${o.youtubeAdRemoval},SK=${o.youtubeAutoSkip},CK=${o.cookieBannerReject};
+if(YT){
+  try{
+    var _origOpen=window.open;
+    var popRx=/(popads|popcash|exoclick|exosrv|magsrv|realsrv|adsterra|propellerads|monetag|clickadu|hilltopads|highperformanceformat|effectivegatecpm|profitabledisplaynetwork|profitableratecpm|onclick|topcreativeformat|alwingulla|thaudray|gloaphoo|dolohen|adcash|yllix|admaven|trafficjunky|juicyads|trafficstars|plugrush|zeroredirect|revcontent|doubleclick)/i;
+    window.open=function(u,t,f){
+      try{if(typeof u==='string'&&popRx.test(u)){console.debug('__priva:ad');return null;}}catch(e){}
+      return _origOpen.apply(this,arguments);
+    };
+  }catch(e){}
+}
 if(YT||SK){
   if(YT){
     var allHide=${J([...YT_HIDE, ...STREAM_AD_HIDE].join(',') + '{display:none!important}')};

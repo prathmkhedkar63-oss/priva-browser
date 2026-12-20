@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.2
+- Privacy: Added 135+ high-impact ad, native, header-bidding, video/streaming pre-roll, and popunder/redirect domains to built-in filter rules.
+- Privacy: Added cosmetic hiding for Google AdSense/GPT, Taboola, Outbrain, MGID, and ad iframes.
+- Privacy: Blocked `window.open` popunders targeting known ad networks and blocked top-level ad/popunder redirects in Android WebView.
+- Android: Expanded `shouldInterceptRequest` ad-path blocking (`/pagead/`, `/adsbygoogle`, `/adserver`, `/popunder`, `/ima3.js`, `/vast.xml`, `/vmap.xml`, `/preroll`, `/midroll`).
+
 ## 1.4.1
 - Android: Fixed release signing pipeline so tagged releases are consistently signed with the permanent release keystore (enables in-place updates without uninstalling).
 - Android: Added fullscreen HTML5 / YouTube video playback (`onShowCustomView` / `onHideCustomView`) with hardware back exit.

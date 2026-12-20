@@ -558,6 +558,16 @@ public class PrivaBrowserPlugin extends Plugin {
                 if (uri == null) return false;
                 String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
                 if ("http".equals(scheme) || "https".equals(scheme)) {
+                    // Block forced top-level redirects/popunders to known ad networks
+                    String navHost = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+                    if (shieldsEnabled && blockAds && !navHost.isEmpty() && isPopunderAdDomain(navHost)) {
+                        final String blockedUrl = uri.toString();
+                        final String siteOrig = extractOrigin(tabCurrentUrls.getOrDefault(tabId, ""));
+                        getActivity().runOnUiThread(() ->
+                            emitBlockedEvent(blockedUrl, navHost, siteOrig)
+                        );
+                        return true;
+                    }
                     // Stay strictly inside PRIVA WebView (never launch Chrome)
                     tabCurrentUrls.put(tabId, uri.toString());
                     return false;
@@ -860,6 +870,37 @@ public class PrivaBrowserPlugin extends Plugin {
             || host.endsWith("dmcdn.net");
     }
 
+    private static boolean isPopunderAdDomain(String host) {
+        return host.contains("popads.")
+            || host.contains("popcash.")
+            || host.contains("adsterra.")
+            || host.contains("propellerads.")
+            || host.contains("monetag.")
+            || host.contains("clickadu.")
+            || host.contains("hilltopads.")
+            || host.contains("exoclick.")
+            || host.contains("exosrv.")
+            || host.contains("magsrv.")
+            || host.contains("realsrv.")
+            || host.contains("highperformanceformat.")
+            || host.contains("effectivegatecpm.")
+            || host.contains("profitabledisplaynetwork.")
+            || host.contains("profitableratecpm.")
+            || host.contains("topcreativeformat.")
+            || host.contains("onclick")
+            || host.contains("alwingulla.")
+            || host.contains("thaudray.")
+            || host.contains("gloaphoo.")
+            || host.contains("dolohen.")
+            || host.contains("adcash.")
+            || host.contains("yllix.")
+            || host.contains("trafficjunky.")
+            || host.contains("trafficstars.")
+            || host.contains("juicyads.")
+            || host.contains("plugrush.")
+            || host.contains("zeroredirect");
+    }
+
     private static boolean matchesAdPath(String host, String path) {
         if (host.contains("youtube.com") || host.contains("youtu.be")) {
             if (path.contains("/pagead/")
@@ -873,7 +914,12 @@ public class PrivaBrowserPlugin extends Plugin {
         return path.contains("/vast.xml")
             || path.contains("/vmap.xml")
             || path.contains("/preroll")
-            || path.contains("/midroll");
+            || path.contains("/midroll")
+            || path.contains("/pagead/")
+            || path.contains("/adsbygoogle")
+            || path.contains("/adserver")
+            || path.contains("/popunder")
+            || path.contains("/ima3.js");
     }
 
     private boolean matchesBlockedDomain(String host) {
