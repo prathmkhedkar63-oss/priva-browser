@@ -1,6 +1,6 @@
 {
   "name": "priva-browser",
-  "version": "1.4.6",
+  "version": "1.5.0",
   "description": "PRIVA — Privacy-first, open-source desktop web browser built with Electron, React, TypeScript, and Chromium WebContentsView.",
   "main": "dist-main/main/index.js",
   "author": "prathmkhedkar63-oss",
@@ -9,6 +9,7 @@
     "dev": "vite",
     "build:renderer": "vite build",
     "build:mobile": "vite build --config vite.mobile.config.ts",
+    "perf:report": "npm run build:mobile && npm run build:renderer && node scripts/perf-report.mjs",
     "build:main": "tsc -p tsconfig.main.json",
     "build": "npm run build:main && npm run build:renderer",
     "mobile:sync": "npm run build:mobile && npx cap sync",
@@ -40,6 +41,7 @@
     "electron": "^35.1.5",
     "electron-builder": "^25.1.8",
     "eslint": "^9.20.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",

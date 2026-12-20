@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_SETTINGS } from '../shared/defaults';
 import type {
   MediaSourcePayload,
@@ -16,17 +16,35 @@ import { ReaderOverlay } from './components/ReaderOverlay';
 import { Sidebar } from './components/Sidebar';
 import { StatusBar } from './components/StatusBar';
 import { StatusNotification } from './components/StatusNotification';
+import { PageLoadingFallback } from './components/PageLoadingFallback';
 import { TabBar } from './components/TabBar';
 import { TitleBar } from './components/TitleBar';
 import { Toolbar } from './components/Toolbar';
-import { VideoPlayerPage } from './media/VideoPlayerPage';
-import { BookmarksPage } from './pages/BookmarksPage';
-import { DownloadsPage } from './pages/DownloadsPage';
-import { HistoryPage } from './pages/HistoryPage';
 import { NewTabPage } from './pages/NewTabPage';
-import { PerformancePage } from './pages/PerformancePage';
-import { PrivacyDashboardPage } from './pages/PrivacyDashboardPage';
-import { SettingsPage } from './pages/SettingsPage';
+
+const VideoPlayerPage = lazy(() =>
+  import('./media/VideoPlayerPage').then((module) => ({ default: module.VideoPlayerPage }))
+);
+const BookmarksPage = lazy(() =>
+  import('./pages/BookmarksPage').then((module) => ({ default: module.BookmarksPage }))
+);
+const DownloadsPage = lazy(() =>
+  import('./pages/DownloadsPage').then((module) => ({ default: module.DownloadsPage }))
+);
+const HistoryPage = lazy(() =>
+  import('./pages/HistoryPage').then((module) => ({ default: module.HistoryPage }))
+);
+const PerformancePage = lazy(() =>
+  import('./pages/PerformancePage').then((module) => ({ default: module.PerformancePage }))
+);
+const PrivacyDashboardPage = lazy(() =>
+  import('./pages/PrivacyDashboardPage').then((module) => ({
+    default: module.PrivacyDashboardPage,
+  }))
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage }))
+);
 
 export function App(): React.ReactElement {
   const [tabs, setTabs] = useState<TabInfo[]>([]);
@@ -48,18 +66,24 @@ export function App(): React.ReactElement {
   const normalizedInternal = isInternal ? normalizeInternalUrl(activeUrl) : null;
   const isVerticalTabs = settings.appearance.tabLayout === 'vertical';
 
-  const applyTheme = useCallback((appearance: PrivaSettings['appearance']) => {
-    const root = document.documentElement;
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isDark =
-      appearance.theme === 'dark' || appearance.theme === 'amoled' || (appearance.theme === 'system' && prefersDark);
-    root.classList.toggle('dark', isDark);
-    root.classList.toggle('light', !isDark);
-    root.classList.toggle('amoled', appearance.theme === 'amoled');
-    if (appearance.accentColor) {
-      root.style.setProperty('--priva-accent', appearance.accentColor);
-    }
-  }, []);
+  const applyTheme = useCallback(
+    (appearance: PrivaSettings['appearance'], privateMode: boolean) => {
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark =
+        appearance.theme === 'dark' ||
+        appearance.theme === 'amoled' ||
+        (appearance.theme === 'system' && prefersDark);
+      root.classList.toggle('dark', isDark);
+      root.classList.toggle('light', !isDark);
+      root.classList.toggle('amoled', appearance.theme === 'amoled');
+      root.classList.toggle('private', privateMode);
+      if (appearance.accentColor) {
+        root.style.setProperty('--priva-accent', appearance.accentColor);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     void window.priva.tabs.list().then(setTabs).catch(() => {});
@@ -69,7 +93,6 @@ export function App(): React.ReactElement {
       .then((s) => {
         setSettings(s);
         setShowSidebar(s.appearance.showSidebar);
-        applyTheme(s.appearance);
       })
       .catch(() => {});
 
@@ -86,7 +109,6 @@ export function App(): React.ReactElement {
     const unsubSettings = window.priva.settings.onUpdated((nextSettings) => {
       setSettings(nextSettings);
       setShowSidebar(nextSettings.appearance.showSidebar);
-      applyTheme(nextSettings.appearance);
     });
 
     return () => {
@@ -96,6 +118,10 @@ export function App(): React.ReactElement {
       unsubSettings();
     };
   }, [applyTheme]);
+
+  useEffect(() => {
+    applyTheme(settings.appearance, Boolean(activeTab?.isPrivate));
+  }, [activeTab?.isPrivate, applyTheme, settings.appearance]);
 
   // Sync WebContentsView bounds with the content container
   useEffect(() => {
@@ -375,7 +401,7 @@ export function App(): React.ReactElement {
 
         <main ref={contentRef} className="flex-1 min-w-0 min-h-0 relative overflow-auto bg-[var(--priva-bg)]">
           {isInternal ? (
-            renderInternalPage()
+            <Suspense fallback={<PageLoadingFallback />}>{renderInternalPage()}</Suspense>
           ) : (
             <div className="w-full h-full flex items-center justify-center text-xs text-[var(--priva-text-muted)]">
               {activeTab?.error ? (

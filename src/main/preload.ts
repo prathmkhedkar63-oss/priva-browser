@@ -76,6 +76,8 @@ const privaApi = {
     delete: (id: string) => ipcRenderer.invoke('priva:history:delete', id),
     clearRange: (range: 'hour' | 'day' | 'week' | 'all') =>
       ipcRenderer.invoke('priva:history:clearRange', range),
+    importJson: () => ipcRenderer.invoke('priva:history:import'),
+    exportJson: () => ipcRenderer.invoke('priva:history:export'),
   },
   downloads: {
     list: () => ipcRenderer.invoke('priva:download:list'),

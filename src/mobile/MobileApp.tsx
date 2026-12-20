@@ -1,5 +1,7 @@
-﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
+import { getMobileBackAction } from './mobileBackAction';
+import { resolveOmniboxPosition } from './mobileLayout';
 import {
   Activity,
   AlertTriangle,
@@ -62,17 +64,36 @@ import {
 } from '../shared/url';
 import { PermissionPrompt } from '../renderer/components/PermissionPrompt';
 import { StatusNotification } from '../renderer/components/StatusNotification';
-import { VideoPlayerPage } from '../renderer/media/VideoPlayerPage';
-import { BookmarksPage } from '../renderer/pages/BookmarksPage';
-import { DownloadsPage } from '../renderer/pages/DownloadsPage';
-import { HistoryPage } from '../renderer/pages/HistoryPage';
+import { AppErrorBoundary } from '../renderer/components/AppErrorBoundary';
+import { PageLoadingFallback } from '../renderer/components/PageLoadingFallback';
 import { NewTabPage } from '../renderer/pages/NewTabPage';
-import { PerformancePage } from '../renderer/pages/PerformancePage';
-import { PrivacyDashboardPage } from '../renderer/pages/PrivacyDashboardPage';
-import { SettingsPage } from '../renderer/pages/SettingsPage';
 
-// true = address bar at bottom (popups open upward), false = at top (popups open downward)
-const OMNIBOX_AT_BOTTOM = false;
+const BookmarksPage = lazy(() =>
+  import('../renderer/pages/BookmarksPage').then((module) => ({ default: module.BookmarksPage }))
+);
+const DownloadsPage = lazy(() =>
+  import('../renderer/pages/DownloadsPage').then((module) => ({ default: module.DownloadsPage }))
+);
+const HistoryPage = lazy(() =>
+  import('../renderer/pages/HistoryPage').then((module) => ({ default: module.HistoryPage }))
+);
+const PerformancePage = lazy(() =>
+  import('../renderer/pages/PerformancePage').then((module) => ({ default: module.PerformancePage }))
+);
+const PrivacyDashboardPage = lazy(() =>
+  import('../renderer/pages/PrivacyDashboardPage').then((module) => ({
+    default: module.PrivacyDashboardPage,
+  }))
+);
+const SettingsPage = lazy(() =>
+  import('../renderer/pages/SettingsPage').then((module) => ({ default: module.SettingsPage }))
+);
+const VideoPlayerPage = lazy(() =>
+  import('../renderer/media/VideoPlayerPage').then((module) => ({
+    default: module.VideoPlayerPage,
+  }))
+);
+
 
 export function MobileApp(): React.ReactElement {
   const [tabs, setTabs] = useState<TabInfo[]>([]);
@@ -83,6 +104,9 @@ export function MobileApp(): React.ReactElement {
   const [allowlist, setAllowlist] = useState<string[]>([]);
   const [siteSettings, setSiteSettings] = useState<SitePrivacySettings | null>(null);
   const [pendingMedia, setPendingMedia] = useState<MediaSourcePayload | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(
+    () => (typeof window === 'undefined' ? 0 : window.innerWidth)
+  );
 
   // Omnibox & popovers state
   const [inputValue, setInputValue] = useState('');
@@ -118,6 +142,12 @@ export function MobileApp(): React.ReactElement {
   const isPrivateRef = useRef(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
 
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', updateViewportWidth);
+    return () => window.removeEventListener('resize', updateViewportWidth);
+  }, []);
+
   const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
   const activeUrl = activeTab?.url ?? 'priva://newtab';
   const isInternal = isInternalUrl(activeUrl);
@@ -127,6 +157,39 @@ export function MobileApp(): React.ReactElement {
   const currentOrigin = getOriginSafe(activeUrl);
   const currentHost = getHostnameSafe(activeUrl);
   const existingBookmark = bookmarks.find((b) => b.url === activeUrl);
+  const isBottomOmnibox =
+    resolveOmniboxPosition(settings.appearance.omniboxPosition, viewportWidth) === 'bottom';
+  const backAction = useMemo(
+    () =>
+      getMobileBackAction({
+        fullscreen: false,
+        tabSwitcherOpen: showTabSwitcher,
+        menuOpen: showMenuSheet,
+        findOpen: showFindBar,
+        popoverOpen:
+          showSuggestions ||
+          showSecurityPopover ||
+          showEngineMenu ||
+          showShieldsPopover,
+        inputFocused: isFocused,
+        canGoBack: Boolean(activeTab?.canGoBack),
+        isNewTab: normalizedInternal === 'priva://newtab',
+        openTabCount: tabs.length,
+      }),
+    [
+      activeTab?.canGoBack,
+      isFocused,
+      normalizedInternal,
+      showEngineMenu,
+      showFindBar,
+      showMenuSheet,
+      showSecurityPopover,
+      showShieldsPopover,
+      showSuggestions,
+      showTabSwitcher,
+      tabs.length,
+    ]
+  );
 
   const applyTheme = useCallback(
     (appearance: PrivaSettings['appearance'], privateMode: boolean) => {
@@ -140,9 +203,15 @@ export function MobileApp(): React.ReactElement {
         appearance.theme === 'amoled' ||
         (appearance.theme === 'system' && prefersDark);
       const isAmoled = appearance.theme === 'amoled';
+      if (isNativeWebView) {
+        void PrivaNativeBrowser.setSystemBarTheme({ dark: isDark }).catch((error: unknown) => {
+          console.error('Unable to update Android system bar theme', error);
+        });
+      }
       root.classList.toggle('dark', isDark);
       root.classList.toggle('light', !isDark);
       root.classList.toggle('amoled', isAmoled);
+      root.classList.toggle('private', privateMode);
 
       if (appearance.accentColor) {
         root.style.setProperty('--priva-accent', appearance.accentColor);
@@ -156,7 +225,7 @@ export function MobileApp(): React.ReactElement {
         );
       }
     },
-    []
+    [isNativeWebView]
   );
 
   // Bootstrap state & subscribe to bridge updates
@@ -301,27 +370,37 @@ export function MobileApp(): React.ReactElement {
     const el = contentRef.current;
     if (!el || !isNativeWebView) return;
 
+    let lastBounds = '';
     const updateBounds = () => {
       const rect = el.getBoundingClientRect();
+      const bounds = {
+        x: Math.round(rect.left),
+        y: Math.round(rect.top),
+        width: Math.max(100, Math.round(rect.width)),
+        height: Math.max(100, Math.round(rect.height)),
+      };
+      const boundsKey = `${bounds.x}:${bounds.y}:${bounds.width}:${bounds.height}`;
+      if (boundsKey === lastBounds) return;
+      lastBounds = boundsKey;
       void window.priva.view
-        .setBounds({
-          x: Math.round(rect.left),
-          y: Math.round(rect.top),
-          width: Math.max(100, Math.round(rect.width)),
-          height: Math.max(100, Math.round(rect.height)),
-        })
+        .setBounds(bounds)
         .catch(() => {});
     };
 
     updateBounds();
     const observer = new ResizeObserver(updateBounds);
     observer.observe(el);
+    const visualViewport = window.visualViewport;
+    visualViewport?.addEventListener('resize', updateBounds);
+    visualViewport?.addEventListener('scroll', updateBounds);
     window.addEventListener('resize', updateBounds);
-    window.visualViewport?.addEventListener('resize', updateBounds);
+    window.addEventListener('orientationchange', updateBounds);
     return () => {
       observer.disconnect();
+      visualViewport?.removeEventListener('resize', updateBounds);
+      visualViewport?.removeEventListener('scroll', updateBounds);
       window.removeEventListener('resize', updateBounds);
-      window.visualViewport?.removeEventListener('resize', updateBounds);
+      window.removeEventListener('orientationchange', updateBounds);
     };
   }, [isNativeWebView, isInternal, showFindBar]);
 
@@ -341,38 +420,7 @@ export function MobileApp(): React.ReactElement {
       .catch(() => {});
   }, [isNativeWebView, isInternal, hasBlockingOverlay, activeTab?.error]);
 
-  // Android hardware/gesture back: close UI layers first, then navigate, then minimize
-  const backStateRef = useRef({ tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal });
-  backStateRef.current = { tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal };
-  useEffect(() => {
-    if (!isNativeWebView) return;
-    let handle: { remove: () => Promise<void> } | undefined;
-    let cancelled = false;
-    void PrivaNativeBrowser.addListener('hardwareBack', () => {
-      const st = backStateRef.current;
-      if (st.showTabSwitcher) return setShowTabSwitcher(false);
-      if (st.showMenuSheet) return setShowMenuSheet(false);
-      if (st.showFindBar) return handleCloseFindBar();
-      if (showSuggestions || showEngineMenu || showSecurityPopover || showShieldsPopover) {
-        return closeAllOverlays();
-      }
-      if (st.activeTab?.canGoBack) return void window.priva.tabs.back(st.activeTab.id);
-      if (st.isInternal && st.normalizedInternal !== 'priva://newtab' && st.activeTab) {
-        return void window.priva.tabs.navigate(st.activeTab.id, 'priva://newtab');
-      }
-      if (st.tabs.length > 1 && st.activeTab) return void window.priva.tabs.close(st.activeTab.id);
-      void PrivaNativeBrowser.exitApp().catch(() => {});
-    }).then((h) => {
-      if (cancelled) void h.remove();
-      else handle = h;
-    });
-    return () => {
-      cancelled = true;
-      void handle?.remove();
-    };
-  }, [isNativeWebView, showSuggestions, showEngineMenu, showSecurityPopover, showShieldsPopover]);
-
-  const fetchSuggestions = (query: string) => {
+const fetchSuggestions = (query: string) => {
     if (debounceRef.current) {
       window.clearTimeout(debounceRef.current);
     }
@@ -521,14 +569,121 @@ export function MobileApp(): React.ReactElement {
     window.setTimeout(() => findInputRef.current?.focus(), 60);
   };
 
-  const handleCloseFindBar = () => {
+  const handleCloseFindBar = useCallback(() => {
     setShowFindBar(false);
     setFindQuery('');
     setFindMatch({ active: 0, total: 0 });
     if (activeTab) {
       void window.priva.tabs.stopFindInPage(activeTab.id);
     }
-  };
+  }, [activeTab]);
+
+  // Android hardware/gesture back: close UI layers first, then navigate, then minimize
+  const backStateRef = useRef({ tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal });
+  backStateRef.current = { tabs, activeTab, showTabSwitcher, showMenuSheet, showFindBar, isInternal, normalizedInternal };
+  useEffect(() => {
+    if (!isNativeWebView) return;
+    let handle: { remove: () => Promise<void> } | undefined;
+    let cancelled = false;
+    void PrivaNativeBrowser.addListener('hardwareBack', () => {
+      const st = backStateRef.current;
+      if (st.showTabSwitcher) return setShowTabSwitcher(false);
+      if (st.showMenuSheet) return setShowMenuSheet(false);
+      if (st.showFindBar) return handleCloseFindBar();
+      if (showSuggestions || showEngineMenu || showSecurityPopover || showShieldsPopover) {
+        return closeAllOverlays();
+      }
+      if (st.activeTab?.canGoBack) return void window.priva.tabs.back(st.activeTab.id);
+      if (st.isInternal && st.normalizedInternal !== 'priva://newtab' && st.activeTab) {
+        return void window.priva.tabs.navigate(st.activeTab.id, 'priva://newtab');
+      }
+      if (st.tabs.length > 1 && st.activeTab) return void window.priva.tabs.close(st.activeTab.id);
+      void PrivaNativeBrowser.exitApp().catch(() => {});
+    }).then((h) => {
+      if (cancelled) void h.remove();
+      else handle = h;
+    });
+    return () => {
+      cancelled = true;
+      void handle?.remove();
+    };
+  }, [
+    isNativeWebView,
+    showSuggestions,
+    showEngineMenu,
+    showSecurityPopover,
+    showShieldsPopover,
+    closeAllOverlays,
+    handleCloseFindBar,
+  ]);
+
+  const handleNativeBackAction = useCallback(
+    (action: string) => {
+      switch (action) {
+        case 'close-tab-switcher':
+          setShowTabSwitcher(false);
+          break;
+        case 'close-menu':
+          setShowMenuSheet(false);
+          break;
+        case 'close-find':
+          handleCloseFindBar();
+          break;
+        case 'close-popover':
+          closeAllOverlays();
+          break;
+        case 'dismiss-input':
+          setIsFocused(false);
+          setShowSuggestions(false);
+          inputRef.current?.blur();
+          break;
+        case 'navigate-back':
+          if (activeTab) void window.priva.tabs.back(activeTab.id);
+          break;
+        case 'go-to-new-tab':
+          if (activeTab) void window.priva.tabs.navigate(activeTab.id, 'priva://newtab');
+          break;
+        case 'close-tab':
+          if (activeTab) void window.priva.tabs.close(activeTab.id);
+          break;
+        case 'exit-fullscreen':
+        case 'minimize':
+        default:
+          break;
+      }
+    },
+    [activeTab, closeAllOverlays, handleCloseFindBar]
+  );
+
+  useEffect(() => {
+    if (!isNativeWebView) return;
+    void PrivaNativeBrowser.setBackAction({ action: backAction }).catch((error: unknown) => {
+      console.error('Unable to update Android back action', error);
+    });
+  }, [backAction, isNativeWebView]);
+
+  useEffect(() => {
+    if (!isNativeWebView) return;
+    let disposed = false;
+    let listener: { remove: () => Promise<void> } | undefined;
+    void PrivaNativeBrowser.addListener('hardwareBackPressed', ({ action }) => {
+      handleNativeBackAction(action);
+    })
+      .then((registeredListener) => {
+        if (disposed) {
+          void registeredListener.remove();
+        } else {
+          listener = registeredListener;
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to register Android back action listener', error);
+      });
+    return () => {
+      disposed = true;
+      if (listener) void listener.remove();
+    };
+  }, [handleNativeBackAction, isNativeWebView]);
 
   const handleFindStep = (forward: boolean) => {
     if (!activeTab || !findQuery) return;
@@ -622,6 +777,13 @@ export function MobileApp(): React.ReactElement {
               </p>
 
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void window.priva.tabs.reload(activeTab.id)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white mobile-touch"
+                >
+                  Try Again
+                </button>
                 {activeTab.canGoBack && (
                   <button
                     type="button"
@@ -700,7 +862,7 @@ export function MobileApp(): React.ReactElement {
                 type="button"
                 onClick={() => void handleCopyUrl()}
                 aria-label="Copy URL"
-                className="p-2 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
+                className="mobile-tap-target rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
               >
                 {copiedUrl ? (
                   <Check className="w-4 h-4 text-emerald-400" />
@@ -853,30 +1015,49 @@ export function MobileApp(): React.ReactElement {
   };
 
   const renderInternalPage = () => {
+    let page: React.ReactNode;
     switch (normalizedInternal) {
       case 'priva://privacy':
-        return <PrivacyDashboardPage />;
+        page = <PrivacyDashboardPage />;
+        break;
       case 'priva://settings':
-        return <SettingsPage activeTabId={activeTab?.id} />;
+        page = <SettingsPage activeTabId={activeTab?.id} />;
+        break;
       case 'priva://history':
-        return <HistoryPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+        page = <HistoryPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+        break;
       case 'priva://bookmarks':
-        return <BookmarksPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+        page = <BookmarksPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+        break;
       case 'priva://downloads':
-        return <DownloadsPage />;
+        page = <DownloadsPage />;
+        break;
       case 'priva://player':
-        return (
+        page = (
           <VideoPlayerPage
             initialMedia={pendingMedia}
             playerSettings={settings.player}
           />
         );
+        break;
       case 'priva://performance':
-        return <PerformancePage />;
+        page = <PerformancePage />;
+        break;
       case 'priva://newtab':
       default:
-        return <NewTabPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
+        page = <NewTabPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
     }
+    return (
+      <AppErrorBoundary
+        key={normalizedInternal ?? 'internal'}
+        onRecover={() => {
+          if (activeTab) void window.priva.tabs.navigate(activeTab.id, 'priva://newtab');
+        }}
+        message="PRIVA couldn't display this page. Your tabs and browsing data are unchanged."
+      >
+        {page}
+      </AppErrorBoundary>
+    );
   };
 
   // Keep the mobile omnibox at the bottom for one-handed access.
@@ -956,9 +1137,11 @@ export function MobileApp(): React.ReactElement {
       {/* Mobile Chrome with a fixed bottom omnibox */}
       <header
         ref={topChromeRef}
-        className={`mobile-header ${
-          OMNIBOX_AT_BOTTOM ? 'mobile-omnibox-bottom order-2 border-t' : 'order-none border-b'
-        } shrink-0 mobile-safe-x transition-colors ${
+        className={`mobile-header shrink-0 mobile-safe-x transition-colors ${
+          isBottomOmnibox
+            ? 'mobile-omnibox-bottom order-2 border-t'
+            : 'order-1 border-b mobile-safe-top'
+        } ${
           isPrivate
             ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -985,7 +1168,7 @@ export function MobileApp(): React.ReactElement {
               onClick={() => void handleToggleBookmark()}
               disabled={!activeUrl || activeUrl === 'priva://newtab'}
               aria-label={existingBookmark ? 'Remove bookmark' : 'Bookmark page'}
-              className="min-w-10 min-h-10 flex items-center justify-center rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
+              className="mobile-tap-target rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
             >
               <Star
                 className={`w-4 h-4 ${
@@ -1002,7 +1185,7 @@ export function MobileApp(): React.ReactElement {
                   : window.priva.tabs.reload(activeTab.id))
               }
               aria-label={activeTab?.isLoading ? 'Stop loading' : 'Reload page'}
-              className="min-w-10 min-h-10 flex items-center justify-center rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+              className="mobile-tap-target rounded-xl text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
             >
               <RotateCw className={`w-4 h-4 ${activeTab?.isLoading ? 'animate-spin text-purple-400' : ''}`} />
             </button>
@@ -1012,7 +1195,7 @@ export function MobileApp(): React.ReactElement {
         {/* Omnibox + Shields Row */}
         <div className="relative flex items-center gap-2 px-3 mobile-pb-2">
           <div
-            className={`flex-1 min-w-0 flex items-center gap-1.5 h-10 px-2.5 rounded-2xl border transition-all ${
+            className={`flex-1 min-w-0 flex items-center gap-1.5 h-11 px-2.5 rounded-2xl border transition-all ${
               isFocused
                 ? 'border-purple-500/70 bg-[var(--priva-surface)] ring-2 ring-purple-500/20'
                 : 'border-[var(--priva-border)] bg-[var(--priva-surface)]/85'
@@ -1027,7 +1210,7 @@ export function MobileApp(): React.ReactElement {
                 setShowShieldsPopover(false);
               }}
               aria-label="Connection security details"
-              className="p-1.5 rounded-lg hover:bg-[var(--priva-surface-elevated)] mobile-touch shrink-0"
+              className="mobile-tap-target rounded-lg hover:bg-[var(--priva-surface-elevated)] mobile-touch shrink-0"
             >
               {renderSecurityIcon()}
             </button>
@@ -1040,8 +1223,8 @@ export function MobileApp(): React.ReactElement {
                 setShowSecurityPopover(false);
                 setShowShieldsPopover(false);
               }}
-              aria-label={`Search engine: ${currentEngine.name}`}
-              className="flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[var(--priva-surface-elevated)] text-[var(--priva-text)] mobile-touch shrink-0"
+              aria-label={`Change search engine (current: ${currentEngine.name})`}
+              className="mobile-tap-target flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full text-[11px] font-medium bg-[var(--priva-surface-elevated)] text-[var(--priva-text)] mobile-touch shrink-0"
             >
               <span
                 className="w-5 h-5 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0"
@@ -1108,7 +1291,7 @@ export function MobileApp(): React.ReactElement {
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear address bar"
-                className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
+                className="mobile-tap-target rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1125,7 +1308,7 @@ export function MobileApp(): React.ReactElement {
               setShowSuggestions(false);
             }}
             aria-label="PRIVA Shields"
-            className={`relative h-10 px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-semibold mobile-touch shrink-0 transition-colors ${
+            className={`relative h-11 px-3 rounded-2xl border flex items-center gap-1.5 text-xs font-semibold mobile-touch shrink-0 transition-colors ${
               shieldsOn
                 ? 'border-purple-500/30 bg-purple-600/15 text-purple-400'
                 : 'border-[var(--priva-border)] bg-[var(--priva-surface)] text-[var(--priva-text-muted)]'
@@ -1283,7 +1466,7 @@ export function MobileApp(): React.ReactElement {
           {/* Suggestions Dropdown */}
           {showSuggestions && suggestions.length > 0 && (
             <div className="mobile-omnibox-popover py-1.5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-2xl overflow-hidden">
-              {(OMNIBOX_AT_BOTTOM ? [...suggestions].reverse() : suggestions).map((s, idx) => (
+              {(isBottomOmnibox ? [...suggestions].reverse() : suggestions).map((s, idx) => (
                 <button
                   key={`${s.type}-${s.url}-${idx}`}
                   type="button"
@@ -1341,7 +1524,7 @@ export function MobileApp(): React.ReactElement {
               onClick={() => handleFindStep(false)}
               disabled={findMatch.total === 0}
               aria-label="Previous match"
-              className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
+              className="mobile-tap-target rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
             >
               <ChevronUp className="w-4 h-4" />
             </button>
@@ -1350,7 +1533,7 @@ export function MobileApp(): React.ReactElement {
               onClick={() => handleFindStep(true)}
               disabled={findMatch.total === 0}
               aria-label="Next match"
-              className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
+              className="mobile-tap-target rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] disabled:opacity-30 mobile-touch"
             >
               <ChevronDown className="w-4 h-4" />
             </button>
@@ -1358,7 +1541,7 @@ export function MobileApp(): React.ReactElement {
               type="button"
               onClick={handleCloseFindBar}
               aria-label="Close find in page"
-              className="p-1.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+              className="mobile-tap-target rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1381,9 +1564,15 @@ export function MobileApp(): React.ReactElement {
       {/* Main Viewport */}
       <main
         ref={contentRef}
-        className="order-1 mobile-safe-top flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)]"
+        className={`flex-1 min-w-0 min-h-0 relative overflow-hidden bg-[var(--priva-bg)] ${
+          isBottomOmnibox ? 'order-1 mobile-safe-top' : 'order-2'
+        }`}
       >
-        {isInternal ? renderInternalPage() : renderExternalViewport()}
+        {isInternal ? (
+          <Suspense fallback={<PageLoadingFallback />}>{renderInternalPage()}</Suspense>
+        ) : (
+          renderExternalViewport()
+        )}
       </main>
 
       {/* Bottom Thumb Navigation Bar (swipe left/right to switch tabs, swipe up for tab grid) */}
@@ -1487,7 +1676,7 @@ export function MobileApp(): React.ReactElement {
                   type="button"
                   onClick={() => setShowTabSwitcher(false)}
                   aria-label="Close tab switcher"
-                  className="p-2 rounded-xl bg-[var(--priva-surface)] border border-[var(--priva-border)] mobile-touch"
+                  className="mobile-tap-target rounded-xl bg-[var(--priva-surface)] border border-[var(--priva-border)] mobile-touch"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1509,7 +1698,7 @@ export function MobileApp(): React.ReactElement {
                     type="button"
                     onClick={() => setTabSearch('')}
                     aria-label="Clear tab search"
-                    className="text-[var(--priva-text-muted)]"
+                    className="mobile-tap-target text-[var(--priva-text-muted)] mobile-touch"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1593,7 +1782,7 @@ export function MobileApp(): React.ReactElement {
                             void window.priva.tabs.close(tab.id);
                           }}
                           aria-label={`Close ${tab.title || 'tab'}`}
-                          className="-m-1 p-2.5 rounded-lg text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
+                          className="mobile-tap-target rounded-lg bg-[var(--priva-bg)]/70 text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -1660,7 +1849,7 @@ export function MobileApp(): React.ReactElement {
                 type="button"
                 onClick={() => setShowMenuSheet(false)}
                 aria-label="Close menu"
-                className="p-2 rounded-xl text-[var(--priva-text-muted)] mobile-touch"
+                className="mobile-tap-target rounded-xl text-[var(--priva-text-muted)] mobile-touch"
               >
                 <X className="w-4 h-4" />
               </button>

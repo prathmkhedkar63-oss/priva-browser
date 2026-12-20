@@ -1,6 +1,8 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 export interface PrivaNativeBrowserPlugin {
+  setBackAction(options: { action: string }): Promise<void>;
+  setSystemBarTheme(options: { dark: boolean }): Promise<void>;
   syncPrivacyConfig(options: {
     shieldsEnabled: boolean;
     blockAds: boolean;
@@ -82,6 +84,19 @@ export interface PrivaNativeBrowserPlugin {
   addListener(
     eventName: 'sslError',
     listenerFunc: (data: { tabId: string; url: string; error: string }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'navigationError',
+    listenerFunc: (data: {
+      tabId: string;
+      url: string;
+      errorCode: number;
+      description: string;
+    }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'hardwareBackPressed',
+    listenerFunc: (data: { action: string }) => void
   ): Promise<PluginListenerHandle>;
 }
 

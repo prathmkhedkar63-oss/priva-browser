@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { HistoryEntry } from '../../shared/types';
 import { isValidHttpOrInternalUrl } from '../../shared/ipc';
+import type { ImportedHistoryEntry } from '../../shared/historyTransfer';
 import { isInternalUrl } from '../../shared/url';
 import type { PrivaDatabase } from '../storage/database';
 
@@ -36,6 +37,13 @@ export class HistoryService {
     const rows = this.db.all<HistoryRow>(
       'SELECT id, url, title, favicon, visited_at, visit_count FROM history ORDER BY visited_at DESC LIMIT ?',
       safeLimit
+    );
+    return rows.map(rowToHistory);
+  }
+
+  public exportEntries(): HistoryEntry[] {
+    const rows = this.db.all<HistoryRow>(
+      'SELECT id, url, title, favicon, visited_at, visit_count FROM history ORDER BY visited_at DESC'
     );
     return rows.map(rowToHistory);
   }
@@ -134,5 +142,31 @@ export class HistoryService {
     const cutoff = now - offsets[range];
     const res = this.db.run('DELETE FROM history WHERE visited_at >= ?', cutoff);
     return Number(res.changes);
+  }
+
+  public importEntries(entries: ImportedHistoryEntry[]): number {
+    let imported = 0;
+    this.db.transaction(() => {
+      for (const entry of entries) {
+        if (!isValidHttpOrInternalUrl(entry.url) || isInternalUrl(entry.url)) continue;
+        const existing = this.db.get<{ id: string }>(
+          'SELECT id FROM history WHERE url = ?',
+          entry.url
+        );
+        if (existing) continue;
+
+        this.db.run(
+          'INSERT INTO history (id, url, title, favicon, visited_at, visit_count) VALUES (?, ?, ?, ?, ?, ?)',
+          crypto.randomUUID(),
+          entry.url,
+          entry.title,
+          entry.favicon ?? null,
+          entry.visitedAt,
+          entry.visitCount
+        );
+        imported += 1;
+      }
+    });
+    return imported;
   }
 }

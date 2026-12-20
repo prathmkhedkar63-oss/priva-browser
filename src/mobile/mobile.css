@@ -35,6 +35,7 @@ body,
 .mobile-touch {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  min-height: 44px;
 }
 
 .mobile-tap-target {
@@ -124,6 +125,16 @@ body,
 .mobile-omnibox-bottom .mobile-engine-popover {
   top: auto;
   bottom: 3.35rem;
+}
+
+.mobile-omnibox-bottom .mobile-omnibox-popover {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.mobile-omnibox-popover {
+  display: flex;
+  flex-direction: column;
 }
 
 .mobile-omnibox-bottom .mobile-progress-track {

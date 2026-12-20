@@ -8,10 +8,12 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private View rootView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -27,7 +29,7 @@ public class MainActivity extends BridgeActivity {
 
         // Apply exact system bar, display cutout, and soft keyboard (IME) insets
         // so content never slides under the status bar, notification shade, or bottom nav bar.
-        View rootView = findViewById(android.R.id.content);
+        rootView = findViewById(android.R.id.content);
         if (rootView != null) {
             rootView.setBackgroundColor(bgColor);
             ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
@@ -40,6 +42,7 @@ public class MainActivity extends BridgeActivity {
             });
             ViewCompat.requestApplyInsets(rootView);
         }
+        setSystemBarTheme(true);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -57,5 +60,15 @@ public class MainActivity extends BridgeActivity {
                 setEnabled(true);
             }
         });
+    }
+
+    public void setSystemBarTheme(boolean dark) {
+        if (rootView != null) {
+            rootView.setBackgroundColor(Color.parseColor(dark ? "#09090B" : "#FAFAFA"));
+        }
+        WindowInsetsControllerCompat controller =
+            new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(!dark);
+        controller.setAppearanceLightNavigationBars(!dark);
     }
 }

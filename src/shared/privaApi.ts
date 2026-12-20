@@ -77,6 +77,8 @@ export interface PrivaAPI {
     search: (query: string) => Promise<HistoryEntry[]>;
     delete: (id: string) => Promise<void>;
     clearRange: (range: 'hour' | 'day' | 'week' | 'all') => Promise<void>;
+    importJson: () => Promise<{ imported: number }>;
+    exportJson: () => Promise<{ exported: boolean; path?: string }>;
   };
   downloads: {
     list: () => Promise<DownloadItemInfo[]>;

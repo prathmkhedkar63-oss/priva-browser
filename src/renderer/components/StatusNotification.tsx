@@ -48,7 +48,7 @@ export const StatusNotification: React.FC = () => {
   };
 
   return (
-    <div className="fixed top-3 left-3 right-3 sm:top-auto sm:left-auto sm:bottom-4 sm:right-4 sm:w-80 z-[60] flex flex-col gap-2 pointer-events-none">
+    <div className="fixed top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 right-3 sm:top-auto sm:left-auto sm:bottom-4 sm:right-4 sm:w-80 z-[60] flex flex-col gap-2 pointer-events-none">
       {notifications.map((n) => (
         <div
           key={n.id}
@@ -67,7 +67,7 @@ export const StatusNotification: React.FC = () => {
             type="button"
             onClick={() => dismiss(n.id)}
             aria-label="Dismiss notification"
-            className="text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] p-0.5 rounded transition-colors"
+            className="min-h-11 min-w-11 text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] rounded transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { History, Search, Trash2 } from 'lucide-react';
+import { Download, History, Search, Trash2, Upload } from 'lucide-react';
 import type { HistoryEntry } from '../../shared/types';
 import { SiteFavicon } from '../components/SiteFavicon';
 
@@ -11,6 +11,7 @@ export interface HistoryPageProps {
 export const HistoryPage: React.FC<HistoryPageProps> = ({ activeTabId, onNavigate }) => {
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [query, setQuery] = useState('');
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
 
   const loadHistory = async (searchQuery = '') => {
     try {
@@ -49,8 +50,50 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ activeTabId, onNavigat
   };
 
   const handleClearRange = async (range: 'hour' | 'day' | 'week' | 'all') => {
-    await window.priva.history.clearRange(range);
-    await loadHistory(query);
+    try {
+      await window.priva.history.clearRange(range);
+      setNotice(null);
+      await loadHistory(query);
+    } catch (error) {
+      setNotice({
+        text: error instanceof Error ? error.message : 'Could not clear browsing history.',
+        error: true,
+      });
+    }
+  };
+
+  const handleImport = async () => {
+    try {
+      const { imported } = await window.priva.history.importJson();
+      setNotice({
+        text: imported
+          ? `Imported ${imported} ${imported === 1 ? 'history entry' : 'history entries'}.`
+          : 'No new history entries were imported.',
+        error: false,
+      });
+      await loadHistory(query);
+    } catch (error) {
+      setNotice({
+        text: error instanceof Error ? error.message : 'Could not import browsing history.',
+        error: true,
+      });
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const { exported } = await window.priva.history.exportJson();
+      setNotice(
+        exported
+          ? { text: 'Browsing history exported.', error: false }
+          : { text: 'History export was cancelled.', error: false }
+      );
+    } catch (error) {
+      setNotice({
+        text: error instanceof Error ? error.message : 'Could not export browsing history.',
+        error: true,
+      });
+    }
   };
 
   return (
@@ -70,6 +113,22 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ activeTabId, onNavigat
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleImport()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-surface)] hover:border-purple-500/40 transition-colors"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Import JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExport()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-surface)] hover:border-purple-500/40 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export JSON
+            </button>
             {(['hour', 'day', 'week', 'all'] as const).map((range) => (
               <button
                 key={range}
@@ -92,6 +151,15 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ activeTabId, onNavigat
             ))}
           </div>
         </div>
+
+        {notice && (
+          <p
+            role={notice.error ? 'alert' : 'status'}
+            className={`text-xs ${notice.error ? 'text-red-400' : 'text-[var(--priva-text-muted)]'}`}
+          >
+            {notice.text}
+          </p>
+        )}
 
         {/* Search */}
         <div className="flex items-center gap-2.5 px-3.5 h-10 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)]">

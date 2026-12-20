@@ -10,6 +10,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import type { DownloadItemInfo } from '../../shared/types';
+import { Card, EmptyState } from '../ui';
 
 function formatBytes(bytes: number): string {
   if (bytes <= 0) return '0 B';
@@ -20,12 +21,39 @@ function formatBytes(bytes: number): string {
 
 export const DownloadsPage: React.FC = () => {
   const [downloads, setDownloads] = useState<DownloadItemInfo[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void window.priva.downloads.list().then(setDownloads).catch(() => {});
-    const unsub = window.priva.downloads.onUpdated(setDownloads);
-    return unsub;
+    let active = true;
+    void window.priva.downloads
+      .list()
+      .then((items) => {
+        if (active) setDownloads(items);
+      })
+      .catch((caught: unknown) => {
+        if (active) {
+          setError(caught instanceof Error ? caught.message : 'Unable to load downloads.');
+        }
+      });
+    const unsub = window.priva.downloads.onUpdated((items) => {
+      if (!active) return;
+      setDownloads(items);
+      setError(null);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
+
+  const runDownloadAction = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+      setError(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The download action could not be completed.');
+    }
+  };
 
   return (
     <div className="h-full w-full overflow-y-auto bg-[var(--priva-bg)] text-[var(--priva-text)] p-4 sm:p-6">
@@ -45,7 +73,7 @@ export const DownloadsPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => void window.priva.downloads.clearHistory()}
+            onClick={() => void runDownloadAction(() => window.priva.downloads.clearHistory())}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-surface)] hover:border-purple-500/40 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5 text-[var(--priva-text-muted)]" />
@@ -53,10 +81,19 @@ export const DownloadsPage: React.FC = () => {
           </button>
         </div>
 
-        {downloads.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] text-xs text-[var(--priva-text-muted)]">
-            No downloads yet.
+        {error && (
+          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {error}
           </div>
+        )}
+
+        {downloads.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No downloads yet"
+              description="Files you download from pages will appear here with their progress and available actions."
+            />
+          </Card>
         ) : (
           <div className="space-y-3">
             {downloads.map((dl) => {
@@ -68,9 +105,9 @@ export const DownloadsPage: React.FC = () => {
                   : 0;
 
               return (
-                <div
+                <Card
                   key={dl.id}
-                  className="p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] space-y-2.5"
+                  className="space-y-2.5 p-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
@@ -126,7 +163,7 @@ export const DownloadsPage: React.FC = () => {
                       {dl.state === 'progressing' && (
                         <button
                           type="button"
-                          onClick={() => void window.priva.downloads.pause(dl.id)}
+                          onClick={() => void runDownloadAction(() => window.priva.downloads.pause(dl.id))}
                           className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--priva-bg)] hover:bg-[var(--priva-surface-elevated)] text-[var(--priva-text)]"
                         >
                           <Pause className="w-3 h-3" />
@@ -136,7 +173,7 @@ export const DownloadsPage: React.FC = () => {
                       {dl.state === 'paused' && dl.canResume && (
                         <button
                           type="button"
-                          onClick={() => void window.priva.downloads.resume(dl.id)}
+                          onClick={() => void runDownloadAction(() => window.priva.downloads.resume(dl.id))}
                           className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/20 text-purple-300 hover:bg-purple-600/30"
                         >
                           <Play className="w-3 h-3" />
@@ -146,7 +183,7 @@ export const DownloadsPage: React.FC = () => {
                       {(dl.state === 'progressing' || dl.state === 'paused') && (
                         <button
                           type="button"
-                          onClick={() => void window.priva.downloads.cancel(dl.id)}
+                          onClick={() => void runDownloadAction(() => window.priva.downloads.cancel(dl.id))}
                           className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25"
                         >
                           <X className="w-3 h-3" />
@@ -157,7 +194,7 @@ export const DownloadsPage: React.FC = () => {
                         <>
                           <button
                             type="button"
-                            onClick={() => void window.priva.downloads.openFile(dl.id)}
+                            onClick={() => void runDownloadAction(() => window.priva.downloads.openFile(dl.id))}
                             className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/20 text-purple-300 hover:bg-purple-600/30"
                           >
                             <ExternalLink className="w-3 h-3" />
@@ -165,7 +202,7 @@ export const DownloadsPage: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => void window.priva.downloads.showInFolder(dl.id)}
+                            onClick={() => void runDownloadAction(() => window.priva.downloads.showInFolder(dl.id))}
                             className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--priva-bg)] hover:bg-[var(--priva-surface-elevated)] text-[var(--priva-text)]"
                           >
                             <FolderOpen className="w-3 h-3" />
@@ -175,7 +212,7 @@ export const DownloadsPage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                </div>
+                </Card>
               );
             })}
           </div>

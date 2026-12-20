@@ -19,6 +19,7 @@ import type {
 import { SEARCH_ENGINES } from '../../shared/defaults';
 import { getEngineColor, getEngineShortLabel } from '../../shared/favicons';
 import { SiteFavicon } from '../components/SiteFavicon';
+import { Button, IconButton } from '../ui';
 import privaLogo from '../../../assets/priva-logo.svg';
 
 export interface NewTabPageProps {
@@ -46,7 +47,33 @@ const WALLPAPER_PRESETS: Record<string, { label: string; className: string }> = 
     className:
       'bg-[linear-gradient(180deg,_rgba(124,58,237,0.12)_0%,_var(--priva-bg)_55%)]',
   },
+  lagoon: {
+    label: 'Blue Lagoon',
+    className:
+      'bg-[radial-gradient(ellipse_at_15%_15%,_rgba(14,165,233,0.24),_transparent_48%),radial-gradient(ellipse_at_85%_85%,_rgba(20,184,166,0.18),_var(--priva-bg)_65%)]',
+  },
+  dusk: {
+    label: 'Violet Dusk',
+    className:
+      'bg-[radial-gradient(ellipse_at_50%_0%,_rgba(192,132,252,0.26),_transparent_52%),linear-gradient(180deg,_rgba(30,27,75,0.18),_var(--priva-bg)_80%)]',
+  },
+  rose: {
+    label: 'Rose Horizon',
+    className:
+      'bg-[radial-gradient(ellipse_at_20%_80%,_rgba(244,63,94,0.18),_transparent_48%),radial-gradient(ellipse_at_90%_15%,_rgba(217,70,239,0.2),_var(--priva-bg)_70%)]',
+  },
+  forest: {
+    label: 'Quiet Forest',
+    className:
+      'bg-[radial-gradient(ellipse_at_80%_10%,_rgba(16,185,129,0.2),_transparent_48%),radial-gradient(ellipse_at_15%_85%,_rgba(34,197,94,0.12),_var(--priva-bg)_70%)]',
+  },
+  daily: {
+    label: 'Daily Rotation',
+    className: 'bg-[var(--priva-bg)]',
+  },
 };
+
+const DAILY_WALLPAPERS = ['aurora', 'nebula', 'lagoon', 'dusk', 'rose', 'forest'];
 
 export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate }) => {
   const [now, setNow] = useState(() => new Date());
@@ -127,8 +154,15 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
   };
 
   const wallpaperKey = settings?.appearance.wallpaper ?? 'aurora';
+  const dayNumber = Math.floor(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000
+  );
+  const activeWallpaperKey =
+    wallpaperKey === 'daily'
+      ? DAILY_WALLPAPERS[((dayNumber % DAILY_WALLPAPERS.length) + DAILY_WALLPAPERS.length) % DAILY_WALLPAPERS.length]
+      : wallpaperKey;
   const wallpaperClass =
-    WALLPAPER_PRESETS[wallpaperKey]?.className ?? WALLPAPER_PRESETS.aurora.className;
+    WALLPAPER_PRESETS[activeWallpaperKey]?.className ?? WALLPAPER_PRESETS.aurora.className;
   const engine =
     SEARCH_ENGINES[settings?.general.searchEngine ?? 'google'] ??
     SEARCH_ENGINES.google;
@@ -397,46 +431,50 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
                 onChange={(e) => setNewUrl(e.target.value)}
                 className="flex-1 min-w-0 px-3 py-1.5 rounded-lg text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)] focus:outline-none focus:border-purple-500"
               />
-              <button
+              <Button
                 type="submit"
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#7C3AED] hover:bg-[#A855F7] text-white transition-colors"
+                variant="primary"
+                size="sm"
               >
                 Save
-              </button>
+              </Button>
             </form>
           )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
             {shortcuts.map((sc) => (
-              <div
+              <article
                 key={sc.id}
-                onClick={() => void navigate(sc.url)}
-                className="group relative flex flex-col items-center justify-center p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/75 hover:bg-[var(--priva-surface)] hover:border-purple-500/40 cursor-pointer transition-all"
+                className="group relative flex min-h-32 flex-col items-center justify-center rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/75 hover:bg-[var(--priva-surface)] hover:border-purple-500/40 transition-all"
               >
-                <button
-                  type="button"
+                <IconButton
                   onClick={(e) => {
                     e.stopPropagation();
                     void handleRemoveShortcut(sc.id);
                   }}
-                  title="Remove shortcut"
-                  className="opacity-0 group-hover:opacity-100 absolute top-1.5 right-1.5 p-1 rounded-md text-[var(--priva-text-muted)] hover:text-red-400 hover:bg-red-500/10 transition-all"
+                  aria-label={`Remove ${sc.title} shortcut`}
+                  className="absolute right-0.5 top-0.5 bg-[var(--priva-surface)]/90 text-[var(--priva-text-muted)] hover:text-red-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="h-4 w-4" />
+                </IconButton>
+                <button
+                  type="button"
+                  aria-label={`Open ${sc.title}`}
+                  onClick={() => void navigate(sc.url)}
+                  className="flex min-h-32 w-full flex-col items-center justify-center rounded-2xl p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--priva-accent)]"
+                >
+                  <div className="mb-2 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]">
+                    <SiteFavicon
+                      url={sc.url}
+                      title={sc.title}
+                      size={22}
+                      className="h-5 w-5 rounded object-contain"
+                      fallbackClassName="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-600/20 text-xs font-bold text-purple-300"
+                    />
+                  </div>
+                  <span className="max-w-full truncate text-xs font-medium">{sc.title}</span>
                 </button>
-                <div className="w-10 h-10 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] flex items-center justify-center mb-2 overflow-hidden">
-                  <SiteFavicon
-                    url={sc.url}
-                    title={sc.title}
-                    size={22}
-                    className="w-5 h-5 rounded object-contain"
-                    fallbackClassName="w-7 h-7 rounded-lg bg-purple-600/20 text-purple-300 text-xs font-bold flex items-center justify-center"
-                  />
-                </div>
-                <span className="text-xs font-medium truncate max-w-full">
-                  {sc.title}
-                </span>
-              </div>
+              </article>
             ))}
           </div>
         </section>

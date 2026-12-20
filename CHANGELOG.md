@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0
+- History: Add JSON import/export on desktop and Android; validate imported web URLs, skip duplicates and internal/private URLs, and enforce backup size and entry limits.
+- UI: Add a shared local Inter design system, daily new-tab wallpaper rotation, accessible shortcut controls, and clearer download errors and empty states.
+- Performance: Split secondary pages into lazy-loaded routes and add mobile/desktop chunk reports; mobile initial entry plus preloads fell from 106.8 KB to 90.1 KB gzip (15.7%), below the 250 KB target.
+- Performance: Coalesce same-tick mobile tab updates, batch privacy-stat notifications, and throttle native progress updates; Android metrics no longer present estimated memory or zero CPU as measured values.
+- Privacy: Stop sending UI-only favicon lookups to Google's external favicon service; use same-origin or already-local icons with an initials fallback.
+- Android: Add automatic top-bar placement on tablets and bottom placement on phones, with a saved Top/Bottom/Automatic setting and popovers opening into available space.
+- Android: Show retryable DNS/network error pages and synchronize status/navigation bar icon contrast with the selected light or dark theme.
+- Mobile UI: Include mobile sources in Tailwind scanning so production flex ordering and the one-handed bottom omnibox layout are applied correctly.
+- Android: Route hardware Back through open sheets, find controls, omnibox popovers, page history, new tab, and tab closing before minimizing; refresh native WebView bounds on keyboard, viewport, and orientation changes.
+- Mobile: Add app/internal-page recovery boundaries and keep permission prompts and notifications clear of safe areas and the bottom omnibox.
+- Android: Restore the correct native WebView after closing the active tab, including when a new tab must be created.
+- Build: Added React Hooks linting, normalized text line endings, and removed Node module-type warnings from lint and CSS config loading.
+- Release: Derive Android version from package metadata, publish release notes from this entry, and include an APK SHA-256 checksum.
+
 ## 1.4.6
 - Privacy: Remove known ad and player overlay elements at initial load and after DOM changes; structured diagnostics include selector path, timestamp, and quick selector reappearances.
 - Privacy: Show the full blocked request URL and matched filter rule in the Privacy Dashboard; log popup blocks with their rule.

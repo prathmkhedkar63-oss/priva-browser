@@ -93,6 +93,32 @@ describe('Mobile PrivaBridge (installMobilePrivaBridge)', () => {
     unsubscribe();
   });
 
+  it('creates an active new-tab page when the final tab is closed', async () => {
+    const api = installMobilePrivaBridge(storage);
+    const [initialTab] = await api.tabs.list();
+
+    await api.tabs.close(initialTab.id);
+
+    const tabs = await api.tabs.list();
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0].url).toBe('priva://newtab');
+    expect(tabs[0].active).toBe(true);
+  });
+
+  it('coalesces tab snapshots emitted in the same event-loop turn', async () => {
+    const api = installMobilePrivaBridge(storage);
+    const snapshots: TabInfo[][] = [];
+    api.tabs.onStateChanged((tabs) => snapshots.push(tabs));
+
+    await Promise.all([
+      api.tabs.create({ url: 'https://one.example' }),
+      api.tabs.create({ url: 'https://two.example' }),
+    ]);
+
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0]).toHaveLength(3);
+  });
+
   it('isolates private tab history and does not persist private tabs or closed private tabs', async () => {
     const api = installMobilePrivaBridge(storage);
 
