@@ -36,14 +36,14 @@
 
 ## Features
 
-- **Native Browsing Experience**: Real Chromium browsing on Desktop and a built-in native WebView on Android (pages stay inside PRIVA instead of jumping to another browser).
-- **Network Ad & Tracker Blocking**: Request-level filtering supporting EasyList, EasyPrivacy, custom filter lists, per-site shield toggles, and an allowlist.
-- **Ephemeral Private Mode**: Separate isolated session, cache, and storage with no history or private download persistence.
-- **Privacy Controls**: Third-party cookie blocking, referrer policy settings, WebRTC IP handling options, HTTPS preference, strict certificate validation, and DNS-over-HTTPS (Cloudflare, Quad9, Mullvad, or custom).
-- **Site Permissions**: Camera, microphone, location, notifications, clipboard, and popup prompts denied by default until approved once or per site.
-- **Built-in Video Player**: Custom HTML5 player (`priva://player`) supporting local files, speed control (`0.25x`–`2x`), subtitles (`.vtt`/`.srt`), Picture-in-Picture, and playback resume.
-- **Bookmarks, History & Downloads**: Local SQLite storage on desktop, Netscape HTML bookmark import/export, time-range history clearing, and pause/resume download controls.
-- **Custom Themes**: Dark, Light, and System themes with configurable purple/custom accent colors.
+- **Native Browsing Experience**: Real Chromium browsing on Desktop and a built-in native WebView on Android with fullscreen HTML5 video support (pages stay inside PRIVA instead of jumping to another browser).
+- **Network Ad, Tracker & Streaming Ad Blocking**: Request-level filtering supporting EasyList, EasyPrivacy, custom filter lists, streaming pre-roll/VAST/popunder blocking, cosmetic ad-slot hiding, per-site shield toggles, and an allowlist — while keeping real video CDNs allowlisted.
+- **Modern UI & Themes**: Website favicons everywhere, Google default search engine with one-tap badge switcher (DuckDuckGo, Brave, Startpage, or Custom), Dark/Light/AMOLED/System themes, and Force Dark Sites.
+- **Desktop Power Features**: Unified single-strip tab bar, vertical tabs layout, tab groups, live Privacy Shield ring on New Tab, Command Palette (`Ctrl+K`), Reader Mode, Find in Page (`Ctrl+F`), Zoom memory, and session restore.
+- **Android Mobile UX**: Thumb-friendly bottom omnibox (switchable to Top) with keyboard auto-resize, swipe left/right to switch tabs, swipe up for a searchable/filterable tab grid, and in-place release-signed APK updates.
+- **Ephemeral Private Mode & Panic Wipe**: Isolated session, cache, and storage with no history or private download persistence, Clean Tracking Links (`utm_*`, `fbclid`, `gclid`), and one-tap Panic Wipe (`Ctrl+Shift+Backspace`).
+- **Privacy & Site Controls**: Third-party cookie blocking, referrer policy settings, WebRTC IP handling options, HTTPS preference, strict certificate validation, DoH (Cloudflare, Quad9, Mullvad, or custom), and permission prompts denied by default.
+- **Built-in Video Player, Bookmarks & Downloads**: Custom HTML5 player (`priva://player`) with speed control (`0.25x`–`2x`), subtitles (`.vtt`/`.srt`), PiP, local SQLite bookmarks/history, Netscape HTML import/export, and download management.
 
 ---
 
@@ -53,7 +53,7 @@ Grab the latest builds from [**Releases**](https://github.com/prathmkhedkar63-os
 
 | Platform | Asset |
 | --- | --- |
-| Android (API 26+) | `PRIVA-v1.3.1-android-debug.apk` ([latest](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest)) |
+| Android (API 26+) | `PRIVA-v1.4.3-android-release.apk` ([latest](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest)) — signed release APK (supports in-place updates) |
 | Windows 10/11 (x64) | `PRIVA-1.0.0-win.zip` ([v1.0.0](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0)) |
 
 ---
