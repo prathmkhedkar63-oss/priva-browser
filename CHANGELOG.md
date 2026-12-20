@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.5.0
+- Android: Route hardware Back through open sheets, find controls, omnibox popovers, page history, new tab, and tab closing before minimizing; refresh native WebView bounds on keyboard, viewport, and orientation changes.
+- Mobile: Add app/internal-page recovery boundaries and keep permission prompts and notifications clear of safe areas and the bottom omnibox.
+- Android: Restore the correct native WebView after closing the active tab, including when a new tab must be created.
 - Build: Added React Hooks linting, normalized text line endings, and removed Node module-type warnings from lint and CSS config loading.
 - Release: Derive Android version from package metadata, publish release notes from this entry, and include an APK SHA-256 checksum.
 

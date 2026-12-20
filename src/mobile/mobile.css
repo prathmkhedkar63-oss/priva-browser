@@ -26,6 +26,7 @@ body,
 .mobile-touch {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  min-height: 44px;
 }
 
 .mobile-tap-target {

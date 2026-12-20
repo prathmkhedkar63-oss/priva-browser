@@ -1,5 +1,6 @@
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
 import { buildPageScript } from '../shared/pageScripts';
+import { getNavigationErrorMessage } from './navigationErrorMessage';
 import {
   DEFAULT_FILTER_LISTS,
   DEFAULT_SETTINGS,
@@ -1056,7 +1057,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         }
 
         if (tabs.length === 0) {
-          createTabInternal({ url: 'priva://newtab', active: true }, false);
+          createTabInternal({ url: 'priva://newtab', active: true });
           return;
         }
 
@@ -1064,6 +1065,9 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
           const nextIdx = Math.min(index, tabs.length - 1);
           for (const t of tabs) t.active = false;
           tabs[nextIdx].active = true;
+          if (isNativePlatform()) {
+            void PrivaNativeBrowser.switchTab({ tabId: tabs[nextIdx].id });
+          }
         }
 
         emitTabsChanged();
@@ -2042,6 +2046,9 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         target.url = data.url;
         target.securityState = computeSecurityState(data.url);
       }
+      if (data.isLoading) {
+        target.error = undefined;
+      }
       if (data.title) {
         target.title = data.title;
       }
@@ -2128,6 +2135,16 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         'Untrusted Certificate Blocked',
         `PRIVA blocked an untrusted TLS certificate for ${data.url || 'this site'}.`
       );
+    });
+
+    void PrivaNativeBrowser.addListener('navigationError', (data) => {
+      const target = tabs.find((t) => t.id === data.tabId);
+      if (!target) return;
+      target.url = data.url || target.url;
+      target.error = getNavigationErrorMessage(Number(data.errorCode));
+      target.isLoading = false;
+      target.securityState = 'warning';
+      emitTabsChanged();
     });
   }
 

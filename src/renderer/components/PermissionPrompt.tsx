@@ -64,7 +64,7 @@ export const PermissionPrompt: React.FC<PermissionPromptProps> = ({
   };
 
   return (
-    <div className="fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[380px] max-w-[92vw] rounded-2xl border border-purple-500/30 bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl p-4 text-[var(--priva-text)] transition-all">
+    <div className="fixed top-[calc(env(safe-area-inset-top)+1rem)] md:top-24 left-1/2 -translate-x-1/2 z-50 w-[380px] max-w-[92vw] max-h-[80dvh] overflow-y-auto rounded-2xl border border-purple-500/30 bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl p-4 text-[var(--priva-text)] transition-all">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-purple-600/15 border border-purple-500/25 flex items-center justify-center shrink-0">
@@ -81,7 +81,7 @@ export const PermissionPrompt: React.FC<PermissionPromptProps> = ({
           type="button"
           onClick={() => handleDecision('deny')}
           aria-label="Close permission prompt"
-          className="text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] p-1 rounded-lg transition-colors"
+          className="min-h-11 min-w-11 text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] rounded-lg transition-colors"
         >
           <X className="w-3.5 h-3.5" />
         </button>

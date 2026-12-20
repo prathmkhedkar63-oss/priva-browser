@@ -65,6 +65,7 @@ public class PrivaBrowserPlugin extends Plugin {
     private volatile boolean preferHttps = true;
     private volatile String pageScript = "";
     private volatile boolean wipeOnExit = false;
+    private volatile String backAction = "minimize";
 
     private String activeTabId = null;
     private boolean containerVisible = false;
@@ -145,6 +146,36 @@ public class PrivaBrowserPlugin extends Plugin {
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Failed to update WebView privacy config", e);
+            }
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setBackAction(PluginCall call) {
+        String action = call.getString("action", "minimize");
+        if (
+            "close-tab-switcher".equals(action) ||
+            "close-menu".equals(action) ||
+            "close-find".equals(action) ||
+            "close-popover".equals(action) ||
+            "dismiss-input".equals(action) ||
+            "navigate-back".equals(action) ||
+            "go-to-new-tab".equals(action) ||
+            "close-tab".equals(action) ||
+            "minimize".equals(action)
+        ) {
+            backAction = action;
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setSystemBarTheme(PluginCall call) {
+        boolean dark = call.getBoolean("dark", true);
+        getActivity().runOnUiThread(() -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).setSystemBarTheme(dark);
             }
         });
         call.resolve();
@@ -467,6 +498,12 @@ public class PrivaBrowserPlugin extends Plugin {
             hideCustomVideoView();
             return true;
         }
+        if (!"minimize".equals(backAction)) {
+            JSObject payload = new JSObject();
+            payload.put("action", backAction);
+            notifyListeners("hardwareBackPressed", payload);
+            return true;
+        }
         if (!containerVisible || activeTabId == null) {
             return false;
         }
@@ -708,6 +745,25 @@ public class PrivaBrowserPlugin extends Plugin {
                 }
                 injectPageScript(view, url);
                 emitNavState(tabId, view, false);
+            }
+
+            @Override
+            public void onReceivedError(
+                WebView view,
+                WebResourceRequest request,
+                WebResourceError error
+            ) {
+                super.onReceivedError(view, request, error);
+                if (request == null || !request.isForMainFrame() || error == null) return;
+                JSObject payload = new JSObject();
+                payload.put("tabId", tabId);
+                payload.put("url", request.getUrl() != null ? request.getUrl().toString() : "");
+                payload.put("errorCode", error.getErrorCode());
+                payload.put(
+                    "description",
+                    error.getDescription() != null ? error.getDescription().toString() : ""
+                );
+                notifyListeners("navigationError", payload);
             }
 
             @Override
