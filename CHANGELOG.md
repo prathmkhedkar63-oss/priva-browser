@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3
+- **Optical Logo Re-centering**: Cropped and centered the `bv3` prism logo by its solid optical core (`alpha > 100`, brightness-trimmed) across `assets/priva-logo*`, `build/icon.*`, Android `mipmap-*` & `splash.png`, and GitHub GIFs.
+- **Android 13+ Monochrome Adaptive Icon**: Added `ic_launcher_monochrome.png` and `<monochrome>` support in `ic_launcher.xml` and `ic_launcher_round.xml` for Material You themed home-screen icons.
+
 ## 1.6.2
 - **Android Permissions & File Picker**: Added `CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION`, `POST_NOTIFICATIONS`, and media/storage permissions in `AndroidManifest.xml`, first-launch permission prompt in `MainActivity`, and WebView `onPermissionRequest`, `onGeolocationPermissionsShowPrompt`, and `onShowFileChooser` handlers.
 - **Performance & Lag Fixes**: Isolated the New Tab 1-second clock tick into `<NewTabClock />`, enabled `LAYER_TYPE_HARDWARE` on Android WebViews, throttled native `setBounds` updates with `requestAnimationFrame`, and reduced mobile backdrop blur overhead for 60fps scrolling.
