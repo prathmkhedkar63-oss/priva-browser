@@ -9,8 +9,24 @@ import {
   Bookmark,
   SlidersHorizontal,
   History,
+  LayoutGrid,
+  BookOpen,
+  Glasses,
+  ChevronRight,
+  Trash2,
+  FileText,
+  Layers,
+  Scissors,
+  FileImage,
+  ShieldCheck,
+  ScanLine,
+  RotateCw,
+  Stamp,
+  Minimize2,
+  PenTool,
 } from 'lucide-react';
 import type {
+  BookmarkItem,
   HistoryEntry,
   PrivaSettings,
   PrivacyStats,
@@ -18,6 +34,7 @@ import type {
 } from '../../shared/types';
 import { SEARCH_ENGINES } from '../../shared/defaults';
 import { getEngineColor, getEngineShortLabel } from '../../shared/favicons';
+import { getHostnameSafe } from '../../shared/url';
 import { SiteFavicon } from '../components/SiteFavicon';
 import { Button, IconButton } from '../ui';
 import privaLogo from '../../../assets/priva-logo.svg';
@@ -80,8 +97,10 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
   const [query, setQuery] = useState('');
   const [settings, setSettings] = useState<PrivaSettings | null>(null);
   const [shortcuts, setShortcuts] = useState<ShortcutItem[]>([]);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [recentHistory, setRecentHistory] = useState<HistoryEntry[]>([]);
   const [stats, setStats] = useState<PrivacyStats | null>(null);
+  const [activeHubTab, setActiveHubTab] = useState<'start' | 'bookmarks' | 'reading' | 'history'>('start');
   const [showAddShortcut, setShowAddShortcut] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newUrl, setNewUrl] = useState('');
@@ -95,7 +114,8 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
   useEffect(() => {
     void window.priva.settings.get().then(setSettings).catch(() => {});
     void window.priva.shortcuts.get().then(setShortcuts).catch(() => {});
-    void window.priva.history.list(6).then(setRecentHistory).catch(() => {});
+    void window.priva.bookmarks.list().then(setBookmarks).catch(() => {});
+    void window.priva.history.list(12).then(setRecentHistory).catch(() => {});
     void window.priva.privacy.getStats().then(setStats).catch(() => {});
 
     const unsub = window.priva.privacy.onStatsUpdated(setStats);
@@ -196,15 +216,42 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
       className={`h-full w-full overflow-y-auto ${wallpaperClass} text-[var(--priva-text)] px-4 sm:px-6 py-5 sm:py-10 transition-colors`}
     >
       <div className="max-w-4xl mx-auto flex flex-col items-center">
-        {/* Top-right Quick Settings Toggle */}
-        <div className="w-full flex justify-end mb-4">
+        {/* Top Floating Segmented Glass Pill + Customize */}
+        <div className="w-full flex items-center justify-between gap-2 mb-5">
+          <div className="priva-glass-pill inline-flex items-center p-1 rounded-full gap-0.5">
+            {(
+              [
+                { id: 'start', label: 'Start', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
+                { id: 'bookmarks', label: 'Bookmarks', icon: <BookOpen className="w-3.5 h-3.5" /> },
+                { id: 'reading', label: 'Reading List', icon: <Glasses className="w-3.5 h-3.5" /> },
+                { id: 'history', label: 'History', icon: <History className="w-3.5 h-3.5" /> },
+              ] as const
+            ).map((seg) => (
+              <button
+                key={seg.id}
+                type="button"
+                onClick={() => setActiveHubTab(seg.id)}
+                title={seg.label}
+                aria-label={seg.label}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                  activeHubTab === seg.id
+                    ? 'bg-[var(--priva-accent)]/25 text-[var(--priva-text)] shadow-sm'
+                    : 'text-[var(--priva-text-muted)] hover:text-[var(--priva-text)]'
+                }`}
+              >
+                {seg.icon}
+                <span className="hidden sm:inline">{seg.label}</span>
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={() => setShowQuickSettings((p) => !p)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-surface)]/80 hover:bg-[var(--priva-surface)] transition-colors"
+            className="priva-glass flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium hover:opacity-90 transition-opacity shrink-0"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-purple-400" />
-            <span>Customize</span>
+            <span className="hidden sm:inline">Customize</span>
           </button>
         </div>
 
@@ -302,6 +349,154 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
           </div>
         )}
 
+        {activeHubTab === 'bookmarks' && (
+          <section className="w-full space-y-2.5 mb-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold">Bookmarks</h2>
+              <button
+                type="button"
+                onClick={() => void navigate('priva://bookmarks')}
+                className="text-xs text-purple-400 hover:underline flex items-center gap-0.5"
+              >
+                Manage All <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {bookmarks.filter((b) => b.folder !== 'Reading List').length === 0 ? (
+              <div className="priva-glass-card p-6 rounded-2xl text-center text-xs text-[var(--priva-text-muted)]">
+                No bookmarks yet. Tap the star while browsing to save a site.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {bookmarks
+                  .filter((b) => b.folder !== 'Reading List')
+                  .slice(0, 12)
+                  .map((bm) => (
+                    <button
+                      key={bm.id}
+                      type="button"
+                      onClick={() => void navigate(bm.url)}
+                      className="priva-glass-card flex items-center gap-3 p-3 rounded-2xl text-left hover:border-purple-500/40 transition-colors"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-[var(--priva-bg)]/70 flex items-center justify-center shrink-0">
+                        <SiteFavicon url={bm.url} favicon={bm.favicon} title={bm.title} size={20} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold truncate">{bm.title || bm.url}</p>
+                        <p className="text-[11px] text-[var(--priva-text-muted)] truncate">
+                          {getHostnameSafe(bm.url) || bm.url}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeHubTab === 'reading' && (
+          <section className="w-full space-y-2.5 mb-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold">Reading List</h2>
+              <span className="text-xs text-[var(--priva-text-muted)]">
+                {bookmarks.filter((b) => b.folder === 'Reading List').length} saved
+              </span>
+            </div>
+            {bookmarks.filter((b) => b.folder === 'Reading List').length === 0 ? (
+              <div className="priva-glass-card p-6 rounded-2xl text-center text-xs text-[var(--priva-text-muted)]">
+                Save articles or pages from the browser menu to read later.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {bookmarks
+                  .filter((b) => b.folder === 'Reading List')
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className="priva-glass-card flex items-center gap-3 p-3 rounded-2xl"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void navigate(item.url)}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                      >
+                        <div className="w-11 h-11 rounded-xl bg-[var(--priva-bg)]/75 flex items-center justify-center shrink-0">
+                          <SiteFavicon
+                            url={item.url}
+                            favicon={item.favicon}
+                            title={item.title}
+                            size={24}
+                            className="w-6 h-6 rounded object-contain"
+                            fallbackClassName="w-7 h-7 rounded-lg bg-purple-600/25 text-purple-300 text-xs font-bold flex items-center justify-center"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold truncate">{item.title || item.url}</p>
+                          <p className="text-[11px] text-[var(--priva-text-muted)] truncate mt-0.5">
+                            {getHostnameSafe(item.url) || item.url}
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Remove from Reading List"
+                        onClick={async () => {
+                          await window.priva.bookmarks.delete(item.id);
+                          setBookmarks(await window.priva.bookmarks.list());
+                        }}
+                        className="p-2 rounded-xl text-[var(--priva-text-muted)] hover:text-red-400"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeHubTab === 'history' && (
+          <section className="w-full space-y-2.5 mb-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold">Recent History</h2>
+              <button
+                type="button"
+                onClick={() => void navigate('priva://history')}
+                className="text-xs text-purple-400 hover:underline flex items-center gap-0.5"
+              >
+                Show All <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {recentHistory.length === 0 ? (
+              <div className="priva-glass-card p-6 rounded-2xl text-center text-xs text-[var(--priva-text-muted)]">
+                No recent browsing history yet.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {recentHistory.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => void navigate(item.url)}
+                    className="priva-glass-card w-full flex items-center gap-3 p-3 rounded-2xl text-left hover:border-purple-500/40 transition-colors"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-[var(--priva-bg)]/70 flex items-center justify-center shrink-0">
+                      <SiteFavicon url={item.url} favicon={item.favicon} title={item.title} size={18} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold truncate">{item.title || item.url}</p>
+                      <p className="text-[11px] text-[var(--priva-text-muted)] truncate">
+                        {getHostnameSafe(item.url) || item.url}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeHubTab === 'start' && (
+          <>
         {/* Brand Logo, Clock & Date */}
         <div className="text-center mb-8 select-none">
           <img
@@ -396,20 +591,73 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
           </div>
         </div>
 
-        {/* Customizable Shortcuts Grid */}
-        <section className="w-full mb-10">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--priva-text-muted)]">
-              Shortcuts
+        {/* Quick PDF & Document Converter Strip on Home Page */}
+        <section className="w-full mb-8">
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-sm font-bold text-[var(--priva-text)]">
+              Quick PDF &amp; Document Tools
             </h2>
             <button
               type="button"
-              onClick={() => setShowAddShortcut((p) => !p)}
-              className="flex items-center gap-1 text-xs font-medium text-purple-400 hover:text-purple-300 transition-colors"
+              onClick={() => void navigate('priva://docs')}
+              className="flex items-center gap-0.5 text-xs text-purple-400 hover:underline"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Shortcut</span>
+              <span>Open Studio</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
+          </div>
+          <div className="priva-glass-card p-3 rounded-2xl grid grid-cols-3 sm:grid-cols-5 gap-2">
+            {(
+              [
+                { id: 'scan', label: 'PDF Scanner', icon: <ScanLine className="w-3.5 h-3.5 text-purple-400" /> },
+                { id: 'scrub', label: 'Scrub PDF', icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> },
+                { id: 'merge', label: 'Merge PDFs', icon: <Layers className="w-3.5 h-3.5 text-purple-400" /> },
+                { id: 'split', label: 'Split PDF', icon: <Scissors className="w-3.5 h-3.5 text-amber-400" /> },
+                { id: 'organize', label: 'Rotate & Edit', icon: <RotateCw className="w-3.5 h-3.5 text-violet-400" /> },
+                { id: 'img2pdf', label: 'Images → PDF', icon: <FileImage className="w-3.5 h-3.5 text-pink-400" /> },
+                { id: 'compress', label: 'Compress PDF', icon: <Minimize2 className="w-3.5 h-3.5 text-cyan-400" /> },
+                { id: 'sign', label: 'Sign PDF', icon: <PenTool className="w-3.5 h-3.5 text-purple-300" /> },
+                { id: 'watermark', label: 'Watermark', icon: <Stamp className="w-3.5 h-3.5 text-indigo-400" /> },
+                { id: 'reader', label: 'Doc Reader', icon: <FileText className="w-3.5 h-3.5 text-sky-400" /> },
+              ] as const
+            ).map((q) => (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => void navigate(`priva://docs?tool=${q.id}`)}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--priva-bg)]/70 border border-[var(--priva-border)] hover:border-purple-500/45 text-xs font-medium transition-colors"
+              >
+                {q.icon}
+                <span className="truncate">{q.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Favorites (Squircle 4-col grid) */}
+        <section className="w-full mb-8">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-bold text-[var(--priva-text)]">
+              Favorites
+            </h2>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowAddShortcut((p) => !p)}
+                className="flex items-center gap-1 text-xs font-medium text-purple-400 hover:text-purple-300 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveHubTab('bookmarks')}
+                className="flex items-center gap-0.5 text-xs text-[var(--priva-text-muted)] hover:text-[var(--priva-text)]"
+              >
+                <span>Show All</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           {showAddShortcut && (
@@ -441,11 +689,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
             </form>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
             {shortcuts.map((sc) => (
               <article
                 key={sc.id}
-                className="group relative flex min-h-32 flex-col items-center justify-center rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/75 hover:bg-[var(--priva-surface)] hover:border-purple-500/40 transition-all"
+                className="group relative flex flex-col items-center"
               >
                 <IconButton
                   onClick={(e) => {
@@ -453,69 +701,89 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
                     void handleRemoveShortcut(sc.id);
                   }}
                   aria-label={`Remove ${sc.title} shortcut`}
-                  className="absolute right-0.5 top-0.5 bg-[var(--priva-surface)]/90 text-[var(--priva-text-muted)] hover:text-red-400 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  className="absolute -right-1 -top-1 z-10 bg-[var(--priva-surface)]/90 text-[var(--priva-text-muted)] hover:text-red-400 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </IconButton>
                 <button
                   type="button"
                   aria-label={`Open ${sc.title}`}
                   onClick={() => void navigate(sc.url)}
-                  className="flex min-h-32 w-full flex-col items-center justify-center rounded-2xl p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--priva-accent)]"
+                  className="flex w-full flex-col items-center gap-1.5 rounded-2xl p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--priva-accent)]"
                 >
-                  <div className="mb-2 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]">
+                  <div className="priva-glass-card flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl transition-transform group-hover:scale-105">
                     <SiteFavicon
                       url={sc.url}
                       title={sc.title}
-                      size={22}
-                      className="h-5 w-5 rounded object-contain"
-                      fallbackClassName="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-600/20 text-xs font-bold text-purple-300"
+                      size={28}
+                      className="h-7 w-7 rounded-lg object-contain"
+                      fallbackClassName="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-600/25 text-sm font-bold text-purple-300"
                     />
                   </div>
-                  <span className="max-w-full truncate text-xs font-medium">{sc.title}</span>
+                  <span className="w-full line-clamp-2 text-center text-[11px] font-medium leading-tight text-[var(--priva-text)]">
+                    {sc.title}
+                  </span>
                 </button>
               </article>
             ))}
           </div>
         </section>
 
-        {/* Recently Visited */}
-        {recentHistory.length > 0 && (
+        {/* Reading List & Recently Visited Frosted Cards */}
+        {(bookmarks.some((b) => b.folder === 'Reading List') || recentHistory.length > 0) && (
           <section className="w-full">
-            <div className="flex items-center gap-2 mb-3">
-              <History className="w-3.5 h-3.5 text-[var(--priva-text-muted)]" />
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--priva-text-muted)]">
-                Recently Visited
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-bold text-[var(--priva-text)]">
+                {bookmarks.some((b) => b.folder === 'Reading List') ? 'Reading List' : 'Recently Visited'}
               </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveHubTab(
+                    bookmarks.some((b) => b.folder === 'Reading List') ? 'reading' : 'history'
+                  )
+                }
+                className="flex items-center gap-0.5 text-xs text-[var(--priva-text-muted)] hover:text-[var(--priva-text)]"
+              >
+                <span>Show All</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-              {recentHistory.map((item) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {(bookmarks.some((b) => b.folder === 'Reading List')
+                ? bookmarks.filter((b) => b.folder === 'Reading List').slice(0, 4)
+                : recentHistory.slice(0, 4)
+              ).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => void navigate(item.url)}
-                  className="flex items-center gap-2.5 p-2.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/60 hover:bg-[var(--priva-surface)] text-left transition-colors"
+                  className="priva-glass-card flex items-center gap-3 p-3 rounded-2xl text-left hover:border-purple-500/40 transition-colors"
                 >
-                  <SiteFavicon
-                    url={item.url}
-                    favicon={item.favicon}
-                    title={item.title}
-                    size={16}
-                    className="w-4 h-4 rounded object-contain shrink-0"
-                    fallbackClassName="w-4 h-4 rounded bg-purple-600/20 text-purple-300 text-[10px] font-semibold flex items-center justify-center shrink-0"
-                  />
+                  <div className="w-12 h-12 rounded-xl bg-[var(--priva-bg)]/75 flex items-center justify-center shrink-0 overflow-hidden">
+                    <SiteFavicon
+                      url={item.url}
+                      favicon={item.favicon}
+                      title={item.title}
+                      size={26}
+                      className="w-7 h-7 rounded-lg object-contain"
+                      fallbackClassName="w-8 h-8 rounded-lg bg-purple-600/25 text-purple-300 text-xs font-bold flex items-center justify-center"
+                    />
+                  </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium truncate">
+                    <p className="text-xs font-semibold truncate text-[var(--priva-text)]">
                       {item.title || item.url}
                     </p>
-                    <p className="text-[10px] text-[var(--priva-text-muted)] truncate">
-                      {item.url}
+                    <p className="text-[11px] text-[var(--priva-text-muted)] truncate mt-0.5">
+                      {getHostnameSafe(item.url) || item.url}
                     </p>
                   </div>
                 </button>
               ))}
             </div>
           </section>
+        )}
+          </>
         )}
       </div>
     </div>

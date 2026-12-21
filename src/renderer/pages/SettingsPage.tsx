@@ -445,6 +445,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                     </select>
                   </div>
                 </div>
+
+                <div>
+                  <ToggleRow
+                    label="Auto-Clear Private Clipboard (30s)"
+                    description="Clears copied links from Private Mode after 30 seconds"
+                    checked={(settings.privacy.clipboardAutoClearSec ?? 30) > 0}
+                    onChange={(val) =>
+                      void updateSettings({
+                        privacy: { ...settings.privacy, clipboardAutoClearSec: val ? 30 : 0 },
+                      })
+                    }
+                  />
+                  <ToggleRow
+                    label="Auto-Refresh Filter Lists Weekly"
+                    description="Keeps EasyList and EasyPrivacy rules up to date locally"
+                    checked={settings.privacy.autoUpdateFilters ?? true}
+                    onChange={(val) =>
+                      void updateSettings({
+                        privacy: { ...settings.privacy, autoUpdateFilters: val },
+                      })
+                    }
+                  />
+                </div>
               </div>
             )}
 

@@ -35,7 +35,6 @@ body,
 .mobile-touch {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  min-height: 44px;
 }
 
 .mobile-tap-target {
@@ -104,19 +103,21 @@ body,
   position: absolute;
   left: 0.75rem;
   right: 0.75rem;
-  top: 3rem;
+  top: calc(100% + 0.35rem);
   z-index: 50;
-  max-height: min(55dvh, 22rem);
+  max-height: min(50dvh, 22rem);
   overflow-y: auto;
   overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
 }
 
 .mobile-engine-popover {
   position: absolute;
   left: 0.75rem;
-  top: 3rem;
+  top: calc(100% + 0.35rem);
   z-index: 50;
-  max-height: min(50dvh, 20rem);
+  max-height: min(45dvh, 20rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -124,17 +125,7 @@ body,
 .mobile-omnibox-bottom .mobile-omnibox-popover,
 .mobile-omnibox-bottom .mobile-engine-popover {
   top: auto;
-  bottom: 3.35rem;
-}
-
-.mobile-omnibox-bottom .mobile-omnibox-popover {
-  display: flex;
-  flex-direction: column-reverse;
-}
-
-.mobile-omnibox-popover {
-  display: flex;
-  flex-direction: column;
+  bottom: calc(100% + 0.35rem);
 }
 
 .mobile-omnibox-bottom .mobile-progress-track {

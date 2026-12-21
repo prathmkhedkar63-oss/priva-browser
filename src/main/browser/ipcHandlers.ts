@@ -489,6 +489,7 @@ export function registerBrowserIpcHandlers(deps: BrowserIpcDeps): void {
       throw new Error('Settings patch must be an object');
     }
     const updated = settingsService.update(patch);
+    tabManager.applyPageScriptToAllTabs();
     notifySettingsUpdated(updated);
     return updated;
   });

@@ -424,6 +424,22 @@ export class TabManager {
     }
   }
 
+  public applyPageScriptToAllTabs(): void {
+    const s = this.settingsService.get();
+    const code = buildPageScript({
+      ...s.privacy,
+      forceDarkSites: s.appearance.forceDarkSites,
+      skipOrigins: this.getAllowlist(),
+    });
+    if (!code) return;
+    for (const [id, view] of this.views.entries()) {
+      if (view.webContents.isDestroyed()) continue;
+      const tab = this.tabs.find((t) => t.id === id);
+      if (!tab || isInternalUrl(tab.url)) continue;
+      void view.webContents.executeJavaScript(code).catch(() => {});
+    }
+  }
+
   public setZoom(tabId: string, zoomFactor: number): TabInfo[] {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return this.list();

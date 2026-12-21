@@ -107,7 +107,7 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     customSearchUrl: 'https://www.google.com/search?q={query}',
     language: 'en-US',
     downloadDirectory: '',
-    askWhereToSave: false,
+    askWhereToSave: true,
   },
   privacy: {
     adBlocking: true,
@@ -125,6 +125,8 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     cookieBannerReject: true,
     wipeOnExit: false,
     searchSuggestions: false,
+    clipboardAutoClearSec: 30,
+    autoUpdateFilters: true,
   },
   security: {
     preferHttps: true,

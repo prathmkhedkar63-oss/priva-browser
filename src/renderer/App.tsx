@@ -12,6 +12,7 @@ import { BookmarkBar } from './components/BookmarkBar';
 import { CommandPalette } from './components/CommandPalette';
 import { FindBar } from './components/FindBar';
 import { PermissionPrompt } from './components/PermissionPrompt';
+import { QrShareModal } from './components/QrShareModal';
 import { ReaderOverlay } from './components/ReaderOverlay';
 import { Sidebar } from './components/Sidebar';
 import { StatusBar } from './components/StatusBar';
@@ -24,6 +25,9 @@ import { NewTabPage } from './pages/NewTabPage';
 
 const VideoPlayerPage = lazy(() =>
   import('./media/VideoPlayerPage').then((module) => ({ default: module.VideoPlayerPage }))
+);
+const DocsPage = lazy(() =>
+  import('./pages/DocsPage').then((module) => ({ default: module.DocsPage }))
 );
 const BookmarksPage = lazy(() =>
   import('./pages/BookmarksPage').then((module) => ({ default: module.BookmarksPage }))
@@ -58,6 +62,10 @@ export function App(): React.ReactElement {
   const [readerArticle, setReaderArticle] = useState<ReaderArticle | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toolbarOverlayOpen, setToolbarOverlayOpen] = useState(false);
+  const [tabMenuOpen, setTabMenuOpen] = useState(false);
+  const [bookmarkMenuOpen, setBookmarkMenuOpen] = useState(false);
+  const [permissionOpen, setPermissionOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
@@ -167,9 +175,26 @@ export function App(): React.ReactElement {
   }, [activeTab?.id, activeUrl]);
 
   useEffect(() => {
-    const shouldShowView = !isInternal && !readerOpen && !paletteOpen && !toolbarOverlayOpen;
+    const shouldShowView =
+      !isInternal &&
+      !readerOpen &&
+      !paletteOpen &&
+      !toolbarOverlayOpen &&
+      !tabMenuOpen &&
+      !bookmarkMenuOpen &&
+      !permissionOpen &&
+      !qrOpen;
     void window.priva.view.setVisible(shouldShowView).catch(() => {});
-  }, [isInternal, readerOpen, paletteOpen, toolbarOverlayOpen]);
+  }, [
+    isInternal,
+    readerOpen,
+    paletteOpen,
+    toolbarOverlayOpen,
+    tabMenuOpen,
+    bookmarkMenuOpen,
+    permissionOpen,
+    qrOpen,
+  ]);
 
   const handleOpenReader = useCallback(async () => {
     if (!activeTab || isInternal) return;
@@ -323,6 +348,8 @@ export function App(): React.ReactElement {
         return <BookmarksPage activeTabId={activeTab?.id} onNavigate={handleNavigate} />;
       case 'priva://downloads':
         return <DownloadsPage />;
+      case 'priva://docs':
+        return <DocsPage activeUrl={activeUrl} />;
       case 'priva://player':
         return (
           <VideoPlayerPage
@@ -341,11 +368,7 @@ export function App(): React.ReactElement {
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--priva-bg)] text-[var(--priva-text)] select-none">
       {isVerticalTabs ? (
-        <TitleBar
-          isPrivate={activeTab?.isPrivate}
-          activeTabTitle={activeTab?.title}
-          compactMode={settings.appearance.compactMode}
-        />
+        <TitleBar isPrivate={activeTab?.isPrivate} />
       ) : (
         <TabBar
           tabs={tabs}
@@ -358,6 +381,7 @@ export function App(): React.ReactElement {
           onCreateTab={(isPrivate) =>
             void window.priva.tabs.create({ url: 'priva://newtab', isPrivate, active: true })
           }
+          onMenuOpenChange={setTabMenuOpen}
         />
       )}
 
@@ -369,12 +393,17 @@ export function App(): React.ReactElement {
         onNavigate={handleNavigate}
         onOpenFind={() => setFindOpen(true)}
         onOpenReader={() => void handleOpenReader()}
+        onOpenQr={() => setQrOpen(true)}
         onToggleFullscreen={handleToggleFullscreen}
         onOverlayChange={setToolbarOverlayOpen}
       />
 
       {settings.appearance.showBookmarkBar && (
-        <BookmarkBar activeTabId={activeTab?.id} onNavigate={handleNavigate} />
+        <BookmarkBar
+          activeTabId={activeTab?.id}
+          onNavigate={handleNavigate}
+          onMenuOpenChange={setBookmarkMenuOpen}
+        />
       )}
 
       <div className="flex flex-1 min-h-0 overflow-hidden relative">
@@ -388,6 +417,7 @@ export function App(): React.ReactElement {
             onCreateTab={(isPrivate) =>
               void window.priva.tabs.create({ url: 'priva://newtab', isPrivate, active: true })
             }
+            onMenuOpenChange={setTabMenuOpen}
           />
         )}
 
@@ -459,11 +489,20 @@ export function App(): React.ReactElement {
         <ReaderOverlay
           article={readerArticle}
           isLoading={readerLoading}
+          onSavePdf={() => window.print()}
           onClose={() => setReaderOpen(false)}
         />
       )}
 
-      <PermissionPrompt />
+      <QrShareModal
+        open={qrOpen}
+        url={activeUrl}
+        title={activeTab?.title}
+        onClose={() => setQrOpen(false)}
+        onNavigate={(u) => void handleNavigate(u)}
+      />
+
+      <PermissionPrompt onVisibilityChange={setPermissionOpen} />
       <StatusNotification />
     </div>
   );

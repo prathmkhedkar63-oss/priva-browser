@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Clock, Minus, Plus, Type, X } from 'lucide-react';
+import { BookOpen, Clock, FileDown, Minus, Plus, Type, X } from 'lucide-react';
 import type { ReaderArticle } from '../../shared/types';
 
 type ReaderTheme = 'dark' | 'sepia' | 'light';
@@ -8,6 +8,7 @@ type ReaderFont = 'serif' | 'sans';
 export interface ReaderOverlayProps {
   article: ReaderArticle | null;
   isLoading?: boolean;
+  onSavePdf?: () => void;
   onClose: () => void;
 }
 
@@ -41,6 +42,7 @@ const THEME_STYLES: Record<
 export const ReaderOverlay: React.FC<ReaderOverlayProps> = ({
   article,
   isLoading = false,
+  onSavePdf,
   onClose,
 }) => {
   const [theme, setTheme] = useState<ReaderTheme>('dark');
@@ -133,6 +135,17 @@ export const ReaderOverlay: React.FC<ReaderOverlayProps> = ({
           >
             <Type className="w-3.5 h-3.5" />
             <span>{fontFamily === 'serif' ? 'Serif' : 'Sans'}</span>
+          </button>
+
+          {/* Save as PDF */}
+          <button
+            type="button"
+            onClick={() => (onSavePdf ? onSavePdf() : window.print())}
+            title="Save article as PDF"
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border ${styles.border} text-[11px] font-semibold hover:bg-purple-600/15 transition-colors`}
+          >
+            <FileDown className="w-3.5 h-3.5 text-purple-400" />
+            <span className="hidden sm:inline">Save PDF</span>
           </button>
 
           {/* Close Button */}

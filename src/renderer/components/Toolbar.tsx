@@ -21,6 +21,7 @@ import {
   ZoomIn,
   ZoomOut,
   Terminal,
+  QrCode,
 } from 'lucide-react';
 import type {
   BookmarkItem,
@@ -40,6 +41,7 @@ export interface ToolbarProps {
   onNavigate?: (input: string) => void;
   onOpenFind?: () => void;
   onOpenReader?: () => void;
+  onOpenQr?: () => void;
   onToggleFullscreen?: () => void;
   onOverlayChange?: (open: boolean) => void;
 }
@@ -52,6 +54,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onNavigate,
   onOpenFind,
   onOpenReader,
+  onOpenQr,
   onToggleFullscreen,
   onOverlayChange,
 }) => {
@@ -581,6 +584,20 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   </button>
                 </div>
               </div>
+
+              {activeTab && onOpenQr && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMoreMenu(false);
+                    onOpenQr();
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-1.5 text-xs hover:bg-purple-600/15 hover:text-purple-400 transition-colors"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  Share / Scan QR Code
+                </button>
+              )}
 
               {activeTab && (
                 <>

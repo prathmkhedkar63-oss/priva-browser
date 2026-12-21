@@ -26,6 +26,7 @@ export type InternalPage =
   | 'priva://bookmarks'
   | 'priva://downloads'
   | 'priva://player'
+  | 'priva://docs'
   | 'priva://performance';
 
 export interface TabInfo {
@@ -220,6 +221,8 @@ export interface PrivaSettings {
     cookieBannerReject: boolean;
     wipeOnExit: boolean;
     searchSuggestions: boolean;
+    clipboardAutoClearSec?: 0 | 30 | 60;
+    autoUpdateFilters?: boolean;
   };
   security: {
     preferHttps: boolean;

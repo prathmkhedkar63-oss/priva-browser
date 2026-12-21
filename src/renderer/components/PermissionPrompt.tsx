@@ -16,6 +16,7 @@ import type { PermissionDecision, PermissionRequestPayload, PermissionType } fro
 export interface PermissionPromptProps {
   request?: PermissionRequestPayload | null;
   onRespond?: (id: string, decision: PermissionDecision) => void;
+  onVisibilityChange?: (visible: boolean) => void;
 }
 
 const PERMISSION_META: Record<PermissionType, { label: string; icon: React.ReactNode }> = {
@@ -32,6 +33,7 @@ const PERMISSION_META: Record<PermissionType, { label: string; icon: React.React
 export const PermissionPrompt: React.FC<PermissionPromptProps> = ({
   request: propRequest,
   onRespond,
+  onVisibilityChange,
 }) => {
   const [queue, setQueue] = useState<PermissionRequestPayload[]>([]);
 
@@ -44,6 +46,10 @@ export const PermissionPrompt: React.FC<PermissionPromptProps> = ({
   }, [propRequest]);
 
   const activeRequest = propRequest !== undefined ? propRequest : queue[0] ?? null;
+
+  useEffect(() => {
+    onVisibilityChange?.(Boolean(activeRequest));
+  }, [activeRequest, onVisibilityChange]);
 
   if (!activeRequest) return null;
 

@@ -7,6 +7,7 @@ import {
   History,
   Download,
   Play,
+  FileText,
   Activity,
   Settings,
   ChevronLeft,
@@ -99,6 +100,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'PRIVA Player',
       url: 'priva://player',
       icon: <Play className="w-4 h-4" />,
+    },
+    {
+      id: 'docs',
+      label: 'PDF & Docs',
+      url: 'priva://docs',
+      icon: <FileText className="w-4 h-4" />,
     },
     {
       id: 'performance',

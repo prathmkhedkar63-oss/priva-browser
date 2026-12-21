@@ -11,6 +11,7 @@ export interface PrivaNativeBrowserPlugin {
     preferHttps: boolean;
     blockedAdDomains: string[];
     blockedTrackerDomains: string[];
+    blockedPathTokens?: string[];
     allowlist: string[];
     pageScript: string;
     wipeOnExit: boolean;
@@ -34,6 +35,18 @@ export interface PrivaNativeBrowserPlugin {
   stopFindInPage(options: { tabId: string }): Promise<void>;
   exitApp(): Promise<void>;
   shareUrl(options: { url: string; title?: string }): Promise<void>;
+  startDownload(options: {
+    url: string;
+    filename: string;
+    directory?: 'downloads' | 'documents';
+    mimetype?: string;
+    userAgent?: string;
+  }): Promise<void>;
+  saveFileWithPicker(options: {
+    filename: string;
+    mimeType: string;
+    base64Data: string;
+  }): Promise<{ saved: boolean }>;
   clearBrowsingData(options: { cookies: boolean; cache: boolean }): Promise<void>;
   addListener(
     eventName: 'tabNavigationState',
@@ -61,6 +74,15 @@ export interface PrivaNativeBrowserPlugin {
       activeMatchOrdinal: number;
       matches: number;
       finalUpdate: boolean;
+    }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'downloadPrompt',
+    listenerFunc: (data: {
+      url: string;
+      filename: string;
+      mimetype: string;
+      userAgent: string;
     }) => void
   ): Promise<PluginListenerHandle>;
   addListener(

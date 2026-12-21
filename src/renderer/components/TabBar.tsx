@@ -36,6 +36,7 @@ export interface TabBarProps {
   onSelectTab?: (tabId: string) => void;
   onCloseTab?: (tabId: string) => void;
   onCreateTab?: (isPrivate?: boolean) => void;
+  onMenuOpenChange?: (open: boolean) => void;
 }
 
 export const TabBar: React.FC<TabBarProps> = ({
@@ -47,6 +48,7 @@ export const TabBar: React.FC<TabBarProps> = ({
   onSelectTab,
   onCloseTab,
   onCreateTab,
+  onMenuOpenChange,
 }) => {
   const [maximized, setMaximized] = useState(false);
 
@@ -76,6 +78,10 @@ export const TabBar: React.FC<TabBarProps> = ({
     y: number;
     tab: TabInfo | null;
   }>({ isOpen: false, x: 0, y: 0, tab: null });
+
+  useEffect(() => {
+    onMenuOpenChange?.(menuState.isOpen);
+  }, [menuState.isOpen, onMenuOpenChange]);
 
   const handleSelect = (tabId: string) => {
     if (onSelectTab) {

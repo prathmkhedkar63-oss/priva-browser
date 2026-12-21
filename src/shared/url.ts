@@ -9,6 +9,7 @@ export const INTERNAL_PAGES: InternalPage[] = [
   'priva://bookmarks',
   'priva://downloads',
   'priva://player',
+  'priva://docs',
   'priva://performance',
 ];
 

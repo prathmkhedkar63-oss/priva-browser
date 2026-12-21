@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+- UI: Obsidian Glass redesign featuring floating bottom pill dock on Android, 4-segment Start/Bookmarks/Reading List/History top glass pill, 4-column squircle Favorites, and frosted Reading List cards.
+- Docs & PDF Studio (`priva://docs`): Offline PDF Scanner with on-device ML/CV edge detection, interactive 4-corner perspective dewarp, offline OCR (`tesseract.js`) searchable layer, smart auto-naming, Signature Pad, PDF Compressor, live page thumbnails, Scrub Metadata, Merge, Split, Rotate/Delete, Images-to-PDF, Watermark, and Doc Reader.
+- Home Screen: Added all 9 PDF & Document tools directly to the New Tab Hub.
+- Downloads: Added rename + choose save path on Desktop (`askWhereToSave` + renamed filename sync in `DownloadManager`) and Android (`Save Download` rename/location sheet + native `ACTION_CREATE_DOCUMENT` SAF file picker for local PDFs).
+- Privacy & Sharing: Added `androidx.webkit` Multi-Profile Private Tabs on Android, Private QR Share & offline Camera QR Scanner, Reader Mode one-tap Save PDF, 30s Private Clipboard auto-clear, and auto-refresh filter list settings.
+- Fixes: Fixed Android bottom popover `column-reverse` cascade bug, Desktop `WebContentsView` overlay hiding for context menus/prompts/QR, live `Force Dark Sites` re-injection, and Android path-rule token syncing.
+
 ## 1.5.0
 - History: Add JSON import/export on desktop and Android; validate imported web URLs, skip duplicates and internal/private URLs, and enforce backup size and entry limits.
 - UI: Add a shared local Inter design system, daily new-tab wallpaper rotation, accessible shortcut controls, and clearer download errors and empty states.

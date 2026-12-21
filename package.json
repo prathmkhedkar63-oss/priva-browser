@@ -1,6 +1,6 @@
 {
   "name": "priva-browser",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "PRIVA — Privacy-first, open-source desktop web browser built with Electron, React, TypeScript, and Chromium WebContentsView.",
   "main": "dist-main/main/index.js",
   "author": "prathmkhedkar63-oss",
@@ -25,8 +25,12 @@
     "@capacitor/browser": "^9.0.2",
     "@capacitor/core": "^9.1.1",
     "lucide-react": "^0.475.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "^9.1.1",
@@ -34,6 +38,7 @@
     "@eslint/js": "^9.20.0",
     "@rollup/wasm-node": "^4.70.1",
     "@types/node": "^22.13.1",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",

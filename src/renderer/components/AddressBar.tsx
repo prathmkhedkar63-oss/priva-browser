@@ -222,10 +222,10 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   return (
     <div ref={containerRef} className="relative flex-1 max-w-3xl mx-auto">
       <div
-        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-xl border transition-all focus-within:border-[var(--priva-accent)] ${
+        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full border transition-all focus-within:border-[var(--priva-accent)] ${
           isFocused
             ? 'border-[var(--priva-accent)] bg-[var(--priva-surface)] ring-2 ring-purple-500/20'
-            : 'border-[var(--priva-border)] bg-[var(--priva-surface)]/75 hover:bg-[var(--priva-surface)]'
+            : 'border-[var(--priva-border)] priva-glass-card hover:bg-[var(--priva-surface)]'
         }`}
       >
         {/* Security Indicator Button */}

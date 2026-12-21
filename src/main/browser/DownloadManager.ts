@@ -125,6 +125,9 @@ export class DownloadManager {
       const currentBytes = item.getReceivedBytes();
 
       info.savePath = item.getSavePath() || info.savePath;
+      if (info.savePath) {
+        info.filename = path.basename(info.savePath);
+      }
       info.receivedBytes = currentBytes;
       info.totalBytes = item.getTotalBytes();
       info.canResume = item.canResume();
@@ -152,6 +155,9 @@ export class DownloadManager {
 
     item.once('done', (_ev, state) => {
       info.savePath = item.getSavePath() || info.savePath;
+      if (info.savePath) {
+        info.filename = path.basename(info.savePath);
+      }
       info.receivedBytes = item.getReceivedBytes();
       info.totalBytes = item.getTotalBytes();
       info.speedBytesPerSec = 0;

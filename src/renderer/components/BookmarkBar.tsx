@@ -8,12 +8,14 @@ export interface BookmarkBarProps {
   activeTabId?: string;
   bookmarks?: BookmarkItem[];
   onNavigate?: (url: string) => void;
+  onMenuOpenChange?: (open: boolean) => void;
 }
 
 export const BookmarkBar: React.FC<BookmarkBarProps> = ({
   activeTabId,
   bookmarks: propBookmarks,
   onNavigate,
+  onMenuOpenChange,
 }) => {
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(propBookmarks ?? []);
   const [menu, setMenu] = useState<{
@@ -31,6 +33,10 @@ export const BookmarkBar: React.FC<BookmarkBarProps> = ({
       // Ignore
     }
   };
+
+  useEffect(() => {
+    onMenuOpenChange?.(menu.isOpen);
+  }, [menu.isOpen, onMenuOpenChange]);
 
   useEffect(() => {
     if (propBookmarks) {

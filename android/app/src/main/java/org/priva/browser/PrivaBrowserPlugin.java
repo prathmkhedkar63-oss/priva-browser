@@ -1,5 +1,6 @@
 package org.priva.browser;
 
+import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
@@ -8,6 +9,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Environment;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,14 +25,20 @@ import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import androidx.activity.result.ActivityResult;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.webkit.ProfileStore;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayInputStream;
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -53,6 +61,7 @@ public class PrivaBrowserPlugin extends Plugin {
     private final Map<String, String> tabCurrentUrls = new ConcurrentHashMap<>();
     private final Set<String> blockedAdDomains = ConcurrentHashMap.newKeySet();
     private final Set<String> blockedTrackerDomains = ConcurrentHashMap.newKeySet();
+    private final Set<String> blockedPathTokens = ConcurrentHashMap.newKeySet();
     private final Set<String> allowlistOrigins = ConcurrentHashMap.newKeySet();
 
     private FrameLayout overlayContainer = null;
@@ -108,6 +117,20 @@ public class PrivaBrowserPlugin extends Plugin {
                     String d = trackerDomains.getString(i);
                     if (d != null && !d.isEmpty()) {
                         blockedTrackerDomains.add(d.toLowerCase());
+                    }
+                } catch (JSONException ignored) {
+                }
+            }
+        }
+
+        JSArray pathTokens = call.getArray("blockedPathTokens");
+        if (pathTokens != null) {
+            blockedPathTokens.clear();
+            for (int i = 0; i < pathTokens.length(); i++) {
+                try {
+                    String t = pathTokens.getString(i);
+                    if (t != null && t.length() >= 6) {
+                        blockedPathTokens.add(t.toLowerCase());
                     }
                 } catch (JSONException ignored) {
                 }
@@ -339,6 +362,12 @@ public class PrivaBrowserPlugin extends Plugin {
                 wv.destroy();
             }
             if (Boolean.TRUE.equals(wasPrivate) && !hasPrivateTabs()) {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                    try {
+                        ProfileStore.getInstance().deleteProfile("priva_private");
+                    } catch (Exception ignored) {
+                    }
+                }
                 CookieManager.getInstance().removeSessionCookies(null);
                 WebStorage.getInstance().deleteAllData();
             }
@@ -407,6 +436,103 @@ public class PrivaBrowserPlugin extends Plugin {
             }
             call.resolve();
         });
+    }
+
+    @PluginMethod
+    public void startDownload(PluginCall call) {
+        final String url = call.getString("url", "");
+        final String rawFilename = call.getString("filename", "download");
+        final String directory = call.getString("directory", "downloads");
+        final String mimetype = call.getString("mimetype", "");
+        final String userAgent = call.getString("userAgent", "");
+        if (url == null || url.isEmpty()) {
+            call.reject("Missing url");
+            return;
+        }
+        try {
+            Uri uri = Uri.parse(url);
+            String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+            if (!"http".equals(scheme) && !"https".equals(scheme)) {
+                call.reject("Unsupported scheme");
+                return;
+            }
+            String safeName = rawFilename != null ? rawFilename.replaceAll("[\\\\/:*?\"<>|]", "_").trim() : "download";
+            if (safeName.isEmpty()) safeName = "download";
+            String targetDir = "documents".equalsIgnoreCase(directory)
+                ? Environment.DIRECTORY_DOCUMENTS
+                : Environment.DIRECTORY_DOWNLOADS;
+
+            DownloadManager.Request req = new DownloadManager.Request(uri);
+            if (mimetype != null && !mimetype.isEmpty()) {
+                req.setMimeType(mimetype);
+            }
+            String cookies = CookieManager.getInstance().getCookie(url);
+            if (cookies != null && !cookies.isEmpty()) {
+                req.addRequestHeader("cookie", cookies);
+            }
+            if (userAgent != null && !userAgent.isEmpty()) {
+                req.addRequestHeader("User-Agent", userAgent);
+            }
+            req.setTitle(safeName);
+            req.setDescription("Downloading via PRIVA...");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(targetDir, safeName);
+
+            DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm != null) {
+                dm.enqueue(req);
+                JSObject payload = new JSObject();
+                payload.put("url", url);
+                payload.put("filename", safeName);
+                notifyListeners("downloadStarted", payload);
+            }
+            call.resolve();
+        } catch (Exception e) {
+            Log.e(TAG, "startDownload failed", e);
+            call.reject("Download failed: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void saveFileWithPicker(PluginCall call) {
+        final String filename = call.getString("filename", "document.pdf");
+        final String mimeType = call.getString("mimeType", "application/pdf");
+        final String base64Data = call.getString("base64Data", "");
+        if (base64Data == null || base64Data.isEmpty()) {
+            call.reject("Missing file data");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(mimeType != null && !mimeType.isEmpty() ? mimeType : "application/pdf");
+        intent.putExtra(Intent.EXTRA_TITLE, filename != null && !filename.isEmpty() ? filename : "document.pdf");
+        startActivityForResult(call, intent, "handleSaveFileResult");
+    }
+
+    @ActivityCallback
+    private void handleSaveFileResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject res = new JSObject();
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            res.put("saved", false);
+            call.resolve(res);
+            return;
+        }
+        Uri targetUri = result.getData().getData();
+        String base64Data = call.getString("base64Data", "");
+        try {
+            byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+            try (OutputStream out = getContext().getContentResolver().openOutputStream(targetUri)) {
+                if (out == null) throw new IllegalStateException("Cannot open destination");
+                out.write(bytes);
+                out.flush();
+            }
+            res.put("saved", true);
+            call.resolve(res);
+        } catch (Exception e) {
+            Log.e(TAG, "saveFileWithPicker write failed", e);
+            call.reject("Failed to save file: " + e.getMessage());
+        }
     }
 
     @PluginMethod
@@ -606,6 +732,13 @@ public class PrivaBrowserPlugin extends Plugin {
         );
         if (isPrivate) {
             ws.setCacheMode(WebSettings.LOAD_NO_CACHE);
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                try {
+                    WebViewCompat.setProfile(webView, "priva_private");
+                } catch (Exception e) {
+                    Log.w(TAG, "Multi-profile private setup fallback", e);
+                }
+            }
         }
 
         CookieManager cm = CookieManager.getInstance();
@@ -647,6 +780,14 @@ public class PrivaBrowserPlugin extends Plugin {
                     tabCurrentUrls.put(tabId, uri.toString());
                     return false;
                 }
+                if ("mailto".equals(scheme) || "tel".equals(scheme) || "sms".equals(scheme) || "geo".equals(scheme)) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                        getActivity().startActivity(intent);
+                    } catch (Exception ignored) {
+                    }
+                    return true;
+                }
                 return true;
             }
 
@@ -679,6 +820,15 @@ public class PrivaBrowserPlugin extends Plugin {
                     // Block known YouTube & streaming pre-roll ad paths even on first-party domains
                     String reqPath = reqUri.getPath() != null ? reqUri.getPath().toLowerCase() : "";
                     String adPathRule = blockAds ? matchingAdPathRule(host, reqPath) : null;
+                    if (adPathRule == null && blockAds && !blockedPathTokens.isEmpty()) {
+                        String fullUrlLower = reqUri.toString().toLowerCase();
+                        for (String tok : blockedPathTokens) {
+                            if (fullUrlLower.contains(tok)) {
+                                adPathRule = "path-token:" + tok;
+                                break;
+                            }
+                        }
+                    }
                     if (adPathRule != null) {
                         final String blockedUrl = reqUri.toString();
                         final String blockedHost = host;
@@ -867,32 +1017,14 @@ public class PrivaBrowserPlugin extends Plugin {
                     return;
                 }
                 String filename = URLUtil.guessFileName(url, contentDisposition, mimetype);
-                DownloadManager.Request req = new DownloadManager.Request(uri);
-                if (mimetype != null && !mimetype.isEmpty()) {
-                    req.setMimeType(mimetype);
-                }
-                String cookies = CookieManager.getInstance().getCookie(url);
-                if (cookies != null && !cookies.isEmpty()) {
-                    req.addRequestHeader("cookie", cookies);
-                }
-                if (userAgent != null && !userAgent.isEmpty()) {
-                    req.addRequestHeader("User-Agent", userAgent);
-                }
-                req.setTitle(filename);
-                req.setDescription("Downloading via PRIVA...");
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
-
-                DownloadManager dm = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
-                if (dm != null) {
-                    dm.enqueue(req);
-                    JSObject payload = new JSObject();
-                    payload.put("url", url);
-                    payload.put("filename", filename);
-                    notifyListeners("downloadStarted", payload);
-                }
+                JSObject prompt = new JSObject();
+                prompt.put("url", url);
+                prompt.put("filename", filename);
+                prompt.put("mimetype", mimetype != null ? mimetype : "");
+                prompt.put("userAgent", userAgent != null ? userAgent : "");
+                notifyListeners("downloadPrompt", prompt);
             } catch (Exception e) {
-                Log.e(TAG, "Download enqueue failed", e);
+                Log.e(TAG, "Download prompt dispatch failed", e);
             }
         });
 

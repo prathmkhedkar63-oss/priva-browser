@@ -4,14 +4,10 @@ import privaLogo from '../../../assets/priva-logo.svg';
 
 export interface TitleBarProps {
   isPrivate?: boolean;
-  activeTabTitle?: string;
-  compactMode?: boolean;
 }
 
 export const TitleBar: React.FC<TitleBarProps> = ({
   isPrivate = false,
-  activeTabTitle,
-  compactMode = false,
 }) => {
   const [maximized, setMaximized] = useState(false);
 
@@ -57,9 +53,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
 
   return (
     <header
-      className={`app-drag ${
-        compactMode ? 'h-7' : 'h-9'
-      } w-full flex items-center justify-between px-3 select-none border-b transition-colors ${
+      className={`app-drag h-9 w-full flex items-center justify-between px-3 select-none border-b transition-colors ${
         isPrivate
           ? 'bg-gradient-to-r from-purple-950/20 via-[var(--priva-bg)] to-purple-950/20 dark:from-[#140B24] dark:via-[var(--priva-bg)] dark:to-[#140B24] border-purple-500/30'
           : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
@@ -78,12 +72,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">
             <EyeOff className="w-2.5 h-2.5" />
             Private Mode
-          </span>
-        )}
-
-        {activeTabTitle && (
-          <span className="hidden sm:inline-block text-[11px] text-[var(--priva-text-muted)] truncate max-w-[260px] ml-1">
-            — {activeTabTitle}
           </span>
         )}
       </div>

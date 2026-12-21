@@ -456,6 +456,19 @@ function collectBlockedDomains(
   return Array.from(domains);
 }
 
+function collectBlockedPathTokens(rulesByList: Map<string, ParsedFilterRule[]>): string[] {
+  const tokens = new Set<string>();
+  for (const rules of rulesByList.values()) {
+    for (const rule of rules) {
+      if (rule.isException || !rule.token) continue;
+      if ((rule.domainPathRegex || !rule.domain) && rule.token.length >= 6) {
+        tokens.add(rule.token.toLowerCase());
+      }
+    }
+  }
+  return Array.from(tokens).slice(0, 500);
+}
+
 /**
  * Installs and returns the mobile `PrivaAPI` implementation backed by Web Storage,
  * built-in `FilterLists` rules, and `@capacitor/browser` on native Capacitor platforms.
@@ -2056,6 +2069,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       preferHttps: settings.security.preferHttps,
       blockedAdDomains: collectBlockedDomains(rulesByList, 'ad'),
       blockedTrackerDomains: collectBlockedDomains(rulesByList, 'tracker'),
+      blockedPathTokens: collectBlockedPathTokens(rulesByList),
       allowlist: [...allowlist],
       pageScript: buildPageScript({
         ...settings.privacy,
