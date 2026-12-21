@@ -864,11 +864,7 @@ public class PrivaBrowserPlugin extends Plugin {
                         getActivity().runOnUiThread(() ->
                             emitBlockedEvent(blockedUrl, blockedHost, siteOrig, "ad", rule)
                         );
-                        return new WebResourceResponse(
-                            "text/plain",
-                            "utf-8",
-                            new ByteArrayInputStream(new byte[0])
-                        );
+                        return neutralStubResponse(reqPath);
                     }
 
                     String pageHost = extractHost(pageUrl);
@@ -885,11 +881,7 @@ public class PrivaBrowserPlugin extends Plugin {
                         getActivity().runOnUiThread(() ->
                             emitBlockedEvent(blockedUrl, blockedHost, siteOrig, "ad", rule)
                         );
-                        return new WebResourceResponse(
-                            "text/plain",
-                            "utf-8",
-                            new ByteArrayInputStream(new byte[0])
-                        );
+                        return neutralStubResponse(reqPath);
                     }
 
                     String blockedTrackerDomain =
@@ -902,11 +894,7 @@ public class PrivaBrowserPlugin extends Plugin {
                         getActivity().runOnUiThread(() ->
                             emitBlockedEvent(blockedUrl, blockedHost, siteOrig, "tracker", rule)
                         );
-                        return new WebResourceResponse(
-                            "text/plain",
-                            "utf-8",
-                            new ByteArrayInputStream(new byte[0])
-                        );
+                        return neutralStubResponse(reqPath);
                     }
                 } catch (Exception e) {
                     Log.w(TAG, "shouldInterceptRequest error", e);
@@ -970,6 +958,12 @@ public class PrivaBrowserPlugin extends Plugin {
                 String m = cm.message();
                 if (m != null && m.startsWith("__priva:filter:")) {
                     Log.i(TAG, "Filter event: " + m.substring("__priva:filter:".length()));
+                    return true;
+                }
+                if (m != null && m.startsWith("__priva:popup:")) {
+                    JSObject d = new JSObject();
+                    d.put("rawJson", m.substring("__priva:popup:".length()));
+                    notifyListeners("popupBlocked", d);
                     return true;
                 }
                 if ("__priva:ad".equals(m) || "__priva:cmp".equals(m)) {
@@ -1528,6 +1522,37 @@ public class PrivaBrowserPlugin extends Plugin {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    private static WebResourceResponse neutralStubResponse(String path) {
+        if (path != null) {
+            if (path.endsWith(".js") || path.contains("adsbygoogle") || path.contains("ima3") || path.contains("gpt")) {
+                return new WebResourceResponse(
+                    "application/javascript",
+                    "utf-8",
+                    new ByteArrayInputStream("/* priva-noop */".getBytes())
+                );
+            }
+            if (path.endsWith(".json")) {
+                return new WebResourceResponse(
+                    "application/json",
+                    "utf-8",
+                    new ByteArrayInputStream("{}".getBytes())
+                );
+            }
+            if (path.contains("vast") || path.contains("vmap") || path.endsWith(".xml")) {
+                return new WebResourceResponse(
+                    "application/xml",
+                    "utf-8",
+                    new ByteArrayInputStream("<VAST version=\"3.0\"/>".getBytes())
+                );
+            }
+        }
+        return new WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            new ByteArrayInputStream(new byte[0])
+        );
     }
 
     private static String extractOrigin(String url) {

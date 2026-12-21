@@ -20,15 +20,24 @@ function runAdScript() {
     remove: () => undefined,
   };
   const makeAdNode = (): MockNode => {
+    const styles: Record<string, string> = {};
     const node: MockNode = {
       nodeType: 1,
       tagName: 'DIV',
       id: 'ad-slot',
-      classList: ['ad-container'],
+      classList: ['ima-ad-container'],
       children: [],
       parentElement: body,
       isConnected: true,
-      matches: (selector) => selector === '.ad-container',
+      dataset: {},
+      style: {
+        setProperty: (k: string, v: string) => {
+          styles[k] = v;
+        },
+        getPropertyValue: (k: string) => styles[k] ?? '',
+      },
+      setAttribute: () => undefined,
+      matches: (selector) => selector === '.ima-ad-container',
       querySelectorAll: () => [],
       remove: () => {
         node.isConnected = false;
@@ -97,6 +106,10 @@ function runAdScript() {
     console: { info: (message: string) => logs.push(message) },
     setInterval: () => 0,
     clearInterval: () => undefined,
+    setTimeout: (fn: () => void) => {
+      fn();
+      return 0;
+    },
   });
 
   return {
@@ -117,82 +130,62 @@ interface MockNode {
   children: MockNode[];
   parentElement?: MockNode;
   isConnected: boolean;
+  dataset?: Record<string, string>;
+  style?: {
+    setProperty: (k: string, v: string) => void;
+    getPropertyValue: (k: string) => string;
+  };
+  setAttribute?: (k: string, v: string) => void;
   matches: (selector: string) => boolean;
   querySelectorAll: (selector: string) => MockNode[];
   remove: () => void;
 }
 
 function readFilterLog(message: string): Record<string, unknown> {
+  if (message.startsWith('__priva:popup:')) {
+    return JSON.parse(message.slice('__priva:popup:'.length)) as Record<string, unknown>;
+  }
   return JSON.parse(message.slice('__priva:filter:'.length)) as Record<string, unknown>;
 }
 
 describe('injected ad cleanup and diagnostics', () => {
-  it('removes matching elements on load and after mutations, reporting selector recurrence', () => {
+  it('collapses matching elements safely without removing DOM nodes', () => {
     const { logs, body, makeAdNode, mutationCallback } = runAdScript();
-    expect(body.children).toHaveLength(0);
-    const initialRemoval = logs
+    expect(body.children).toHaveLength(1);
+    expect(body.children[0].style?.getPropertyValue('display')).toBe('none');
+    const initialCollapse = logs
       .map(readFilterLog)
-      .find((record) => record.action === 'remove-ad-element');
-    const initialScan = logs
-      .map(readFilterLog)
-      .find((record) => record.action === 'ad-scan-complete');
-    expect(initialRemoval).toMatchObject({
-      action: 'remove-ad-element',
-      selector: '.ad-container',
-      path: 'body > div#ad-slot',
-      trigger: 'initial',
-      selectorReappearedWithin5Seconds: false,
-      sourceAttribution: 'unavailable',
-    });
-    expect(initialScan).toMatchObject({
-      action: 'ad-scan-complete',
-      trigger: 'initial',
-      survivors: [],
+      .find((record) => record.action === 'collapse-ad-element');
+    expect(initialCollapse).toMatchObject({
+      action: 'collapse-ad-element',
+      selector: '.ima-ad-container',
     });
 
     const respawnedAd = makeAdNode();
     body.children.push(respawnedAd);
     mutationCallback()?.([{ type: 'childList', addedNodes: [respawnedAd] }]);
 
-    expect(respawnedAd.isConnected).toBe(false);
-    const mutationRemoval = logs
-      .map(readFilterLog)
-      .find((record) => record.action === 'remove-ad-element' && record.trigger === 'mutation');
-    expect(mutationRemoval).toMatchObject({
-      action: 'remove-ad-element',
-      selector: '.ad-container',
-      trigger: 'mutation',
-      selectorReappearedWithin5Seconds: true,
-    });
+    expect(respawnedAd.style?.getPropertyValue('display')).toBe('none');
   });
 
-  it('runs a full second scan when the page load event completes', () => {
-    const { logs, body, makeAdNode, loadCallback } = runAdScript();
+  it('runs a second scan when the page load event completes', () => {
+    const { body, makeAdNode, loadCallback } = runAdScript();
     const lateAd = makeAdNode();
     body.children.push(lateAd);
     loadCallback()?.();
 
-    expect(lateAd.isConnected).toBe(false);
-    const loadRemoval = logs
-      .map(readFilterLog)
-      .find((record) => record.action === 'remove-ad-element' && record.trigger === 'load');
-    expect(loadRemoval).toMatchObject({
-      action: 'remove-ad-element',
-      selector: '.ad-container',
-      trigger: 'load',
-    });
+    expect(lateAd.style?.getPropertyValue('display')).toBe('none');
   });
 
-  it('blocks known ad popunder windows but leaves unrelated windows unchanged', () => {
+  it('blocks known ad popunder windows and emits popup analyzer events while leaving normal windows unchanged', () => {
     const { window, logs } = runAdScript();
 
     expect(window.open('https://popads.example/')).toBeNull();
-    const popupLog = logs.find((message) => readFilterLog(message).action === 'block-window-open');
+    const popupLog = logs.find((message) => message.startsWith('__priva:popup:'));
     expect(popupLog).toBeDefined();
     expect(readFilterLog(popupLog!)).toMatchObject({
-      action: 'block-window-open',
+      reason: 'ad-network-popup',
       url: 'https://popads.example/',
-      rule: 'known-popunder-provider',
     });
     expect(window.open('https://example.com/help')).toBe('opened');
   });

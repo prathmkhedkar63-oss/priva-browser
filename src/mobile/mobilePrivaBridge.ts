@@ -2086,6 +2086,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         ...settings.privacy,
         forceDarkSites: settings.appearance.forceDarkSites,
         skipOrigins: [...allowlist].map((o) => o.toLowerCase()),
+        cosmeticDisabledOrigins: settings.privacy.cosmeticDisabledOrigins,
         customCosmeticRules: settings.privacy.customCosmeticRules,
       }),
       wipeOnExit: settings.privacy.wipeOnExit,

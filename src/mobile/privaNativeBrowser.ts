@@ -142,6 +142,10 @@ export interface PrivaNativeBrowserPlugin {
     eventName: 'launchIntent',
     listenerFunc: (data: { url?: string; action?: string }) => void
   ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'popupBlocked',
+    listenerFunc: (data: { rawJson: string }) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 export const PrivaNativeBrowser = registerPlugin<PrivaNativeBrowserPlugin>('PrivaBrowser');

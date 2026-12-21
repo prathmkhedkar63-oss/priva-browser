@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+- **Structure-Safe Ad Blocker (All Sites)**: Replaced destructive `el.remove()` with CSS collapsing + layout-guard checks (`<main>`, `<article>`, `<video>`, `<form>`, long text), scoped YouTube-only selectors to `youtube.com`, throttled `MutationObserver` scans with `requestAnimationFrame`, and returned neutral JS/JSON/VAST stubs for blocked ad scripts.
+- **Smart Popup Blocker & Analyzer (All Sites)**: Added user-activation gating on `window.open()`, `about:blank` popunder guard, transparent full-screen click-hijack overlay neutralization, live Popup Analyzer log in Shields, 1-tap `Allow Once` popup toast, and per-site `Site Broken?` (Network-Only Safe Mode) toggle.
+
 ## 1.7.0
 - **Mobile Gestures, Haptics & Micro-Logo**: Added crisp vector `PrivaMicroLogo`, native Android haptic feedback, pull-to-refresh on WebView, auto-hide bottom dock on scroll, swipe-down on top omnibox for tab grid, and long-press Link/Image context menu sheet (`Open in New Tab`, `Private Tab`, `Copy Link`, `Save Image`, `Share`).
 - **Tab Previews, Biometric Lock & Reader Mode**: Added live scaled WebView tab thumbnails, optional biometric lock for Private Tabs, and native Mobile Reader Mode overlay.

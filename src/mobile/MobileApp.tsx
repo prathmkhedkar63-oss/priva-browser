@@ -150,6 +150,8 @@ export function MobileApp(): React.ReactElement {
   const [readerLoading, setReaderLoading] = useState(false);
   const [showRequestLog, setShowRequestLog] = useState(false);
   const [elementPickerActive, setElementPickerActive] = useState(false);
+  const [popupEvents, setPopupEvents] = useState<Array<{ reason: string; url: string; origin: string; timestamp: number }>>([]);
+  const [pendingPopupToast, setPendingPopupToast] = useState<{ reason: string; url: string; origin: string } | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Find in Page state
@@ -327,6 +329,26 @@ export function MobileApp(): React.ReactElement {
       ? PrivaNativeBrowser.addListener('launchIntent', handlePending)
       : null;
 
+    const popupPromise = isNativeWebView
+      ? PrivaNativeBrowser.addListener('popupBlocked', ({ rawJson }) => {
+          try {
+            const parsed = JSON.parse(rawJson) as { reason?: string; url?: string; origin?: string; timestamp?: number };
+            const entry = {
+              reason: parsed.reason || 'blocked-popup',
+              url: parsed.url || '',
+              origin: parsed.origin || '',
+              timestamp: parsed.timestamp || Date.now(),
+            };
+            setPopupEvents((prev) => [entry, ...prev].slice(0, 25));
+            if (entry.url && entry.url !== 'about:blank' && entry.reason !== 'click-hijack-overlay') {
+              setPendingPopupToast({ reason: entry.reason, url: entry.url, origin: entry.origin });
+            }
+          } catch {
+            // ignore
+          }
+        })
+      : null;
+
     return () => {
       unsubTabs();
       unsubStats();
@@ -337,6 +359,7 @@ export function MobileApp(): React.ReactElement {
       void ctxMenuPromise?.then((h) => h.remove()).catch(() => {});
       void scrollDirPromise?.then((h) => h.remove()).catch(() => {});
       void launchIntentPromise?.then((h) => h.remove()).catch(() => {});
+      void popupPromise?.then((h) => h.remove()).catch(() => {});
     };
   }, [applyTheme, isNativeWebView, settings.appearance.hapticsEnabled]);
 
@@ -1729,12 +1752,39 @@ const fetchSuggestions = (query: string) => {
                     Hide Element
                   </button>
                 )}
+                {!isInternal && currentOrigin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const list = settings.privacy.cosmeticDisabledOrigins ?? [];
+                      const isDisabled = list.includes(currentOrigin);
+                      const next = isDisabled
+                        ? list.filter((o) => o !== currentOrigin)
+                        : [...list, currentOrigin];
+                      void window.priva.settings
+                        .update({ privacy: { ...settings.privacy, cosmeticDisabledOrigins: next } })
+                        .then((updated) => {
+                          setSettings(updated);
+                          if (activeTab) void window.priva.tabs.reload(activeTab.id);
+                        });
+                    }}
+                    className={`flex-1 py-2 px-2 rounded-xl text-xs font-medium border mobile-touch ${
+                      (settings.privacy.cosmeticDisabledOrigins ?? []).includes(currentOrigin)
+                        ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                        : 'border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text-muted)]'
+                    }`}
+                  >
+                    {(settings.privacy.cosmeticDisabledOrigins ?? []).includes(currentOrigin)
+                      ? 'Safe Mode: ON'
+                      : 'Site Broken?'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowRequestLog((p) => !p)}
                   className="py-2 px-2.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text-muted)] mobile-touch"
                 >
-                  {showRequestLog ? 'Hide Log' : 'Log'}
+                  {showRequestLog ? 'Hide Log' : `Analyzer (${popupEvents.length})`}
                 </button>
                 <button
                   type="button"
@@ -1746,10 +1796,25 @@ const fetchSuggestions = (query: string) => {
               </div>
 
               {showRequestLog && stats && (
-                <div className="max-h-36 overflow-y-auto mobile-scroll rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/80 p-2 space-y-1">
+                <div className="max-h-44 overflow-y-auto mobile-scroll rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/80 p-2 space-y-1.5">
+                  {popupEvents.length > 0 && (
+                    <div className="space-y-1 pb-1.5 border-b border-[var(--priva-border)]">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-purple-300">
+                        Popup Analyzer
+                      </p>
+                      {popupEvents.slice(0, 8).map((p, idx) => (
+                        <div key={`${p.timestamp}-${idx}`} className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="truncate text-[var(--priva-text)]">{p.url || p.origin}</span>
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">
+                            {p.reason}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {stats.recentBlocked
                     .filter((b) => !currentOrigin || b.siteOrigin === currentOrigin)
-                    .slice(0, 12)
+                    .slice(0, 10)
                     .map((b, i) => (
                       <div key={`${b.domain}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="truncate text-[var(--priva-text)]">{b.domain}</span>
@@ -1758,11 +1823,12 @@ const fetchSuggestions = (query: string) => {
                         </span>
                       </div>
                     ))}
-                  {stats.recentBlocked.filter((b) => !currentOrigin || b.siteOrigin === currentOrigin).length === 0 && (
-                    <p className="text-[11px] text-[var(--priva-text-muted)] text-center py-2">
-                      No blocked requests on this page yet.
-                    </p>
-                  )}
+                  {popupEvents.length === 0 &&
+                    stats.recentBlocked.filter((b) => !currentOrigin || b.siteOrigin === currentOrigin).length === 0 && (
+                      <p className="text-[11px] text-[var(--priva-text-muted)] text-center py-2">
+                        No blocked popups or requests on this page yet.
+                      </p>
+                    )}
                 </div>
               )}
             </div>
@@ -2494,6 +2560,35 @@ const fetchSuggestions = (query: string) => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {pendingPopupToast && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] flex items-center gap-2 px-3 py-2 rounded-full priva-glass-pill text-xs">
+          <span className="truncate text-[var(--priva-text)]">
+            Popup blocked: {getHostnameSafe(pendingPopupToast.url) || pendingPopupToast.reason}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const targetUrl = pendingPopupToast.url;
+              setPendingPopupToast(null);
+              if (targetUrl.startsWith('http')) {
+                void window.priva.tabs.create({ url: targetUrl, active: true });
+              }
+            }}
+            className="px-2.5 py-1 rounded-full bg-[#7C3AED] text-white font-semibold shrink-0"
+          >
+            Allow Once
+          </button>
+          <button
+            type="button"
+            onClick={() => setPendingPopupToast(null)}
+            aria-label="Dismiss popup notice"
+            className="p-1 text-[var(--priva-text-muted)] shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

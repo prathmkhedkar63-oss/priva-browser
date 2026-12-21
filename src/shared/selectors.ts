@@ -4,7 +4,7 @@ export const YT_HIDE = [
   'ytd-ad-slot-renderer', 'ytd-in-feed-ad-layout-renderer', 'ytd-display-ad-renderer',
   'ytd-promoted-sparkles-web-renderer', 'ytd-promoted-video-renderer', 'ytd-banner-promo-renderer',
   'ytd-statement-banner-renderer', 'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer',
-  'ytm-promoted-video-renderer', '.ad-container', '.video-ads',
+  'ytm-promoted-video-renderer', '.video-ads',
 ];
 export const YT_SKIP = [
   '.ytp-skip-ad-button', '.ytp-ad-skip-button', '.ytp-ad-skip-button-modern',

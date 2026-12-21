@@ -227,6 +227,7 @@ export interface PrivaSettings {
     dataSaver?: boolean;
     biometricPrivateLock?: boolean;
     customCosmeticRules?: Record<string, string[]>;
+    cosmeticDisabledOrigins?: string[];
   };
   security: {
     preferHttps: boolean;
