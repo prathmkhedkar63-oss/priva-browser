@@ -422,11 +422,13 @@ export function App(): React.ReactElement {
         )}
 
         {showSidebar && !isVerticalTabs && (
-          <Sidebar
-            activeUrl={activeUrl}
-            activeTabId={activeTab?.id}
-            onNavigate={handleNavigate}
-          />
+          <div className="hidden md:flex">
+            <Sidebar
+              activeUrl={activeUrl}
+              activeTabId={activeTab?.id}
+              onNavigate={handleNavigate}
+            />
+          </div>
         )}
 
         <main ref={contentRef} className="flex-1 min-w-0 min-h-0 relative overflow-auto bg-[var(--priva-bg)]">

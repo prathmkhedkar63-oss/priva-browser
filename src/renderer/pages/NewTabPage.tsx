@@ -218,7 +218,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
       <div className="max-w-4xl mx-auto flex flex-col items-center">
         {/* Top Floating Segmented Glass Pill + Customize */}
         <div className="w-full flex items-center justify-between gap-2 mb-5">
-          <div className="priva-glass-pill inline-flex items-center p-1 rounded-full gap-0.5">
+          <div className="priva-glass-pill inline-flex items-center p-1 rounded-full gap-0.5 max-w-full overflow-x-auto no-scrollbar">
             {(
               [
                 { id: 'start', label: 'Start', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
@@ -504,7 +504,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
             alt="PRIVA"
             className="w-14 h-14 mx-auto mb-2 drop-shadow-[0_0_20px_rgba(124,58,237,0.45)]"
           />
-          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight bg-gradient-to-b from-[var(--priva-text)] to-[var(--priva-text-muted)] bg-clip-text text-transparent">
+          <h1 className="text-[clamp(2.25rem,7vw,3.75rem)] font-bold tracking-tight bg-gradient-to-b from-[var(--priva-text)] to-[var(--priva-text-muted)] bg-clip-text text-transparent">
             {timeString}
           </h1>
           <p className="text-sm text-[var(--priva-text-muted)] mt-1">{dateString}</p>

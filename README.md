@@ -51,7 +51,7 @@
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Android (API 26+) | [PRIVA-v1.6.0-android-release.apk](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest) | Signed, minified release APK — updates in-place |
+| Android (API 26+) | [PRIVA-v1.6.1-android-release.apk](https://github.com/prathmkhedkar63-oss/priva-browser/releases/latest) | Signed, minified release APK — updates in-place |
 | Windows 10/11 x64 | [PRIVA-1.0.0-win.zip](https://github.com/prathmkhedkar63-oss/priva-browser/releases/tag/v1.0.0) | Portable desktop build |
 
 > If you are coming from an older `v1.0.0`–`v1.4.0` debug APK, uninstall it once before installing `v1.4.1+`. Every release after that updates in-place.

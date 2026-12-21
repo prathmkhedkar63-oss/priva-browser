@@ -1232,7 +1232,11 @@ const fetchSuggestions = (query: string) => {
         )}
 
         {/* Floating Pill Dock / Omnibox Row */}
-        <div className={`relative flex items-center gap-2 ${isBottomOmnibox ? '' : 'px-3 mobile-pb-2'}`}>
+        <div
+          className={`relative flex items-center gap-1.5 sm:gap-2 ${
+            isBottomOmnibox ? 'max-w-xl mx-auto w-full' : 'px-3 mobile-pb-2'
+          }`}
+        >
           {isBottomOmnibox && !isFocused && (
             <button
               type="button"

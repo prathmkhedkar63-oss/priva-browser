@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+- Brand: Redesigned PRIVA logo (`bv3` faceted obsidian-violet prism shield) with transparent PNG/SVG assets, Windows `.ico`, Android adaptive launcher icons & splash screens, and updated animated GitHub GIFs.
+- Responsive UI: Centered mobile floating pill dock (`max-w-xl`) for tablets/landscape, fluid clamped New Tab clock (`clamp`), scrollable 4-segment glass pill, compact Desktop split-screen tabs (`min-w-[84px]`), and auto-collapsed sidebar below `720px`.
+
 ## 1.6.0
 - UI: Obsidian Glass redesign featuring floating bottom pill dock on Android, 4-segment Start/Bookmarks/Reading List/History top glass pill, 4-column squircle Favorites, and frosted Reading List cards.
 - Docs & PDF Studio (`priva://docs`): Offline PDF Scanner with on-device ML/CV edge detection, interactive 4-corner perspective dewarp, offline OCR (`tesseract.js`) searchable layer, smart auto-naming, Signature Pad, PDF Compressor, live page thumbnails, Scrub Metadata, Merge, Split, Rotate/Delete, Images-to-PDF, Watermark, and Doc Reader.

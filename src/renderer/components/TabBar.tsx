@@ -426,7 +426,7 @@ export const TabBar: React.FC<TabBarProps> = ({
               className={`group relative flex items-center gap-2 rounded-lg cursor-pointer transition-all shrink-0 overflow-hidden ${
                 compactMode ? 'h-6 px-2' : 'h-8 px-2.5'
               } ${
-                tab.isPinned ? 'w-10 justify-center' : 'min-w-[130px] max-w-[220px] flex-1'
+                tab.isPinned ? 'w-10 justify-center' : 'min-w-[84px] sm:min-w-[120px] max-w-[210px] flex-1'
               } ${
                 tab.isPrivate
                   ? tab.active
