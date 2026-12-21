@@ -113,6 +113,17 @@ body,
   border: 1px solid color-mix(in srgb, var(--priva-text) 10%, transparent);
 }
 
+/* Lighter GPU-friendly glass blur on touch/mobile WebViews to keep 60fps scrolling */
+@media (hover: none), (max-width: 768px) {
+  .priva-popover,
+  .priva-glass,
+  .priva-glass-pill,
+  .priva-glass-card {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+}
+
 button,
 a,
 [role='button'],

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+- **Android Permissions & File Picker**: Added `CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION`, `POST_NOTIFICATIONS`, and media/storage permissions in `AndroidManifest.xml`, first-launch permission prompt in `MainActivity`, and WebView `onPermissionRequest`, `onGeolocationPermissionsShowPrompt`, and `onShowFileChooser` handlers.
+- **Performance & Lag Fixes**: Isolated the New Tab 1-second clock tick into `<NewTabClock />`, enabled `LAYER_TYPE_HARDWARE` on Android WebViews, throttled native `setBounds` updates with `requestAnimationFrame`, and reduced mobile backdrop blur overhead for 60fps scrolling.
+- **PDF & Docs Studio Fixes**: Fixed `pdfjs-dist` worker/canvas memory leaks, revoked Blob `ObjectURL`s on item removal/unmount, added UI thread yielding during multi-page PDF work, and reused a single Tesseract worker for batch offline OCR.
+- **Mobile UI Polish**: Centered `.mobile-tap-target` icons, gave the unfocused bottom pill ~50px more URL space, added omnibox focus quick-action chips (`Paste & Go`, `Copy URL`, `.com`, `.org`, `/`), upgraded Menu sheet (`grid-cols-4`, current site card, bottom-mode nav controls, swipe-down to dismiss), and added a `Clear` action to `MobileTabGrid`.
+
 ## 1.6.1
 - Brand: Redesigned PRIVA logo (`bv3` faceted obsidian-violet prism shield) with transparent PNG/SVG assets, Windows `.ico`, Android adaptive launcher icons & splash screens, and updated animated GitHub GIFs.
 - Responsive UI: Centered mobile floating pill dock (`max-w-xl`) for tablets/landscape, fluid clamped New Tab clock (`clamp`), scrollable 4-segment glass pill, compact Desktop split-screen tabs (`min-w-[84px]`), and auto-collapsed sidebar below `720px`.

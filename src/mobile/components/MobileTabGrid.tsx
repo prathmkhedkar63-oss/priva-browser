@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { EyeOff, Plus, RotateCcw, Search, Shield, X } from 'lucide-react';
+import { EyeOff, Plus, RotateCcw, Search, Shield, Trash2, X } from 'lucide-react';
 import type { TabInfo } from '../../shared/types';
 import { getHostnameSafe, isInternalUrl } from '../../shared/url';
 import { SiteFavicon } from '../../renderer/components/SiteFavicon';
@@ -12,6 +12,7 @@ export interface MobileTabGridProps {
   onCloseTab: (tabId: string) => void;
   onCreateTab: (isPrivate: boolean) => void;
   onRestoreClosed: () => void;
+  onCloseAllTabs?: () => void;
 }
 
 export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
@@ -22,6 +23,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
   onCloseTab,
   onCreateTab,
   onRestoreClosed,
+  onCloseAllTabs,
 }) => {
   const [tabSearch, setTabSearch] = useState('');
   const [tabFilter, setTabFilter] = useState<'all' | 'normal' | 'private'>('all');
@@ -190,11 +192,11 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
           </div>
         </div>
 
-        <div className="p-3 border-t border-[var(--priva-border)] grid grid-cols-2 gap-3 bg-[var(--priva-bg)]">
+        <div className="p-3 border-t border-[var(--priva-border)] flex items-center gap-2 bg-[var(--priva-bg)] mobile-safe-bottom">
           <button
             type="button"
             onClick={() => onCreateTab(false)}
-            className="py-3 px-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] text-xs font-semibold flex items-center justify-center gap-2 mobile-touch"
+            className="flex-1 py-3 px-3 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] text-xs font-semibold flex items-center justify-center gap-1.5 mobile-touch"
           >
             <Plus className="w-4 h-4 text-purple-400" />
             <span>New Tab</span>
@@ -202,11 +204,22 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
           <button
             type="button"
             onClick={() => onCreateTab(true)}
-            className="py-3 px-4 rounded-2xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-2 mobile-touch"
+            className="flex-1 py-3 px-3 rounded-2xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-1.5 mobile-touch"
           >
             <EyeOff className="w-4 h-4" />
-            <span>Private Tab</span>
+            <span>Private</span>
           </button>
+          {onCloseAllTabs && tabs.length > 1 && (
+            <button
+              type="button"
+              onClick={onCloseAllTabs}
+              aria-label="Close all tabs"
+              className="py-3 px-3 rounded-2xl border border-red-500/35 bg-red-600/10 text-red-300 text-xs font-semibold flex items-center justify-center gap-1 mobile-touch shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

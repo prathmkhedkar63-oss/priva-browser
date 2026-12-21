@@ -1,24 +1,54 @@
 package org.priva.browser;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends BridgeActivity {
+    private static final int REQ_STARTUP_PERMISSIONS = 4101;
     private View rootView;
+    private ValueCallback<Uri[]> pendingFileCallback;
+    private ActivityResultLauncher<Intent> webFileChooserLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(PrivaBrowserPlugin.class);
         super.onCreate(savedInstanceState);
+
+        webFileChooserLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (pendingFileCallback == null) return;
+                Uri[] results = WebChromeClient.FileChooserParams.parseResult(
+                    result.getResultCode(),
+                    result.getData()
+                );
+                pendingFileCallback.onReceiveValue(results);
+                pendingFileCallback = null;
+            }
+        );
 
         final int bgColor = Color.parseColor("#09090B");
         EdgeToEdge.enable(
@@ -43,6 +73,7 @@ public class MainActivity extends BridgeActivity {
             ViewCompat.requestApplyInsets(rootView);
         }
         setSystemBarTheme(true);
+        requestStartupPermissionsIfNeeded();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -70,5 +101,53 @@ public class MainActivity extends BridgeActivity {
             new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
         controller.setAppearanceLightStatusBars(!dark);
         controller.setAppearanceLightNavigationBars(!dark);
+    }
+
+    public boolean launchWebFileChooser(Intent intent, ValueCallback<Uri[]> callback) {
+        if (pendingFileCallback != null) {
+            pendingFileCallback.onReceiveValue(null);
+            pendingFileCallback = null;
+        }
+        pendingFileCallback = callback;
+        try {
+            webFileChooserLauncher.launch(intent);
+            return true;
+        } catch (Exception e) {
+            pendingFileCallback = null;
+            return false;
+        }
+    }
+
+    private void requestStartupPermissionsIfNeeded() {
+        SharedPreferences prefs = getSharedPreferences("priva_prefs", MODE_PRIVATE);
+        if (prefs.getBoolean("startup_permissions_asked_v1", false)) {
+            return;
+        }
+        List<String> needed = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+                needed.add(Manifest.permission.POST_NOTIFICATIONS);
+            }
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
+                != PackageManager.PERMISSION_GRANTED) {
+                needed.add(Manifest.permission.READ_MEDIA_IMAGES);
+            }
+        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
+            != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.CAMERA);
+        }
+        prefs.edit().putBoolean("startup_permissions_asked_v1", true).apply();
+        if (!needed.isEmpty()) {
+            ActivityCompat.requestPermissions(
+                this,
+                needed.toArray(new String[0]),
+                REQ_STARTUP_PERMISSIONS
+            );
+        }
     }
 }

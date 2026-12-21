@@ -25,19 +25,27 @@ export async function renderPdfThumbnails(
   const total = Math.min(pdf.numPages, maxPages);
   const items: PdfThumbnailItem[] = [];
 
-  for (let i = 1; i <= total; i++) {
-    const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(viewport.width));
-    canvas.height = Math.max(1, Math.round(viewport.height));
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-      items.push({ pageIndex: i - 1, dataUrl: canvas.toDataURL('image/jpeg', 0.72) });
+  try {
+    for (let i = 1; i <= total; i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+        items.push({ pageIndex: i - 1, dataUrl: canvas.toDataURL('image/jpeg', 0.72) });
+      }
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
     }
+    return items;
+  } finally {
+    await loadingTask.destroy().catch(() => {});
   }
-  return items;
 }
 
 export async function compressPdfBytes(
@@ -53,54 +61,80 @@ export async function compressPdfBytes(
 
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  const pdf = await pdfjsLib.getDocument({ data: copy }).promise;
+  const loadingTask = pdfjsLib.getDocument({ data: copy });
+  const pdf = await loadingTask.promise;
   const out = await PDFDocument.create();
 
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const baseVp = page.getViewport({ scale: 1 });
-    const vp = page.getViewport({ scale: config.scale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(vp.width));
-    canvas.height = Math.max(1, Math.round(vp.height));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) continue;
+  try {
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const baseVp = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: config.scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(vp.width));
+      canvas.height = Math.max(1, Math.round(vp.height));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        page.cleanup();
+        continue;
+      }
 
-    await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
-    const blob = await new Promise<Blob | null>((res) =>
-      canvas.toBlob(res, 'image/jpeg', config.quality)
-    );
-    if (!blob) continue;
-    const jpgBytes = new Uint8Array(await blob.arrayBuffer());
-    const embedded = await out.embedJpg(jpgBytes);
-    const outPage = out.addPage([baseVp.width, baseVp.height]);
-    outPage.drawImage(embedded, {
-      x: 0,
-      y: 0,
-      width: baseVp.width,
-      height: baseVp.height,
-    });
+      await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+      const blob = await new Promise<Blob | null>((res) =>
+        canvas.toBlob(res, 'image/jpeg', config.quality)
+      );
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+      if (!blob) continue;
+      const jpgBytes = new Uint8Array(await blob.arrayBuffer());
+      const embedded = await out.embedJpg(jpgBytes);
+      const outPage = out.addPage([baseVp.width, baseVp.height]);
+      outPage.drawImage(embedded, {
+        x: 0,
+        y: 0,
+        width: baseVp.width,
+        height: baseVp.height,
+      });
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+    }
+
+    const saved = await out.save();
+    return {
+      bytes: saved,
+      originalSize: bytes.byteLength,
+      compressedSize: saved.byteLength,
+    };
+  } finally {
+    await loadingTask.destroy().catch(() => {});
   }
-
-  const saved = await out.save();
-  return {
-    bytes: saved,
-    originalSize: bytes.byteLength,
-    compressedSize: saved.byteLength,
-  };
 }
 
-export async function recognizeTextOffline(imageUrl: string): Promise<string> {
+export async function recognizeBatchOffline(
+  imageUrls: string[],
+  onProgress?: (pageIndex: number, total: number) => void
+): Promise<string[]> {
+  if (imageUrls.length === 0) return [];
   const { createWorker } = await import('tesseract.js');
   const worker = await createWorker('eng');
+  const results: string[] = [];
   try {
-    const {
-      data: { text },
-    } = await worker.recognize(imageUrl);
-    return text.trim();
+    for (let i = 0; i < imageUrls.length; i++) {
+      onProgress?.(i, imageUrls.length);
+      const {
+        data: { text },
+      } = await worker.recognize(imageUrls[i]);
+      results.push(text.trim());
+    }
+    return results;
   } finally {
     await worker.terminate();
   }
+}
+
+export async function recognizeTextOffline(imageUrl: string): Promise<string> {
+  const [text] = await recognizeBatchOffline([imageUrl]);
+  return text ?? '';
 }
 
 export async function buildSearchablePdf(

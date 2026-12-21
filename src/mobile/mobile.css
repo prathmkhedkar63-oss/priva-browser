@@ -40,6 +40,17 @@ body,
 .mobile-tap-target {
   min-height: 44px;
   min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-pill-icon-btn {
+  min-height: 40px;
+  min-width: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .mobile-scroll {
@@ -57,8 +68,9 @@ body,
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background-color: rgba(9, 9, 11, 0.72);
-  backdrop-filter: blur(8px);
+  background-color: rgba(9, 9, 11, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .mobile-overlay-center {
@@ -72,8 +84,10 @@ body,
   max-height: 86dvh;
   border-top-left-radius: 1.5rem;
   border-top-right-radius: 1.5rem;
-  border-top: 1px solid var(--priva-border);
-  background-color: var(--priva-surface);
+  border-top: 1px solid color-mix(in srgb, var(--priva-text) 14%, transparent);
+  background: color-mix(in srgb, var(--priva-surface) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: var(--priva-text);
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
   display: flex;

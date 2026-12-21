@@ -92,8 +92,35 @@ const WALLPAPER_PRESETS: Record<string, { label: string; className: string }> = 
 
 const DAILY_WALLPAPERS = ['aurora', 'nebula', 'lagoon', 'dusk', 'rose', 'forest'];
 
-export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate }) => {
+const NewTabClock: React.FC = () => {
   const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const timeString = now.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const dateString = now.toLocaleDateString([], {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  return (
+    <>
+      <h1 className="text-[clamp(2.25rem,7vw,3.75rem)] font-bold tracking-tight bg-gradient-to-b from-[var(--priva-text)] to-[var(--priva-text-muted)] bg-clip-text text-transparent">
+        {timeString}
+      </h1>
+      <p className="text-sm text-[var(--priva-text-muted)] mt-1">{dateString}</p>
+    </>
+  );
+};
+
+export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate }) => {
   const [query, setQuery] = useState('');
   const [settings, setSettings] = useState<PrivaSettings | null>(null);
   const [shortcuts, setShortcuts] = useState<ShortcutItem[]>([]);
@@ -105,11 +132,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
   const [newTitle, setNewTitle] = useState('');
   const [newUrl, setNewUrl] = useState('');
   const [showQuickSettings, setShowQuickSettings] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     void window.priva.settings.get().then(setSettings).catch(() => {});
@@ -174,8 +196,9 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
   };
 
   const wallpaperKey = settings?.appearance.wallpaper ?? 'aurora';
+  const today = new Date();
   const dayNumber = Math.floor(
-    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000
+    Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86_400_000
   );
   const activeWallpaperKey =
     wallpaperKey === 'daily'
@@ -200,16 +223,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
     totalBlocked > 0
       ? `conic-gradient(#7C3AED 0deg ${adsDeg}deg, #A855F7 ${adsDeg}deg ${trackersDeg}deg, #F59E0B ${trackersDeg}deg ${cookiesDeg}deg, #10B981 ${cookiesDeg}deg 360deg)`
       : 'conic-gradient(rgba(124,58,237,0.35) 0deg 360deg)';
-
-  const timeString = now.toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  const dateString = now.toLocaleDateString([], {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
 
   return (
     <div
@@ -504,10 +517,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
             alt="PRIVA"
             className="w-14 h-14 mx-auto mb-2 drop-shadow-[0_0_20px_rgba(124,58,237,0.45)]"
           />
-          <h1 className="text-[clamp(2.25rem,7vw,3.75rem)] font-bold tracking-tight bg-gradient-to-b from-[var(--priva-text)] to-[var(--priva-text-muted)] bg-clip-text text-transparent">
-            {timeString}
-          </h1>
-          <p className="text-sm text-[var(--priva-text-muted)] mt-1">{dateString}</p>
+          <NewTabClock />
         </div>
 
         {/* Centered Search Bar */}

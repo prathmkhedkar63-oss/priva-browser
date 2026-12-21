@@ -32,7 +32,7 @@ import {
 import {
   buildSearchablePdf,
   compressPdfBytes,
-  recognizeTextOffline,
+  recognizeBatchOffline,
   renderPdfThumbnails,
   type CompressionPreset,
   type PdfThumbnailItem,
@@ -249,6 +249,18 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
   const notifyOk = (text: string) => setStatus({ kind: 'ok', text });
   const notifyErr = (err: unknown) =>
     setStatus({ kind: 'err', text: err instanceof Error ? err.message : 'Operation failed' });
+
+  const imageListRef = useRef(imageList);
+  imageListRef.current = imageList;
+  const scanListRef = useRef(scanList);
+  scanListRef.current = scanList;
+
+  useEffect(() => {
+    return () => {
+      imageListRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      scanListRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+    };
+  }, []);
 
   // Draw interactive edge-detection overlay onto cropCanvasRef
   useEffect(() => {
@@ -526,14 +538,15 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
     if (scanList.length === 0) return;
     setBusy(true);
     try {
-      const texts: string[] = [];
-      const updated = [...scanList];
-      for (let i = 0; i < updated.length; i++) {
-        notifyOk(`Running offline OCR on page ${i + 1}/${updated.length}...`);
-        const txt = await recognizeTextOffline(updated[i].previewUrl);
-        updated[i] = { ...updated[i], ocrText: txt };
-        if (txt) texts.push(txt);
-      }
+      const ocrResults = await recognizeBatchOffline(
+        scanList.map((s) => s.previewUrl),
+        (i, total) => notifyOk(`Running offline OCR on page ${i + 1}/${total}...`)
+      );
+      const updated = scanList.map((item, idx) => ({
+        ...item,
+        ocrText: ocrResults[idx] ?? '',
+      }));
+      const texts = ocrResults.filter(Boolean);
       setScanList(updated);
       const combined = texts.join('\n\n');
       setOcrTextPreview(combined);
@@ -867,7 +880,10 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       </span>
                       <button
                         type="button"
-                        onClick={() => setScanList((prev) => prev.filter((x) => x.id !== page.id))}
+                        onClick={() => {
+                          URL.revokeObjectURL(page.previewUrl);
+                          setScanList((prev) => prev.filter((x) => x.id !== page.id));
+                        }}
                         className="absolute top-1 right-1 p-1 rounded-full bg-black/70 text-white"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -1178,7 +1194,10 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       <img src={img.previewUrl} alt={img.name} className="w-full h-full object-cover" />
                       <button
                         type="button"
-                        onClick={() => setImageList((prev) => prev.filter((x) => x.id !== img.id))}
+                        onClick={() => {
+                          URL.revokeObjectURL(img.previewUrl);
+                          setImageList((prev) => prev.filter((x) => x.id !== img.id));
+                        }}
                         className="absolute top-1 right-1 p-1 rounded-full bg-black/70 text-white"
                       >
                         <Trash2 className="w-3 h-3" />

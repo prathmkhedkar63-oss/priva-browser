@@ -1,9 +1,12 @@
 package org.priva.browser;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
@@ -14,8 +17,11 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -27,6 +33,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import androidx.activity.result.ActivityResult;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.webkit.ProfileStore;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -704,6 +712,7 @@ public class PrivaBrowserPlugin extends Plugin {
 
         WebView webView = new WebView(getContext());
         webView.setBackgroundColor(Color.parseColor("#09090B"));
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setVisibility(View.GONE);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -996,6 +1005,95 @@ public class PrivaBrowserPlugin extends Plugin {
                 data.put("tabId", tabId);
                 data.put("progress", newProgress / 100.0);
                 notifyListeners("tabProgress", data);
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                Activity activity = getActivity();
+                if (activity == null) {
+                    request.deny();
+                    return;
+                }
+                activity.runOnUiThread(() -> {
+                    String origin = request.getOrigin() != null ? request.getOrigin().toString() : "This site";
+                    String[] resources = request.getResources();
+                    boolean needsCam = false;
+                    boolean needsMic = false;
+                    for (String r : resources) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) needsCam = true;
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) needsMic = true;
+                    }
+                    if (needsCam && ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA)
+                        != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(activity, new String[]{Manifest.permission.CAMERA}, 4102);
+                        request.deny();
+                        return;
+                    }
+                    if (needsMic && ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO)
+                        != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(activity, new String[]{Manifest.permission.RECORD_AUDIO}, 4103);
+                        request.deny();
+                        return;
+                    }
+                    String label = (needsCam && needsMic) ? "Camera & Microphone"
+                        : needsCam ? "Camera"
+                        : needsMic ? "Microphone"
+                        : "Device Media";
+                    new AlertDialog.Builder(activity)
+                        .setTitle("Site Permission")
+                        .setMessage("Allow " + origin + " to use your " + label + "?")
+                        .setPositiveButton("Allow", (d, w) -> request.grant(resources))
+                        .setNegativeButton("Deny", (d, w) -> request.deny())
+                        .setOnCancelListener(d -> request.deny())
+                        .show();
+                });
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(
+                final String origin,
+                final GeolocationPermissions.Callback callback
+            ) {
+                Activity activity = getActivity();
+                if (activity == null) {
+                    callback.invoke(origin, false, false);
+                    return;
+                }
+                activity.runOnUiThread(() -> {
+                    if (ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION)
+                        != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(
+                            activity,
+                            new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
+                            4104
+                        );
+                        callback.invoke(origin, false, false);
+                        return;
+                    }
+                    new AlertDialog.Builder(activity)
+                        .setTitle("Location Permission")
+                        .setMessage("Allow " + origin + " to access your location?")
+                        .setPositiveButton("Allow", (d, w) -> callback.invoke(origin, true, false))
+                        .setNegativeButton("Deny", (d, w) -> callback.invoke(origin, false, false))
+                        .setOnCancelListener(d -> callback.invoke(origin, false, false))
+                        .show();
+                });
+            }
+
+            @Override
+            public boolean onShowFileChooser(
+                WebView webView,
+                ValueCallback<Uri[]> filePathCallback,
+                FileChooserParams fileChooserParams
+            ) {
+                Activity activity = getActivity();
+                if (!(activity instanceof MainActivity)) {
+                    return false;
+                }
+                Intent intent = fileChooserParams != null
+                    ? fileChooserParams.createIntent()
+                    : new Intent(Intent.ACTION_GET_CONTENT).setType("*/*");
+                return ((MainActivity) activity).launchWebFileChooser(intent, filePathCallback);
             }
         });
 
