@@ -70,7 +70,11 @@ import { StatusNotification } from '../renderer/components/StatusNotification';
 import { AppErrorBoundary } from '../renderer/components/AppErrorBoundary';
 import { PageLoadingFallback } from '../renderer/components/PageLoadingFallback';
 import { QrShareModal } from '../renderer/components/QrShareModal';
+import { ReaderOverlay } from '../renderer/components/ReaderOverlay';
 import { NewTabPage } from '../renderer/pages/NewTabPage';
+import { PrivaMicroLogo } from '../renderer/components/PrivaMicroLogo';
+import { buildElementPickerScript, buildReaderExtractScript } from '../shared/pageScripts';
+import type { ReaderArticle } from '../shared/types';
 
 const BookmarksPage = lazy(() =>
   import('../renderer/pages/BookmarksPage').then((module) => ({ default: module.BookmarksPage }))
@@ -136,6 +140,16 @@ export function MobileApp(): React.ReactElement {
     userAgent: string;
   } | null>(null);
   const [downloadDir, setDownloadDir] = useState<'downloads' | 'documents'>('downloads');
+  const [scrollHidden, setScrollHidden] = useState(false);
+  const [contextMenuTarget, setContextMenuTarget] = useState<{
+    type: 'link' | 'image' | 'imageLink';
+    url: string;
+  } | null>(null);
+  const [readerOpen, setReaderOpen] = useState(false);
+  const [readerArticle, setReaderArticle] = useState<ReaderArticle | null>(null);
+  const [readerLoading, setReaderLoading] = useState(false);
+  const [showRequestLog, setShowRequestLog] = useState(false);
+  const [elementPickerActive, setElementPickerActive] = useState(false);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // Find in Page state
@@ -279,6 +293,40 @@ export function MobileApp(): React.ReactElement {
         })
       : null;
 
+    const ctxMenuPromise = isNativeWebView
+      ? PrivaNativeBrowser.addListener('contextMenu', (info) => {
+          if (settings.appearance.hapticsEnabled !== false) {
+            void PrivaNativeBrowser.haptic({ style: 'medium' }).catch(() => {});
+          }
+          setContextMenuTarget({ type: info.type, url: info.url });
+        })
+      : null;
+
+    const scrollDirPromise = isNativeWebView
+      ? PrivaNativeBrowser.addListener('scrollDirection', ({ direction }) => {
+          setScrollHidden(direction === 'down');
+        })
+      : null;
+
+    const handlePending = (launch: { url?: string; action?: string }) => {
+      if (launch.url) {
+        void window.priva.tabs.create({ url: launch.url, active: true });
+      } else if (launch.action === 'private_tab') {
+        void window.priva.tabs.create({ url: 'priva://newtab', isPrivate: true, active: true });
+      } else if (launch.action === 'pdf_scanner') {
+        void window.priva.tabs.create({ url: 'priva://docs?tool=scan', active: true });
+      } else if (launch.action === 'quick_search') {
+        window.setTimeout(() => inputRef.current?.focus(), 120);
+      }
+    };
+
+    if (isNativeWebView) {
+      void PrivaNativeBrowser.consumePendingLaunch().then(handlePending).catch(() => {});
+    }
+    const launchIntentPromise = isNativeWebView
+      ? PrivaNativeBrowser.addListener('launchIntent', handlePending)
+      : null;
+
     return () => {
       unsubTabs();
       unsubStats();
@@ -286,8 +334,11 @@ export function MobileApp(): React.ReactElement {
       unsubSettings();
       unsubFind();
       void dlPromptPromise?.then((h) => h.remove()).catch(() => {});
+      void ctxMenuPromise?.then((h) => h.remove()).catch(() => {});
+      void scrollDirPromise?.then((h) => h.remove()).catch(() => {});
+      void launchIntentPromise?.then((h) => h.remove()).catch(() => {});
     };
-  }, [applyTheme, isNativeWebView]);
+  }, [applyTheme, isNativeWebView, settings.appearance.hapticsEnabled]);
 
   // Listen to system dark mode changes when theme === 'system'
   useEffect(() => {
@@ -441,6 +492,8 @@ export function MobileApp(): React.ReactElement {
     showEngineMenu ||
     showSecurityPopover ||
     Boolean(downloadPrompt) ||
+    Boolean(contextMenuTarget) ||
+    readerOpen ||
     qrOpen ||
     !settings.appearance.onboardingDone;
 
@@ -549,8 +602,83 @@ const fetchSuggestions = (query: string) => {
   };
 
   const handleSwitchTab = async (tabId: string) => {
+    const target = tabs.find((t) => t.id === tabId);
+    if (
+      target?.isPrivate &&
+      settings.privacy.biometricPrivateLock &&
+      isNativeWebView
+    ) {
+      const res = await PrivaNativeBrowser.authenticateBiometric().catch(() => ({
+        authenticated: false,
+      }));
+      if (!res.authenticated) return;
+    }
+    if (isNativeWebView && settings.appearance.hapticsEnabled !== false) {
+      void PrivaNativeBrowser.haptic({ style: 'light' }).catch(() => {});
+    }
+    setScrollHidden(false);
     setShowTabSwitcher(false);
     await window.priva.tabs.switch(tabId);
+  };
+
+  const handleOpenReaderMode = async () => {
+    if (!activeTab || isInternal || !isNativeWebView) return;
+    setShowMenuSheet(false);
+    setReaderOpen(true);
+    setReaderLoading(true);
+    try {
+      const { result } = await PrivaNativeBrowser.evaluateJs({
+        tabId: activeTab.id,
+        script: buildReaderExtractScript(),
+      });
+      const parsed = JSON.parse(JSON.parse(result) as string) as ReaderArticle | null;
+      setReaderArticle(parsed);
+    } catch {
+      setReaderArticle(null);
+    } finally {
+      setReaderLoading(false);
+    }
+  };
+
+  const handleStartElementPicker = async () => {
+    if (!activeTab || isInternal || !isNativeWebView) return;
+    setShowShieldsPopover(false);
+    setElementPickerActive(true);
+    await PrivaNativeBrowser.evaluateJs({
+      tabId: activeTab.id,
+      script: buildElementPickerScript(),
+    }).catch(() => {});
+  };
+
+  const handleSavePickedElement = async () => {
+    if (!activeTab || !currentOrigin || !isNativeWebView) {
+      setElementPickerActive(false);
+      return;
+    }
+    try {
+      const { result } = await PrivaNativeBrowser.evaluateJs({
+        tabId: activeTab.id,
+        script: 'window.__privaLastPickedSelector || ""',
+      });
+      const selector = JSON.parse(result) as string;
+      if (selector) {
+        const existing = settings.privacy.customCosmeticRules ?? {};
+        const list = existing[currentOrigin] ?? [];
+        if (!list.includes(selector)) {
+          const updated = await window.priva.settings.update({
+            privacy: {
+              ...settings.privacy,
+              customCosmeticRules: { ...existing, [currentOrigin]: [...list, selector] },
+            },
+          });
+          setSettings(updated);
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      setElementPickerActive(false);
+    }
   };
 
   const handlePanicWipe = async () => {
@@ -1180,11 +1308,27 @@ const fetchSuggestions = (query: string) => {
       {/* Floating Obsidian Glass Chrome (Bottom Pill Dock by default, or Top Bar) */}
       <header
         ref={topChromeRef}
-        onTouchStart={isBottomOmnibox ? handleBottomSwipeStart : undefined}
-        onTouchEnd={isBottomOmnibox ? handleBottomSwipeEnd : undefined}
-        className={`mobile-header shrink-0 transition-colors ${
+        onTouchStart={handleBottomSwipeStart}
+        onTouchEnd={(e) => {
+          if (isBottomOmnibox) {
+            handleBottomSwipeEnd(e);
+            return;
+          }
+          const start = swipeStartRef.current;
+          swipeStartRef.current = null;
+          const t = e.changedTouches[0];
+          if (start && t && t.clientY - start.y > 42 && Math.abs(t.clientY - start.y) > Math.abs(t.clientX - start.x)) {
+            setShowMenuSheet(false);
+            setShowTabSwitcher(true);
+          }
+        }}
+        className={`mobile-header shrink-0 transition-all duration-200 ${
           isBottomOmnibox
-            ? 'mobile-omnibox-bottom order-2 px-3 pt-2 pb-2.5 bg-transparent'
+            ? `mobile-omnibox-bottom order-2 px-3 pt-2 pb-2.5 bg-transparent ${
+                scrollHidden && !isFocused && settings.appearance.autoHideBottomBar !== false
+                  ? 'translate-y-[120%] opacity-0 pointer-events-none h-0 py-0 overflow-hidden'
+                  : 'translate-y-0 opacity-100'
+              }`
             : `order-1 border-b ${
                 isPrivate
                   ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
@@ -1196,7 +1340,7 @@ const fetchSuggestions = (query: string) => {
         {!isBottomOmnibox && !isFocused && (
         <div className="flex items-center justify-between px-3 py-1.5">
           <div className="flex items-center gap-2 min-w-0">
-            <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain shrink-0" />
+            <PrivaMicroLogo className="w-5 h-5 shrink-0" />
             <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#A855F7] to-[#7C3AED] bg-clip-text text-transparent">
               PRIVA
             </span>
@@ -1566,24 +1710,61 @@ const fetchSuggestions = (query: string) => {
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {!isInternal && currentOrigin && (
                   <button
                     type="button"
                     onClick={() => void handleToggleAllowlistOrigin()}
-                    className="flex-1 py-2 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text)] mobile-touch"
+                    className="flex-1 py-2 px-2 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text)] mobile-touch"
                   >
                     {isOriginAllowlisted ? 'Remove Allowlist' : 'Allowlist Site'}
                   </button>
                 )}
+                {!isInternal && isNativeWebView && (
+                  <button
+                    type="button"
+                    onClick={() => void handleStartElementPicker()}
+                    className="flex-1 py-2 px-2 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-bg)] text-purple-300 mobile-touch"
+                  >
+                    Hide Element
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowRequestLog((p) => !p)}
+                  className="py-2 px-2.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-bg)] text-[var(--priva-text-muted)] mobile-touch"
+                >
+                  {showRequestLog ? 'Hide Log' : 'Log'}
+                </button>
                 <button
                   type="button"
                   onClick={() => void handleNavigate('priva://privacy')}
-                  className="flex-1 py-2 rounded-xl text-xs font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30 mobile-touch"
+                  className="flex-1 py-2 px-2 rounded-xl text-xs font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30 mobile-touch"
                 >
-                  Privacy Dashboard
+                  Dashboard
                 </button>
               </div>
+
+              {showRequestLog && stats && (
+                <div className="max-h-36 overflow-y-auto mobile-scroll rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/80 p-2 space-y-1">
+                  {stats.recentBlocked
+                    .filter((b) => !currentOrigin || b.siteOrigin === currentOrigin)
+                    .slice(0, 12)
+                    .map((b, i) => (
+                      <div key={`${b.domain}-${i}`} className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="truncate text-[var(--priva-text)]">{b.domain}</span>
+                        <span className="uppercase text-[9px] px-1.5 py-0.5 rounded bg-purple-600/20 text-purple-300 shrink-0">
+                          {b.category}
+                        </span>
+                      </div>
+                    ))}
+                  {stats.recentBlocked.filter((b) => !currentOrigin || b.siteOrigin === currentOrigin).length === 0 && (
+                    <p className="text-[11px] text-[var(--priva-text-muted)] text-center py-2">
+                      No blocked requests on this page yet.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -1656,6 +1837,35 @@ const fetchSuggestions = (query: string) => {
                 {suffix}
               </button>
             ))}
+            <label
+              onMouseDown={(e) => e.preventDefault()}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium priva-glass text-purple-300 shrink-0 cursor-pointer mobile-touch"
+            >
+              <QrCode className="w-3 h-3" />
+              <span>Scan QR</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  try {
+                    const Detector = (window as unknown as { BarcodeDetector?: new (opts?: { formats: string[] }) => { detect: (img: ImageBitmap) => Promise<Array<{ rawValue?: string }>> } }).BarcodeDetector;
+                    if (!Detector) return;
+                    const bmp = await createImageBitmap(file);
+                    const codes = await new Detector({ formats: ['qr_code'] }).detect(bmp);
+                    bmp.close?.();
+                    const raw = codes[0]?.rawValue?.trim();
+                    if (raw) void handleNavigate(raw);
+                  } catch {
+                    // ignore unsupported
+                  }
+                }}
+              />
+            </label>
           </div>
         )}
 
@@ -1874,7 +2084,7 @@ const fetchSuggestions = (query: string) => {
 
             <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--priva-border)]">
               <div className="flex items-center gap-2">
-                <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain" />
+                <PrivaMicroLogo className="w-5 h-5 shrink-0" />
                 <span className="text-sm font-bold">PRIVA Menu</span>
               </div>
               <button
@@ -2066,11 +2276,21 @@ const fetchSuggestions = (query: string) => {
                     setShowMenuSheet(false);
                     setQrOpen(true);
                   }}
-                  className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[11px] font-medium mobile-touch"
+                  className="min-h-[64px] flex flex-col items-center justify-center gap-1.5 p-2 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[11px] font-medium mobile-touch"
                 >
                   <QrCode className="w-4 h-4 text-purple-400" />
                   <span>QR Share</span>
                 </button>
+                {!isInternal && isNativeWebView && (
+                  <button
+                    type="button"
+                    onClick={() => void handleOpenReaderMode()}
+                    className="min-h-[64px] flex flex-col items-center justify-center gap-1.5 p-2 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[11px] font-medium mobile-touch"
+                  >
+                    <FileText className="w-4 h-4 text-purple-400" />
+                    <span>Reader</span>
+                  </button>
+                )}
               </div>
 
               <button
@@ -2275,6 +2495,110 @@ const fetchSuggestions = (query: string) => {
             </div>
           </div>
         </div>
+      )}
+
+      {elementPickerActive && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3.5 py-2 rounded-full priva-glass-pill text-xs">
+          <span className="text-purple-300 font-medium">Tap any element to hide</span>
+          <button
+            type="button"
+            onClick={() => void handleSavePickedElement()}
+            className="px-2.5 py-1 rounded-full bg-[#7C3AED] text-white font-semibold"
+          >
+            Save Rule
+          </button>
+          <button
+            type="button"
+            onClick={() => setElementPickerActive(false)}
+            className="px-2 py-1 rounded-full bg-[var(--priva-surface)] text-[var(--priva-text-muted)]"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {contextMenuTarget && (
+        <div className="mobile-overlay" onClick={() => setContextMenuTarget(null)}>
+          <div className="mobile-sheet p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex flex-col items-center pb-1">
+              <span className="mobile-sheet-handle" />
+            </div>
+            <p className="text-xs text-[var(--priva-text-muted)] truncate px-1">{contextMenuTarget.url}</p>
+            <div className="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const u = contextMenuTarget.url;
+                  setContextMenuTarget(null);
+                  void window.priva.tabs.create({ url: u, active: true });
+                }}
+                className="w-full py-3 px-4 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-left text-xs font-semibold mobile-touch"
+              >
+                Open in New Tab
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const u = contextMenuTarget.url;
+                  setContextMenuTarget(null);
+                  void window.priva.tabs.create({ url: u, isPrivate: true, active: true });
+                }}
+                className="w-full py-3 px-4 rounded-2xl bg-purple-600/15 border border-purple-500/35 text-purple-300 text-left text-xs font-semibold mobile-touch"
+              >
+                Open in Private Tab
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const u = contextMenuTarget.url;
+                  setContextMenuTarget(null);
+                  void navigator.clipboard?.writeText(u).catch(() => {});
+                }}
+                className="w-full py-3 px-4 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-left text-xs font-semibold mobile-touch"
+              >
+                Copy Link
+              </button>
+              {(contextMenuTarget.type === 'image' || contextMenuTarget.type === 'imageLink') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const u = contextMenuTarget.url;
+                    setContextMenuTarget(null);
+                    setDownloadDir('downloads');
+                    setDownloadPrompt({
+                      url: u,
+                      filename: `image-${Date.now()}.jpg`,
+                      mimetype: 'image/jpeg',
+                      userAgent: '',
+                    });
+                  }}
+                  className="w-full py-3 px-4 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-left text-xs font-semibold mobile-touch"
+                >
+                  Save Image
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const u = contextMenuTarget.url;
+                  setContextMenuTarget(null);
+                  void PrivaNativeBrowser.shareUrl({ url: u }).catch(() => {});
+                }}
+                className="w-full py-3 px-4 rounded-2xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-left text-xs font-semibold mobile-touch"
+              >
+                Share
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {readerOpen && (
+        <ReaderOverlay
+          article={readerArticle}
+          isLoading={readerLoading}
+          onClose={() => setReaderOpen(false)}
+        />
       )}
 
       <QrShareModal

@@ -4,4 +4,10 @@
     <string name="title_activity_main">PRIVA</string>
     <string name="package_name">org.priva.browser</string>
     <string name="custom_url_scheme">org.priva.browser</string>
+    <string name="shortcut_private_short">Private Tab</string>
+    <string name="shortcut_private_long">New Private Tab</string>
+    <string name="shortcut_scan_short">PDF Scanner</string>
+    <string name="shortcut_scan_long">Scan Document to PDF</string>
+    <string name="shortcut_search_short">Quick Search</string>
+    <string name="shortcut_search_long">Search Privately</string>
 </resources>

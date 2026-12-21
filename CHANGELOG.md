@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0
+- **Mobile Gestures, Haptics & Micro-Logo**: Added crisp vector `PrivaMicroLogo`, native Android haptic feedback, pull-to-refresh on WebView, auto-hide bottom dock on scroll, swipe-down on top omnibox for tab grid, and long-press Link/Image context menu sheet (`Open in New Tab`, `Private Tab`, `Copy Link`, `Save Image`, `Share`).
+- **Tab Previews, Biometric Lock & Reader Mode**: Added live scaled WebView tab thumbnails, optional biometric lock for Private Tabs, and native Mobile Reader Mode overlay.
+- **Privacy & Shields Upgrades**: Added per-site Cosmetic Element Picker (`Hide Element`), expandable Live Request Log in Shields popover, custom cosmetic rules, and Data Saver mode.
+- **Android System Integration**: Added launcher App Shortcuts (`Private Tab`, `PDF Scanner`, `Quick Search`), `ACTION_VIEW` default browser intent handling, and in-omnibox QR code scanning.
+- **PDF Studio, New Tab & Encrypted Backup**: Added AES-256-GCM `.priva` PDF Lock/Unlock, post-export Quick Share bar, page reordering (`↑`/`↓`) in Scan/Images/Merge, New Tab Focus Presets (`Minimal`, `Balanced`, `Studio`), and passphrase-encrypted `.priva` Settings/Bookmarks/Shortcuts backup & restore.
+
 ## 1.6.3
 - **Optical Logo Re-centering**: Cropped and centered the `bv3` prism logo by its solid optical core (`alpha > 100`, brightness-trimmed) across `assets/priva-logo*`, `build/icon.*`, Android `mipmap-*` & `splash.png`, and GitHub GIFs.
 - **Android 13+ Monochrome Adaptive Icon**: Added `ic_launcher_monochrome.png` and `<monochrome>` support in `ic_launcher.xml` and `ic_launcher_round.xml` for Material You themed home-screen icons.

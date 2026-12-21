@@ -127,6 +127,9 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     searchSuggestions: false,
     clipboardAutoClearSec: 30,
     autoUpdateFilters: true,
+    dataSaver: false,
+    biometricPrivateLock: false,
+    customCosmeticRules: {},
   },
   security: {
     preferHttps: true,
@@ -145,6 +148,9 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     omniboxPosition: 'auto',
     forceDarkSites: false,
     onboardingDone: false,
+    hapticsEnabled: true,
+    autoHideBottomBar: true,
+    newTabPreset: 'balanced',
   },
   player: {
     defaultSpeed: 1,

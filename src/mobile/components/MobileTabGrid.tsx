@@ -176,7 +176,16 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                     </button>
                   </div>
 
-                  <div className="mt-4 space-y-1">
+                  <div className="mt-3 space-y-1.5">
+                    {tab.thumbnail && (
+                      <div className="w-full h-16 rounded-xl overflow-hidden border border-[var(--priva-border)] bg-black/30">
+                        <img
+                          src={tab.thumbnail}
+                          alt={tab.title || 'Tab preview'}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                    )}
                     {tab.isPrivate && (
                       <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/30 text-purple-200">
                         Private Tab

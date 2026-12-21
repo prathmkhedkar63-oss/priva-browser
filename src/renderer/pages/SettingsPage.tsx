@@ -22,6 +22,7 @@ import type {
   ThemeMode,
 } from '../../shared/types';
 import { DEFAULT_SETTINGS, DNS_PROVIDERS, SEARCH_ENGINES } from '../../shared/defaults';
+import { decryptPrivaPayload, encryptPrivaPayload } from '../../shared/cryptoBackup';
 import { Toggle } from '../ui';
 
 type SettingsTab = 'general' | 'privacy' | 'security' | 'appearance' | 'player' | 'advanced';
@@ -781,6 +782,93 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                     <Terminal className="w-4 h-4 text-purple-400" />
                     Open Developer Tools
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const pass = window.prompt('Enter passphrase to encrypt backup (.priva):');
+                      if (!pass) return;
+                      try {
+                        const [bm, sc] = await Promise.all([
+                          window.priva.bookmarks.list(),
+                          window.priva.shortcuts.get(),
+                        ]);
+                        const payload = JSON.stringify({
+                          version: 1,
+                          exportedAt: Date.now(),
+                          settings,
+                          bookmarks: bm,
+                          shortcuts: sc,
+                        });
+                        const encrypted = await encryptPrivaPayload(new TextEncoder().encode(payload), pass);
+                        const copy = new Uint8Array(encrypted.byteLength);
+                        copy.set(encrypted);
+                        const blob = new Blob([copy.buffer], { type: 'application/octet-stream' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `priva-backup-${new Date().toISOString().slice(0, 10)}.priva`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+                        showToast('Encrypted .priva backup saved.');
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : 'Encrypted backup failed.');
+                      }
+                    }}
+                    className="flex items-center justify-center gap-2 p-3 rounded-xl border border-purple-500/35 bg-purple-600/15 hover:bg-purple-600/25 text-xs font-semibold text-purple-300 transition-colors"
+                  >
+                    <Download className="w-4 h-4" />
+                    Encrypted Backup (.priva)
+                  </button>
+
+                  <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-purple-500/35 bg-purple-600/15 hover:bg-purple-600/25 text-xs font-semibold text-purple-300 transition-colors cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    <span>Restore Encrypted (.priva)</span>
+                    <input
+                      type="file"
+                      accept=".priva,application/octet-stream"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        const pass = window.prompt('Enter backup passphrase to decrypt:');
+                        if (!pass) return;
+                        try {
+                          const plain = await decryptPrivaPayload(new Uint8Array(await file.arrayBuffer()), pass);
+                          const parsed = JSON.parse(new TextDecoder().decode(plain)) as {
+                            settings?: Partial<PrivaSettings>;
+                            shortcuts?: Array<{ id: string; title: string; url: string }>;
+                            bookmarks?: Array<{ title: string; url: string; folder: string; favicon?: string }>;
+                          };
+                          if (parsed.settings) {
+                            const updated = await window.priva.settings.update(parsed.settings);
+                            setSettings(updated);
+                          }
+                          if (Array.isArray(parsed.shortcuts)) {
+                            await window.priva.shortcuts.save(parsed.shortcuts);
+                          }
+                          if (Array.isArray(parsed.bookmarks)) {
+                            for (const bm of parsed.bookmarks) {
+                              if (bm.url && bm.title) {
+                                await window.priva.bookmarks.add({
+                                  title: bm.title,
+                                  url: bm.url,
+                                  folder: bm.folder || 'Bookmarks',
+                                  favicon: bm.favicon,
+                                });
+                              }
+                            }
+                          }
+                          showToast('Encrypted backup restored.');
+                        } catch (err) {
+                          showToast(err instanceof Error ? err.message : 'Invalid passphrase or backup.');
+                        }
+                      }}
+                    />
+                  </label>
 
                   <button
                     type="button"

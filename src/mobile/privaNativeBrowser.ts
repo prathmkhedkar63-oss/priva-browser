@@ -15,6 +15,7 @@ export interface PrivaNativeBrowserPlugin {
     allowlist: string[];
     pageScript: string;
     wipeOnExit: boolean;
+    dataSaver?: boolean;
   }): Promise<void>;
   setBounds(bounds: { x: number; y: number; width: number; height: number }): Promise<void>;
   setVisible(options: { visible: boolean }): Promise<void>;
@@ -48,6 +49,11 @@ export interface PrivaNativeBrowserPlugin {
     base64Data: string;
   }): Promise<{ saved: boolean }>;
   clearBrowsingData(options: { cookies: boolean; cache: boolean }): Promise<void>;
+  consumePendingLaunch(): Promise<{ url?: string; action?: string }>;
+  haptic(options: { style?: 'light' | 'medium' | 'heavy' }): Promise<void>;
+  captureTabThumbnail(options: { tabId: string }): Promise<{ dataUrl: string }>;
+  evaluateJs(options: { tabId: string; script: string }): Promise<{ result: string }>;
+  authenticateBiometric(): Promise<{ authenticated: boolean }>;
   addListener(
     eventName: 'tabNavigationState',
     listenerFunc: (data: {
@@ -119,6 +125,22 @@ export interface PrivaNativeBrowserPlugin {
   addListener(
     eventName: 'hardwareBackPressed',
     listenerFunc: (data: { action: string }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'contextMenu',
+    listenerFunc: (data: { tabId: string; type: 'link' | 'image' | 'imageLink'; url: string }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'scrollDirection',
+    listenerFunc: (data: { direction: 'up' | 'down' }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'pullRefresh',
+    listenerFunc: (data: { tabId: string }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'launchIntent',
+    listenerFunc: (data: { url?: string; action?: string }) => void
   ): Promise<PluginListenerHandle>;
 }
 

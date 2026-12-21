@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_private_tab"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_private_short"
+        android:shortcutLongLabel="@string/shortcut_private_long">
+        <intent
+            android:action="org.priva.browser.ACTION_SHORTCUT"
+            android:targetPackage="org.priva.browser"
+            android:targetClass="org.priva.browser.MainActivity">
+            <extra android:name="priva_action" android:value="private_tab" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="pdf_scanner"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="org.priva.browser.ACTION_SHORTCUT"
+            android:targetPackage="org.priva.browser"
+            android:targetClass="org.priva.browser.MainActivity">
+            <extra android:name="priva_action" android:value="pdf_scanner" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_search"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="org.priva.browser.ACTION_SHORTCUT"
+            android:targetPackage="org.priva.browser"
+            android:targetClass="org.priva.browser.MainActivity">
+            <extra android:name="priva_action" android:value="quick_search" />
+        </intent>
+    </shortcut>
+</shortcuts>

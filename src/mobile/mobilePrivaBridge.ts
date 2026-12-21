@@ -1102,8 +1102,19 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
       },
 
       switch: async (tabId) => {
+        const prevActive = tabs.find((t) => t.active);
         const target = tabs.find((t) => t.id === tabId);
         if (!target) return;
+        if (prevActive && prevActive.id !== tabId && isNativePlatform() && !isInternalUrl(prevActive.url)) {
+          void PrivaNativeBrowser.captureTabThumbnail({ tabId: prevActive.id })
+            .then(({ dataUrl }) => {
+              if (dataUrl) {
+                prevActive.thumbnail = dataUrl;
+                emitTabsChanged();
+              }
+            })
+            .catch(() => {});
+        }
         for (const t of tabs) {
           t.active = t.id === tabId;
         }
@@ -2075,8 +2086,10 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         ...settings.privacy,
         forceDarkSites: settings.appearance.forceDarkSites,
         skipOrigins: [...allowlist].map((o) => o.toLowerCase()),
+        customCosmeticRules: settings.privacy.customCosmeticRules,
       }),
       wipeOnExit: settings.privacy.wipeOnExit,
+      dataSaver: Boolean(settings.privacy.dataSaver),
     });
   };
 

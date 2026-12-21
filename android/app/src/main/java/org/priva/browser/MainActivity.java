@@ -31,6 +31,8 @@ public class MainActivity extends BridgeActivity {
     private View rootView;
     private ValueCallback<Uri[]> pendingFileCallback;
     private ActivityResultLauncher<Intent> webFileChooserLauncher;
+    private String pendingLaunchUrl;
+    private String pendingLaunchAction;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,6 +76,7 @@ public class MainActivity extends BridgeActivity {
         }
         setSystemBarTheme(true);
         requestStartupPermissionsIfNeeded();
+        handleIncomingIntent(getIntent(), false);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -101,6 +104,46 @@ public class MainActivity extends BridgeActivity {
             new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
         controller.setAppearanceLightStatusBars(!dark);
         controller.setAppearanceLightNavigationBars(!dark);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent, true);
+    }
+
+    private void handleIncomingIntent(Intent intent, boolean dispatchImmediately) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        String shortcutAction = intent.getStringExtra("priva_action");
+        String viewUrl = null;
+        if (Intent.ACTION_VIEW.equals(action) && intent.getData() != null) {
+            viewUrl = intent.getDataString();
+        }
+        if (shortcutAction != null && !shortcutAction.isEmpty()) {
+            pendingLaunchAction = shortcutAction;
+        }
+        if (viewUrl != null && !viewUrl.isEmpty()) {
+            pendingLaunchUrl = viewUrl;
+        }
+        if (dispatchImmediately && getBridge() != null && getBridge().getPlugin("PrivaBrowser") != null) {
+            PrivaBrowserPlugin plugin = (PrivaBrowserPlugin) getBridge()
+                .getPlugin("PrivaBrowser")
+                .getInstance();
+            if (plugin != null) {
+                plugin.dispatchPendingLaunch(pendingLaunchUrl, pendingLaunchAction);
+                pendingLaunchUrl = null;
+                pendingLaunchAction = null;
+            }
+        }
+    }
+
+    public String[] consumePendingLaunch() {
+        String[] out = new String[]{ pendingLaunchUrl, pendingLaunchAction };
+        pendingLaunchUrl = null;
+        pendingLaunchAction = null;
+        return out;
     }
 
     public boolean launchWebFileChooser(Intent intent, ValueCallback<Uri[]> callback) {

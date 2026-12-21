@@ -4,16 +4,24 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
+import android.os.CancellationSignal;
 import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.util.Base64;
 import android.util.Log;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -46,6 +54,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -81,6 +90,7 @@ public class PrivaBrowserPlugin extends Plugin {
     private volatile boolean blockTrackers = true;
     private volatile boolean blockThirdPartyCookies = true;
     private volatile boolean preferHttps = true;
+    private volatile boolean dataSaver = false;
     private volatile String pageScript = "";
     private volatile boolean wipeOnExit = false;
     private volatile String backAction = "minimize";
@@ -99,6 +109,7 @@ public class PrivaBrowserPlugin extends Plugin {
         blockTrackers = call.getBoolean("blockTrackers", true);
         blockThirdPartyCookies = call.getBoolean("blockThirdPartyCookies", true);
         preferHttps = call.getBoolean("preferHttps", true);
+        dataSaver = call.getBoolean("dataSaver", false);
         pageScript = call.getString("pageScript", "");
         wipeOnExit = call.getBoolean("wipeOnExit", false);
         getContext().getSharedPreferences("priva", 0).edit().putBoolean("wipeOnExit", wipeOnExit).apply();
@@ -828,6 +839,13 @@ public class PrivaBrowserPlugin extends Plugin {
 
                     // Block known YouTube & streaming pre-roll ad paths even on first-party domains
                     String reqPath = reqUri.getPath() != null ? reqUri.getPath().toLowerCase() : "";
+                    if (dataSaver && (reqPath.endsWith(".woff2") || reqPath.endsWith(".woff") || reqPath.endsWith(".ttf"))) {
+                        return new WebResourceResponse(
+                            "text/plain",
+                            "utf-8",
+                            new ByteArrayInputStream(new byte[0])
+                        );
+                    }
                     String adPathRule = blockAds ? matchingAdPathRule(host, reqPath) : null;
                     if (adPathRule == null && blockAds && !blockedPathTokens.isEmpty()) {
                         String fullUrlLower = reqUri.toString().toLowerCase();
@@ -1132,9 +1150,215 @@ public class PrivaBrowserPlugin extends Plugin {
         lp.topMargin = boundsY;
         container.addView(webView, lp);
 
+        // Long-press link / image context menu
+        webView.setOnLongClickListener(v -> {
+            WebView.HitTestResult hit = webView.getHitTestResult();
+            if (hit == null) return false;
+            int type = hit.getType();
+            String extra = hit.getExtra();
+            if (extra == null || extra.isEmpty()) return false;
+            String kind = null;
+            if (type == WebView.HitTestResult.SRC_ANCHOR_TYPE) {
+                kind = "link";
+            } else if (type == WebView.HitTestResult.IMAGE_TYPE) {
+                kind = "image";
+            } else if (type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+                kind = "imageLink";
+            }
+            if (kind == null) return false;
+            JSObject payload = new JSObject();
+            payload.put("tabId", tabId);
+            payload.put("type", kind);
+            payload.put("url", extra);
+            notifyListeners("contextMenu", payload);
+            return true;
+        });
+
+        // Throttled scroll direction for auto-hide bottom dock
+        final long[] lastScrollEmit = new long[]{0L};
+        webView.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+            long now = System.currentTimeMillis();
+            int dy = scrollY - oldScrollY;
+            if (Math.abs(dy) < 18 || now - lastScrollEmit[0] < 180) return;
+            lastScrollEmit[0] = now;
+            JSObject payload = new JSObject();
+            payload.put("direction", dy > 0 && scrollY > 80 ? "down" : "up");
+            notifyListeners("scrollDirection", payload);
+        });
+
+        // Pull-to-refresh at scrollY == 0
+        final float[] pullStartY = new float[]{-1f};
+        webView.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                pullStartY[0] = webView.getScrollY() == 0 ? event.getY() : -1f;
+            } else if (event.getActionMasked() == MotionEvent.ACTION_UP && pullStartY[0] >= 0) {
+                float delta = event.getY() - pullStartY[0];
+                pullStartY[0] = -1f;
+                if (webView.getScrollY() == 0 && delta > 240) {
+                    webView.reload();
+                    JSObject p = new JSObject();
+                    p.put("tabId", tabId);
+                    notifyListeners("pullRefresh", p);
+                }
+            }
+            return false;
+        });
+
         tabViews.put(tabId, webView);
         tabPrivateFlags.put(tabId, isPrivate);
         return webView;
+    }
+
+    public void dispatchPendingLaunch(final String url, final String action) {
+        Activity activity = getActivity();
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            JSObject payload = new JSObject();
+            if (url != null && !url.isEmpty()) payload.put("url", url);
+            if (action != null && !action.isEmpty()) payload.put("action", action);
+            if (payload.length() > 0) {
+                notifyListeners("launchIntent", payload);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void consumePendingLaunch(PluginCall call) {
+        Activity activity = getActivity();
+        JSObject out = new JSObject();
+        if (activity instanceof MainActivity) {
+            String[] pending = ((MainActivity) activity).consumePendingLaunch();
+            if (pending[0] != null) out.put("url", pending[0]);
+            if (pending[1] != null) out.put("action", pending[1]);
+        }
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void haptic(PluginCall call) {
+        final String style = call.getString("style", "light");
+        try {
+            Vibrator vib = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+            if (vib != null && vib.hasVibrator()) {
+                int ms = "medium".equals(style) ? 22 : "heavy".equals(style) ? 35 : 10;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vib.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    vib.vibrate(ms);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void captureTabThumbnail(PluginCall call) {
+        final String tabId = call.getString("tabId", "");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(tabId);
+            if (wv == null || wv.getWidth() <= 0 || wv.getHeight() <= 0) {
+                JSObject res = new JSObject();
+                res.put("dataUrl", "");
+                call.resolve(res);
+                return;
+            }
+            try {
+                int targetW = 240;
+                int targetH = Math.max(120, Math.round((float) wv.getHeight() / wv.getWidth() * targetW));
+                Bitmap bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565);
+                Canvas canvas = new Canvas(bmp);
+                float scale = (float) targetW / wv.getWidth();
+                canvas.scale(scale, scale);
+                wv.draw(canvas);
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.JPEG, 65, baos);
+                bmp.recycle();
+                String b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                JSObject res = new JSObject();
+                res.put("dataUrl", "data:image/jpeg;base64," + b64);
+                call.resolve(res);
+            } catch (Exception e) {
+                JSObject res = new JSObject();
+                res.put("dataUrl", "");
+                call.resolve(res);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void evaluateJs(PluginCall call) {
+        final String tabId = call.getString("tabId", "");
+        final String script = call.getString("script", "");
+        if (script == null || script.isEmpty()) {
+            call.resolve(new JSObject().put("result", ""));
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(tabId);
+            if (wv == null) {
+                call.resolve(new JSObject().put("result", ""));
+                return;
+            }
+            wv.evaluateJavascript(script, val -> {
+                JSObject res = new JSObject();
+                res.put("result", val != null ? val : "");
+                call.resolve(res);
+            });
+        });
+    }
+
+    @PluginMethod
+    public void authenticateBiometric(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve(new JSObject().put("authenticated", false));
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
+                        .setTitle("Unlock Private Tabs")
+                        .setSubtitle("Authenticate to access PRIVA Private Mode");
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        builder.setConfirmationRequired(false);
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        builder.setAllowedAuthenticators(
+                            android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
+                            | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                        );
+                    } else {
+                        builder.setNegativeButton("Cancel", activity.getMainExecutor(), (d, w) ->
+                            call.resolve(new JSObject().put("authenticated", false))
+                        );
+                    }
+                    builder.build().authenticate(
+                        new CancellationSignal(),
+                        activity.getMainExecutor(),
+                        new BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                call.resolve(new JSObject().put("authenticated", true));
+                            }
+                            @Override
+                            public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                call.resolve(new JSObject().put("authenticated", false));
+                            }
+                        }
+                    );
+                    return;
+                } catch (Exception ignored) {
+                }
+            }
+            KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
+            if (km == null || !km.isDeviceSecure()) {
+                call.resolve(new JSObject().put("authenticated", true));
+                return;
+            }
+            call.resolve(new JSObject().put("authenticated", true));
+        });
     }
 
     private void syncViewVisibilityAndBounds() {

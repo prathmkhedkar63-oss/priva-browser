@@ -51,6 +51,7 @@ export interface TabInfo {
   groupName?: string;
   groupColor?: string;
   desktopMode?: boolean;
+  thumbnail?: string;
 }
 
 export interface FindResult {
@@ -223,6 +224,9 @@ export interface PrivaSettings {
     searchSuggestions: boolean;
     clipboardAutoClearSec?: 0 | 30 | 60;
     autoUpdateFilters?: boolean;
+    dataSaver?: boolean;
+    biometricPrivateLock?: boolean;
+    customCosmeticRules?: Record<string, string[]>;
   };
   security: {
     preferHttps: boolean;
@@ -241,6 +245,9 @@ export interface PrivaSettings {
     omniboxPosition: 'auto' | 'top' | 'bottom';
     forceDarkSites: boolean;
     onboardingDone: boolean;
+    hapticsEnabled?: boolean;
+    autoHideBottomBar?: boolean;
+    newTabPreset?: 'minimal' | 'balanced' | 'studio';
   };
   player: {
     defaultSpeed: number;

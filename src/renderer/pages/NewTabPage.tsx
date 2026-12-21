@@ -359,6 +359,24 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
                 </option>
               ))}
             </select>
+
+            <select
+              value={settings.appearance.newTabPreset ?? 'balanced'}
+              onChange={(e) =>
+                void updateSettingsPatch({
+                  appearance: {
+                    ...settings.appearance,
+                    newTabPreset: e.target.value as 'minimal' | 'balanced' | 'studio',
+                  },
+                })
+              }
+              aria-label="New Tab layout preset"
+              className="px-3 py-2 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/60 text-xs font-medium focus:outline-none focus:border-purple-500 sm:col-span-2 lg:col-span-4"
+            >
+              <option value="minimal">Focus Preset: Minimal (Clock + Search + Favorites)</option>
+              <option value="balanced">Focus Preset: Balanced (+ Privacy Ring)</option>
+              <option value="studio">Focus Preset: Studio (+ PDF &amp; Docs Dock)</option>
+            </select>
           </div>
         )}
 
@@ -547,7 +565,8 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
           </div>
         </form>
 
-        {/* Live Privacy Shield Ring Summary */}
+        {/* Live Privacy Shield Ring Summary (Balanced & Studio presets) */}
+        {(settings?.appearance.newTabPreset ?? 'balanced') !== 'minimal' && (
         <div className="w-full mb-10 p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/75 backdrop-blur-md flex flex-col sm:flex-row items-center gap-5">
           <button
             type="button"
@@ -600,8 +619,10 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
             </div>
           </div>
         </div>
+        )}
 
-        {/* Quick PDF & Document Converter Strip on Home Page */}
+        {/* Quick PDF & Document Converter Strip (Studio preset) */}
+        {(settings?.appearance.newTabPreset ?? 'balanced') === 'studio' && (
         <section className="w-full mb-8">
           <div className="flex items-center justify-between mb-2.5">
             <h2 className="text-sm font-bold text-[var(--priva-text)]">
@@ -643,6 +664,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
             ))}
           </div>
         </section>
+        )}
 
         {/* Favorites (Squircle 4-col grid) */}
         <section className="w-full mb-8">

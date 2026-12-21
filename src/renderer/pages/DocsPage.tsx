@@ -9,19 +9,23 @@ import {
   FileImage,
   FileText,
   Layers,
+  Lock,
   Minimize2,
   PenTool,
   Printer,
   RotateCw,
   ScanLine,
   Scissors,
+  Share2,
   ShieldCheck,
   Sparkles,
   Stamp,
   Trash2,
+  Unlock,
   Upload,
 } from 'lucide-react';
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from '../../mobile/privaNativeBrowser';
+import { decryptPrivaPayload, encryptPrivaPayload } from '../../shared/cryptoBackup';
 import {
   classifyDocumentAndSuggestName,
   detectDocumentCorners,
@@ -59,6 +63,7 @@ export type DocsToolId =
   | 'compress'
   | 'sign'
   | 'watermark'
+  | 'protect'
   | 'reader';
 
 export interface DocsPageProps {
@@ -199,6 +204,8 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [lastExport, setLastExport] = useState<{ name: string; bytes: Uint8Array; mime: string } | null>(null);
+  const [protectPass, setProtectPass] = useState('');
 
   // Single-PDF state (scrub, split, organize, compress, watermark)
   const [singleName, setSingleName] = useState('');
@@ -243,6 +250,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
     { id: 'compress', label: 'Compress PDF', icon: <Minimize2 className="w-3.5 h-3.5" /> },
     { id: 'sign', label: 'Sign PDF', icon: <PenTool className="w-3.5 h-3.5" /> },
     { id: 'watermark', label: 'Watermark', icon: <Stamp className="w-3.5 h-3.5" /> },
+    { id: 'protect', label: 'Lock / Unlock', icon: <Lock className="w-3.5 h-3.5" /> },
     { id: 'reader', label: 'Doc Reader', icon: <FileText className="w-3.5 h-3.5" /> },
   ];
 
@@ -750,14 +758,45 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
 
         {status && (
           <div
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs border ${
+            className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl text-xs border ${
               status.kind === 'ok'
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                 : 'bg-red-500/10 border-red-500/30 text-red-300'
             }`}
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{status.text}</span>
+            <div className="flex items-center gap-2 min-w-0">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{status.text}</span>
+            </div>
+            {lastExport && status.kind === 'ok' && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const copy = new Uint8Array(lastExport.bytes.byteLength);
+                    copy.set(lastExport.bytes);
+                    const file = new File([copy.buffer], lastExport.name, { type: lastExport.mime });
+                    if (navigator.share) {
+                      void navigator.share({ title: lastExport.name, files: [file] }).catch(() => {});
+                    } else {
+                      void saveExportedBytes(lastExport.bytes, lastExport.name, lastExport.mime);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/30 border border-purple-500/40 text-purple-200 text-[11px] font-semibold"
+                >
+                  <Share2 className="w-3 h-3" />
+                  Share
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void saveExportedBytes(lastExport.bytes, lastExport.name, lastExport.mime)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--priva-surface)] border border-[var(--priva-border)] text-[11px] font-medium"
+                >
+                  <Download className="w-3 h-3" />
+                  Save Copy
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -888,6 +927,38 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setScanList((prev) => {
+                              const next = [...prev];
+                              [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                              return next;
+                            })
+                          }
+                          aria-label="Move page earlier"
+                          className="absolute bottom-1 right-7 p-1 rounded-full bg-black/70 text-white"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                      )}
+                      {idx < scanList.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setScanList((prev) => {
+                              const next = [...prev];
+                              [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                              return next;
+                            })
+                          }
+                          aria-label="Move page later"
+                          className="absolute bottom-1 right-1 p-1 rounded-full bg-black/70 text-white"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1189,7 +1260,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
             {imageList.length > 0 && (
               <div className="priva-glass-card p-4 rounded-2xl space-y-3">
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-                  {imageList.map((img) => (
+                  {imageList.map((img, idx) => (
                     <div key={img.id} className="relative rounded-xl overflow-hidden border border-[var(--priva-border)] aspect-square bg-black/30">
                       <img src={img.previewUrl} alt={img.name} className="w-full h-full object-cover" />
                       <button
@@ -1202,6 +1273,38 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setImageList((prev) => {
+                              const next = [...prev];
+                              [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                              return next;
+                            })
+                          }
+                          aria-label="Move image earlier"
+                          className="absolute bottom-1 right-7 p-1 rounded-full bg-black/70 text-white"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                      )}
+                      {idx < imageList.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setImageList((prev) => {
+                              const next = [...prev];
+                              [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                              return next;
+                            })
+                          }
+                          aria-label="Move image later"
+                          className="absolute bottom-1 right-1 p-1 rounded-full bg-black/70 text-white"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1385,6 +1488,81 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                 </button>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Tool 9: Encrypt / Unlock (.priva AES-GCM) */}
+        {tool === 'protect' && (
+          <div className="priva-glass-card p-4 rounded-2xl space-y-3">
+            <h2 className="text-sm font-bold">AES-256 Lock &amp; Unlock (.priva)</h2>
+            <p className="text-xs text-[var(--priva-text-muted)]">
+              Lock any PDF with a passphrase using local WebCrypto AES-256-GCM, or unlock a `.priva` file back to PDF.
+            </p>
+            <input
+              type="password"
+              value={protectPass}
+              onChange={(e) => setProtectPass(e.target.value)}
+              placeholder="Enter encryption / decryption passphrase..."
+              className="w-full px-3 py-2 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-xs focus:outline-none focus:border-purple-500"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold cursor-pointer">
+                <Lock className="w-4 h-4" />
+                <span>Lock PDF → .priva</span>
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    if (!protectPass) return notifyErr(new Error('Enter a passphrase first.'));
+                    setBusy(true);
+                    try {
+                      const raw = new Uint8Array(await file.arrayBuffer());
+                      const enc = await encryptPrivaPayload(raw, protectPass);
+                      const outName = `${file.name}.priva`;
+                      setLastExport({ name: outName, bytes: enc, mime: 'application/octet-stream' });
+                      const saved = await saveExportedBytes(enc, outName, 'application/octet-stream');
+                      if (saved) notifyOk(`Locked ${file.name} as ${outName}.`);
+                    } catch (err) {
+                      notifyErr(err);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              </label>
+              <label className="flex items-center justify-center gap-2 p-3.5 rounded-xl border border-purple-500/40 bg-purple-600/15 text-purple-300 text-xs font-semibold cursor-pointer">
+                <Unlock className="w-4 h-4" />
+                <span>Unlock .priva → PDF</span>
+                <input
+                  type="file"
+                  accept=".priva,application/octet-stream"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    if (!protectPass) return notifyErr(new Error('Enter the passphrase first.'));
+                    setBusy(true);
+                    try {
+                      const packed = new Uint8Array(await file.arrayBuffer());
+                      const plain = await decryptPrivaPayload(packed, protectPass);
+                      const outName = file.name.replace(/\.priva$/i, '') || 'unlocked.pdf';
+                      setLastExport({ name: outName, bytes: plain, mime: 'application/pdf' });
+                      const saved = await saveExportedBytes(plain, outName, 'application/pdf');
+                      if (saved) notifyOk(`Unlocked ${outName}.`);
+                    } catch (err) {
+                      notifyErr(err);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
           </div>
         )}
 

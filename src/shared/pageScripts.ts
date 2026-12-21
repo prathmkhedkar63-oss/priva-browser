@@ -8,16 +8,20 @@ export interface PageScriptOptions {
   forceDarkSites?: boolean;
   /** Origins (e.g. https://example.com) where the script must not run. */
   skipOrigins?: string[];
+  /** Per-origin custom CSS selectors picked by the user to hide. */
+  customCosmeticRules?: Record<string, string[]>;
 }
 
 /** Returns JS (as a string) to inject into every page; idempotent per document. */
 export function buildPageScript(o: PageScriptOptions): string {
+  const customRulesJson = JSON.stringify(o.customCosmeticRules ?? {});
   const hasAny =
     o.adBlocking ||
     o.youtubeAdRemoval ||
     o.youtubeAutoSkip ||
     o.cookieBannerReject ||
-    o.forceDarkSites;
+    o.forceDarkSites ||
+    Object.keys(o.customCosmeticRules ?? {}).length > 0;
   const J = JSON.stringify;
   return `(function(){
 var skip=${J(o.skipOrigins ?? [])};
@@ -42,7 +46,10 @@ if(AD||YT){
   try{
     var adStyle=document.createElement('style');
     adStyle.id='__priva_ad_hide';
-    adStyle.textContent=${J([...YT_HIDE, ...STREAM_AD_HIDE].join(',') + '{display:none!important}')};
+    var customMap=${customRulesJson};
+    var customSels=customMap[location.origin]||customMap[location.hostname]||[];
+    var allHide=${J([...YT_HIDE, ...STREAM_AD_HIDE])}.concat(customSels);
+    adStyle.textContent=allHide.join(',')+'{display:none!important}';
     (document.head||document.documentElement).appendChild(adStyle);
   }catch(e){}
 }
@@ -151,4 +158,76 @@ run();
 window.addEventListener('popstate',run);window.addEventListener('yt-navigate-finish',run);
 }
 })();`;
+}
+
+export function buildReaderExtractScript(): string {
+  return `(function(){
+  try{
+    var root=document.querySelector('article,main,[role="main"],.post-content,.article-body,.entry-content')||document.body;
+    if(!root)return JSON.stringify(null);
+    var clone=root.cloneNode(true);
+    var bad=clone.querySelectorAll('script,style,noscript,iframe,nav,footer,aside,form,.ad,.ads,.advertisement');
+    for(var i=0;i<bad.length;i++)bad[i].remove();
+    var text=(clone.innerText||clone.textContent||'').trim();
+    var words=text?text.split(/\\s+/).length:0;
+    var readTimeMin=Math.max(1,Math.round(words/220));
+    var titleEl=document.querySelector('h1')||document.querySelector('title');
+    var title=(titleEl&&titleEl.textContent?titleEl.textContent:document.title)||location.hostname;
+    var bylineEl=document.querySelector('[rel="author"],.byline,.author');
+    return JSON.stringify({
+      title:title.trim(),
+      byline:bylineEl&&bylineEl.textContent?bylineEl.textContent.trim():'',
+      siteName:location.hostname,
+      url:location.href,
+      contentHtml:clone.innerHTML,
+      textContent:text,
+      readTimeMin:readTimeMin
+    });
+  }catch(e){return JSON.stringify(null);}
+})()`;
+}
+
+export function buildElementPickerScript(): string {
+  return `(function(){
+  if(window.__privaPicking)return 'active';
+  window.__privaPicking=true;
+  var prevEl=null,prevOutline='';
+  var cssPath=function(el){
+    if(!el||el.nodeType!==1)return '';
+    if(el.id)return '#'+CSS.escape(el.id);
+    var parts=[];
+    while(el&&el.nodeType===1&&el!==document.body&&parts.length<5){
+      var p=el.tagName.toLowerCase();
+      if(el.classList&&el.classList.length){
+        var cls=Array.from(el.classList).filter(function(c){return c&&c.length<30;}).slice(0,2);
+        if(cls.length)p+='.'+cls.map(function(c){return CSS.escape(c);}).join('.');
+      }
+      parts.unshift(p);
+      el=el.parentElement;
+    }
+    return parts.join(' > ');
+  };
+  var cleanup=function(){
+    window.__privaPicking=false;
+    if(prevEl)prevEl.style.outline=prevOutline;
+    document.removeEventListener('click',onClick,true);
+    document.removeEventListener('touchstart',onTouch,true);
+  };
+  var onTouch=function(e){
+    var t=e.target;
+    if(!t||t===document.body||t===document.documentElement)return;
+    if(prevEl&&prevEl!==t)prevEl.style.outline=prevOutline;
+    if(prevEl!==t){prevEl=t;prevOutline=t.style.outline||'';t.style.outline='2px solid #A855F7';}
+  };
+  var onClick=function(e){
+    e.preventDefault();e.stopPropagation();
+    var t=e.target;
+    var sel=cssPath(t);
+    cleanup();
+    if(sel){t.style.setProperty('display','none','important');window.__privaLastPickedSelector=sel;}
+  };
+  document.addEventListener('touchstart',onTouch,true);
+  document.addEventListener('click',onClick,true);
+  return 'started';
+})()`;
 }
