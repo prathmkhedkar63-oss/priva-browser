@@ -1,6 +1,7 @@
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+}
 
-/* Root uses select-none; keep inputs selectable/pasteable on Android */
 input,
 textarea {
   -webkit-user-select: text;
@@ -10,9 +11,9 @@ textarea {
 html,
 body,
 #root {
+  width: 100%;
   height: 100%;
   height: 100dvh;
-  width: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -24,31 +25,25 @@ body,
 }
 
 .mobile-safe-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
 }
 
 .mobile-safe-x {
-  padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
 }
 
 .mobile-touch {
+  min-height: 44px;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
-.mobile-tap-target {
-  min-height: 44px;
-  min-width: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
+.mobile-tap-target,
 .mobile-pill-icon-btn {
-  min-height: 40px;
-  min-width: 32px;
   display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
 }
@@ -60,47 +55,38 @@ body,
 
 .mobile-overlay {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   z-index: 40;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background-color: rgba(9, 9, 11, 0.68);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgb(12 13 15 / 0.62);
 }
 
 .mobile-overlay-center {
-  justify-content: center;
   align-items: center;
+  justify-content: center;
 }
 
 .mobile-sheet {
+  display: flex;
   width: 100%;
   max-height: 86vh;
   max-height: 86dvh;
-  border-top-left-radius: 1.5rem;
-  border-top-right-radius: 1.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--priva-text) 14%, transparent);
-  background: color-mix(in srgb, var(--priva-surface) 90%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: var(--priva-text);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
-  display: flex;
   flex-direction: column;
   overflow: hidden;
+  border: 1px solid var(--priva-border);
+  border-radius: 12px 12px 0 0;
+  background: var(--priva-surface);
+  color: var(--priva-text);
 }
 
 .mobile-tab-switcher {
+  display: flex;
   width: 100%;
   height: 100%;
-  display: flex;
   flex-direction: column;
-  background-color: var(--priva-bg);
+  background: var(--priva-bg);
   color: var(--priva-text);
 }
 
@@ -115,36 +101,40 @@ body,
 
 .mobile-omnibox-popover {
   position: absolute;
-  left: 0.75rem;
-  right: 0.75rem;
-  top: calc(100% + 0.35rem);
   z-index: 50;
+  top: calc(100% + 0.5rem);
+  right: 0.75rem;
+  left: 0.75rem;
+  display: flex;
   max-height: min(50dvh, 22rem);
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
 }
 
 .mobile-engine-popover {
   position: absolute;
-  left: 0.75rem;
-  top: calc(100% + 0.35rem);
   z-index: 50;
+  top: calc(100% + 0.5rem);
+  left: 0.75rem;
   max-height: min(45dvh, 20rem);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
+.mobile-omnibox-bottom {
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+}
+
 .mobile-omnibox-bottom .mobile-omnibox-popover,
 .mobile-omnibox-bottom .mobile-engine-popover {
   top: auto;
-  bottom: calc(100% + 0.35rem);
+  bottom: calc(100% + 0.5rem);
 }
 
 .mobile-omnibox-bottom .mobile-progress-track {
-  bottom: auto;
   top: 0;
+  bottom: auto;
 }
 
 .mobile-engine-name {
@@ -157,43 +147,47 @@ body,
 
 .mobile-tab-card {
   min-height: 124px;
+  border-radius: 12px;
 }
 
 .mobile-sheet-handle {
   width: 2.5rem;
   height: 0.25rem;
   border-radius: 9999px;
-  background-color: rgba(161, 161, 170, 0.4);
+  background: var(--priva-border-strong);
 }
 
 .mobile-private-glow {
-  box-shadow: 0 0 16px rgba(90,169,255, 0.48);
+  border-color: var(--priva-accent);
+  box-shadow: none;
 }
 
 .mobile-progress-track {
   position: absolute;
-  left: 0;
   right: 0;
   bottom: 0;
-  height: 2.5px;
-  background-color: transparent;
+  left: 0;
+  height: 2px;
   overflow: hidden;
+  background: transparent;
   pointer-events: none;
 }
 
 .mobile-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--priva-accent, #0A84FF), #5AA9FF);
+  background: var(--priva-accent);
   transition: width 160ms ease-out;
-  box-shadow: 0 0 8px rgba(90,169,255, 0.55);
 }
 
 .mobile-find-bar {
-  min-height: 40px;
+  min-height: 44px;
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+.mobile-bottom-bar {
+  min-height: 60px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  border-color: var(--priva-border);
+  background: var(--priva-chrome);
 }
 
 .no-scrollbar {
@@ -201,15 +195,48 @@ body,
   scrollbar-width: none;
 }
 
-/* ---- Mobile motion ---- */
-@keyframes mobile-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes mobile-overlay-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes mobile-bar-in { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
-.mobile-overlay { animation: mobile-overlay-in 0.2s ease-out; }
-.mobile-sheet { animation: mobile-sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
-.mobile-touch { transition: transform 0.12s ease, background-color 0.15s ease; }
-.mobile-touch:active { transform: scale(0.94); }
-nav.mobile-safe-bottom { animation: mobile-bar-in 0.35s ease-out; }
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes mobile-sheet-up {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes mobile-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mobile-overlay {
+  animation: mobile-overlay-in var(--priva-motion-fast) ease-out;
+}
+
+.mobile-sheet {
+  animation: mobile-sheet-up var(--priva-motion-normal) var(--priva-ease-standard);
+}
+
+.mobile-touch {
+  transition:
+    transform var(--priva-motion-fast) var(--priva-ease-standard),
+    background-color var(--priva-motion-fast) var(--priva-ease-standard);
+}
+
+.mobile-touch:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 380px) {
+  .mobile-header {
+    padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+    padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .mobile-overlay, .mobile-sheet, nav.mobile-safe-bottom { animation: none; }
+  .mobile-overlay,
+  .mobile-sheet {
+    animation: none;
+  }
 }

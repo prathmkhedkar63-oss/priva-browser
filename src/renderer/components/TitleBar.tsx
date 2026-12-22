@@ -55,7 +55,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
     <header
       className={`app-drag h-9 w-full flex items-center justify-between px-3 select-none border-b transition-colors ${
         isPrivate
-          ? 'bg-gradient-to-r from-purple-950/20 via-[var(--priva-bg)] to-purple-950/20 dark:from-[#140B24] dark:via-[var(--priva-bg)] dark:to-[#140B24] border-purple-500/30'
+          ? 'bg-[var(--priva-chrome)] border-[var(--priva-border-strong)]'
           : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
       }`}
     >
@@ -63,7 +63,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-1.5">
           <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain" />
-          <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#5AA9FF] to-[#0A84FF] bg-clip-text text-transparent">
+          <span className="text-xs font-semibold tracking-wide text-[var(--priva-text)]">
             PRIVA
           </span>
         </div>

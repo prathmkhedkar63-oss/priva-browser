@@ -1362,7 +1362,7 @@ const fetchSuggestions = (query: string) => {
               }`
             : `order-1 border-b ${
                 isPrivate
-                  ? 'bg-gradient-to-r from-purple-950/30 via-[var(--priva-bg)] to-purple-950/30 border-purple-500/30'
+                  ? 'bg-[var(--priva-chrome)] border-[var(--priva-border-strong)]'
                   : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
               }`
         }`}
@@ -1372,7 +1372,7 @@ const fetchSuggestions = (query: string) => {
         <div className="flex items-center justify-between px-3 py-1.5">
           <div className="flex items-center gap-2 min-w-0">
             <PrivaMicroLogo className="w-5 h-5 shrink-0" />
-            <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#5AA9FF] to-[#0A84FF] bg-clip-text text-transparent">
+            <span className="text-xs font-semibold tracking-wide text-[var(--priva-text)]">
               PRIVA
             </span>
             {isPrivate && (
@@ -2037,9 +2037,9 @@ const fetchSuggestions = (query: string) => {
         aria-label="Mobile browser navigation"
         onTouchStart={handleBottomSwipeStart}
         onTouchEnd={handleBottomSwipeEnd}
-        className={`order-3 shrink-0 min-h-[52px] border-t px-2 py-1 flex items-center justify-between transition-colors ${
+        className={`mobile-bottom-bar mobile-safe-bottom order-3 shrink-0 min-h-[60px] border-t px-2 py-1 flex items-center justify-between transition-colors ${
           isPrivate
-            ? 'bg-gradient-to-r from-purple-950/35 via-[var(--priva-bg)] to-purple-950/35 border-purple-500/35'
+            ? 'bg-[var(--priva-chrome)] border-[var(--priva-border-strong)]'
             : 'bg-[var(--priva-bg)] border-[var(--priva-border)]'
         }`}
       >
@@ -2413,7 +2413,7 @@ const fetchSuggestions = (query: string) => {
 
       {showOnboarding && (
         <div className="mobile-overlay mobile-overlay-center p-4">
-          <div className="w-full max-w-sm max-h-full overflow-y-auto mobile-scroll rounded-3xl border border-purple-500/30 bg-[var(--priva-surface)] p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-sm max-h-full overflow-y-auto mobile-scroll rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] p-5 shadow-priva-2 space-y-4">
             <div className="flex flex-col items-center text-center gap-1.5">
               <img src={privaLogo} alt="PRIVA" className="w-11 h-11 object-contain" />
               <h2 className="text-base font-bold">Welcome to PRIVA</h2>
@@ -2484,7 +2484,7 @@ const fetchSuggestions = (query: string) => {
                   appearance: settings.appearance,
                 })
               }
-              className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#0A84FF] to-[#5AA9FF] text-white text-sm font-semibold shadow-lg shadow-purple-500/25 mobile-touch"
+              className="w-full py-2.5 rounded-xl bg-[var(--priva-accent)] text-white text-sm font-semibold mobile-touch"
             >
               Start Browsing
             </button>
@@ -2494,7 +2494,7 @@ const fetchSuggestions = (query: string) => {
 
       {downloadPrompt && (
         <div className="mobile-overlay mobile-overlay-center p-4">
-          <div className="w-full max-w-sm rounded-3xl border border-purple-500/30 bg-[var(--priva-surface)] p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-sm rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] p-5 shadow-priva-2 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Download className="w-4 h-4 text-purple-400" />

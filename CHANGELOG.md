@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+- Redesigned browser chrome, New Tab, and mobile navigation with calm neutral surfaces, consistent spacing, and an accessible accent-led palette.
+- Standardized borders, corner radii, touch targets, responsive tab switching, and reduced-motion behavior while preserving appearance settings.
+
 ## 1.7.6
 - Mobile tab switcher: new "Reopen closed tab" button.
 - Button press pulse follows the accent colour; duplicate CSS animations removed.

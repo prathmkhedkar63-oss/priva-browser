@@ -246,7 +246,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   }
                 }}
                 title={tab.title || tab.url}
-                className={`group relative flex items-center gap-2 px-2.5 rounded-xl cursor-pointer transition-all overflow-hidden ${
+                className={`browser-tab group relative flex items-center gap-2 px-2.5 rounded-xl cursor-pointer transition-all overflow-hidden ${
                   compactMode ? 'h-8' : 'h-9'
                 } ${
                   tab.isPrivate
@@ -380,16 +380,16 @@ export const TabBar: React.FC<TabBarProps> = ({
 
   return (
     <div
-      className={`${unified ? 'app-drag' : ''} w-full flex items-center gap-1.5 px-2 border-b bg-[var(--priva-bg)] select-none overflow-hidden ${
+      className={`browser-tab-strip ${unified ? 'app-drag' : ''} w-full flex items-center gap-1.5 px-2 border-b bg-[var(--priva-bg)] select-none overflow-hidden ${
         isPrivate && unified
-          ? 'bg-gradient-to-r from-[#140B24] via-[var(--priva-bg)] to-[#140B24] border-purple-500/30'
+          ? 'border-[var(--priva-border-strong)]'
           : 'border-[var(--priva-border)]'
       } ${compactMode ? 'h-8' : 'h-10'}`}
     >
       {unified && (
         <div className="flex items-center gap-1.5 pr-2 shrink-0">
           <img src={privaLogo} alt="PRIVA" className="w-4 h-4 object-contain" />
-          <span className="text-[11px] font-bold tracking-wider bg-gradient-to-r from-[#5AA9FF] to-[#0A84FF] bg-clip-text text-transparent">
+          <span className="text-[11px] font-semibold tracking-wide text-[var(--priva-text)]">
             PRIVA
           </span>
           {isPrivate && (
@@ -423,7 +423,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                 }
               }}
               title={tab.title || tab.url}
-              className={`group relative flex items-center gap-2 rounded-lg cursor-pointer transition-all shrink-0 overflow-hidden ${
+              className={`browser-tab group relative flex items-center gap-2 rounded-lg cursor-pointer transition-all shrink-0 overflow-hidden ${
                 compactMode ? 'h-6 px-2' : 'h-8 px-2.5'
               } ${
                 tab.isPinned ? 'w-10 justify-center' : 'min-w-[84px] sm:min-w-[120px] max-w-[210px] flex-1'

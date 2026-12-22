@@ -220,11 +220,11 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   };
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-3xl mx-auto">
+    <div ref={containerRef} className="address-bar relative flex-1 max-w-3xl mx-auto">
       <div
-        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full border transition-all focus-within:border-[var(--priva-accent)] ${
+        className={`address-field flex items-center gap-1.5 h-9 px-2.5 border transition-all focus-within:border-[var(--priva-accent)] ${
           isFocused
-            ? 'border-[var(--priva-accent)] bg-[var(--priva-surface)] ring-2 ring-purple-500/20'
+            ? 'border-[var(--priva-accent)] bg-[var(--priva-surface)]'
             : 'border-[var(--priva-border)] priva-glass-card hover:bg-[var(--priva-surface)]'
         }`}
       >
@@ -263,7 +263,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           </button>
 
           {showEngineMenu && (
-            <div className="priva-popover absolute left-0 top-9 z-50 w-48 py-1 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)]/95 shadow-2xl">
+            <div className="priva-popover absolute left-0 top-10 z-50 w-48 py-1 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)] shadow-priva-2">
               {Object.values(SEARCH_ENGINES).map((eng) => (
                 <button
                   key={eng.id}
@@ -340,7 +340,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
 
       {/* Security / Certificate Popover */}
       {showSecurityPopover && (
-        <div className="absolute left-0 top-10 z-50 w-72 p-3.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl text-[var(--priva-text)] transition-all duration-150">
+        <div className="absolute left-0 top-10 z-50 w-72 p-3.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-priva-2 text-[var(--priva-text)] transition-all duration-150">
           <div className="flex items-center gap-2 mb-2">
             {renderSecurityIcon()}
             <span className="text-xs font-semibold">
@@ -383,7 +383,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
 
       {/* Search Suggestions Dropdown */}
       {showSuggestions && suggestions.length > 0 && (
-        <div className="priva-popover absolute left-0 right-0 top-10 z-50 py-1.5 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)]/95 shadow-2xl overflow-hidden">
+        <div className="priva-popover absolute left-0 right-0 top-10 z-50 py-1.5 rounded-xl border border-[var(--priva-border-strong)] bg-[var(--priva-surface)] shadow-priva-2 overflow-hidden">
           {suggestions.map((s, idx) => (
             <button
               key={`${s.type}-${s.url}-${idx}`}

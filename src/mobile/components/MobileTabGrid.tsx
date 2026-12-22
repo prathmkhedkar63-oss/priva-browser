@@ -40,7 +40,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
 
   return (
     <div className="mobile-overlay">
-      <div className="mobile-tab-switcher">
+      <div className="mobile-tab-switcher mobile-tab-grid">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--priva-border)]">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold">Open Tabs ({tabs.length})</h2>

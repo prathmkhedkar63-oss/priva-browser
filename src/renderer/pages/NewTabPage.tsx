@@ -113,7 +113,7 @@ const NewTabClock: React.FC = () => {
 
   return (
     <>
-      <h1 className="text-[clamp(2.25rem,7vw,3.75rem)] font-bold tracking-tight bg-gradient-to-b from-[var(--priva-text)] to-[var(--priva-text-muted)] bg-clip-text text-transparent">
+      <h1 className="text-[clamp(2.25rem,7vw,3.75rem)] font-semibold tracking-tight text-[var(--priva-text)]">
         {timeString}
       </h1>
       <p className="text-sm text-[var(--priva-text-muted)] mt-1">{dateString}</p>
@@ -231,7 +231,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
   return (
     <div
       style={customStyle ?? undefined}
-      className={`h-full w-full overflow-y-auto ${wallpaperClass} ${
+      className={`newtab-page h-full w-full overflow-y-auto ${wallpaperClass} ${
         isPhoto ? 'text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]' : 'text-[var(--priva-text)]'
       } px-4 sm:px-6 py-5 sm:py-10 transition-colors`}
     >
@@ -540,14 +540,14 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
           <img
             src={privaLogo}
             alt="PRIVA"
-            className="w-14 h-14 mx-auto mb-2 drop-shadow-[0_0_20px_rgba(10,132,255,0.45)]"
+            className="w-12 h-12 mx-auto mb-3"
           />
           <NewTabClock />
         </div>
 
         {/* Centered Search Bar */}
         <form onSubmit={handleSearchSubmit} className="w-full max-w-xl mb-9">
-          <div className="flex items-center gap-3 h-12 px-3.5 rounded-full border border-[var(--priva-border)] bg-[var(--priva-surface)]/85 backdrop-blur-xl shadow-xl focus-within:border-[var(--priva-accent)] focus-within:ring-2 focus-within:ring-purple-500/20 transition-all">
+          <div className="flex items-center gap-3 h-12 px-3.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] focus-within:border-[var(--priva-accent)] transition-all">
             <span
               className="w-6 h-6 rounded-full text-[11px] font-bold text-white flex items-center justify-center shrink-0"
               style={{ backgroundColor: getEngineColor(engine.id) }}

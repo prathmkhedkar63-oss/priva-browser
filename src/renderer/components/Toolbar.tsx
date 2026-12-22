@@ -189,7 +189,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   const shieldsOn = siteSettings ? siteSettings.shieldsEnabled : true;
 
   return (
-    <div className="relative h-11 w-full flex items-center gap-2 px-2.5 border-b border-[var(--priva-border)] bg-[var(--priva-bg)] select-none">
+    <div className="browser-toolbar relative h-11 w-full flex items-center gap-2 px-2.5 border-b border-[var(--priva-border)] bg-[var(--priva-bg)] select-none">
       {/* Navigation Controls */}
       <div className="flex items-center gap-0.5 shrink-0">
         <button
@@ -347,7 +347,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
 
           {showShieldsPopover && (
-            <div className="absolute right-0 top-9 z-50 w-72 p-4 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl text-[var(--priva-text)] transition-all duration-150">
+            <div className="absolute right-0 top-9 z-50 w-72 p-4 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-priva-2 text-[var(--priva-text)] transition-all duration-150">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <Shield className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -485,7 +485,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
 
           {showMoreMenu && (
-            <div className="absolute right-0 top-9 z-50 w-56 py-1.5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl text-[var(--priva-text)]">
+            <div className="absolute right-0 top-9 z-50 w-56 py-1.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-priva-2 text-[var(--priva-text)]">
               <button
                 type="button"
                 onClick={() => {

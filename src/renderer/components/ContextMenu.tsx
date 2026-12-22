@@ -76,7 +76,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     <div
       ref={menuRef}
       style={{ left: pos.left, top: pos.top }}
-      className="fixed z-50 min-w-[190px] max-w-[260px] py-1.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)]/95 backdrop-blur-md shadow-2xl text-[var(--priva-text)] select-none transition-all duration-150"
+      className="fixed z-50 min-w-[190px] max-w-[260px] py-1.5 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] shadow-priva-2 text-[var(--priva-text)] select-none transition-all duration-150"
       role="menu"
     >
       {items.map((item) => {
@@ -105,7 +105,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
                 ? 'opacity-40 cursor-not-allowed'
                 : item.danger
                 ? 'text-red-500 dark:text-red-400 hover:bg-red-500/15'
-                : 'hover:bg-purple-600/15 hover:text-purple-600 dark:hover:text-purple-400'
+                : 'hover:bg-[var(--priva-surface-elevated)] hover:text-[var(--priva-accent)]'
             }`}
             role="menuitem"
           >
