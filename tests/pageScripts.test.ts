@@ -37,7 +37,7 @@ function runAdScript() {
         getPropertyValue: (k: string) => styles[k] ?? '',
       },
       setAttribute: () => undefined,
-      matches: (selector) => selector === '.ima-ad-container',
+      matches: (selector) => selector.split(',').some((part) => part.trim() === '.ima-ad-container'),
       querySelectorAll: () => [],
       remove: () => {
         node.isConnected = false;
