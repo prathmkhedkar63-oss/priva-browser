@@ -5,6 +5,7 @@ import { installMobilePrivaBridge } from './mobilePrivaBridge';
 import { installPrivaApiBridge } from './privaApiBridge';
 import '../renderer/index.css';
 import './mobile.css';
+import './stitchTheme.css';
 import StitchMobileApp from './StitchMobileApp';
 import { AppErrorBoundary } from '../renderer/components/AppErrorBoundary';
 

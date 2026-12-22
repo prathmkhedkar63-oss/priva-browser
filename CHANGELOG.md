@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0
+- **Native React Stitch Redesign (Built From Scratch)**: Replaced static iframe mockups with a clean, full-bleed React mobile browser (`StitchMobileApp.tsx` + `stitchTheme.css`) implementing the Stitch Obsidian Glass design system without fake status bars, fake gesture bars, `390px` phone frames, or dummy data.
+- **100% Real End-to-End Wiring**: Connected Home/Private start screen, Shortcuts, Recent History, Active WebView browsing, Link Peek modal, Tilt-to-Veil, Tap-to-Zap, Panic Wipe, Tab Switcher, Liquid Glass Tool Center, PDF & Docs Studio, Reader Mode, Media Player, Biometric Vault, Offline `.mht` Archive, Bookmarks, History, Downloads, and Settings directly to `window.priva` and Android native plugins.
+
 ## 1.9.1
 - **Full Interactive Stitch Wiring**: Fixed `priva-stitch-runtime.js` to override inline screen stubs with the live parent `window.PRIVA_API`, wired search forms, search engine cycling, voice search, recent site rows, active URL editing, reload/back/forward/new-tab actions, tab cards, customize/clear-history/share/PiP/screenshot buttons, and live blocked/tab counters.
 

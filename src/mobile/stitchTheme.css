@@ -1,0 +1,78 @@
+/* Stitch Obsidian Glass Design System (Offline-first, AMOLED/Dark/Light) */
+:root {
+  --st-surface: #09090b;
+  --st-surface-low: #111116;
+  --st-surface-card: #16161d;
+  --st-surface-high: #1e1e28;
+  --st-text: #fafafa;
+  --st-text-muted: #a1a1aa;
+  --st-border: rgba(255, 255, 255, 0.09);
+  --st-border-strong: rgba(168, 85, 247, 0.35);
+  --st-primary: #8b5cf6;
+  --st-primary-deep: #7c3aed;
+  --st-primary-soft: rgba(139, 92, 246, 0.16);
+}
+
+html.amoled {
+  --st-surface: #000000;
+  --st-surface-low: #08080b;
+  --st-surface-card: #101015;
+  --st-surface-high: #181820;
+  --st-border: rgba(255, 255, 255, 0.08);
+}
+
+html.light {
+  --st-surface: #f8fafc;
+  --st-surface-low: #ffffff;
+  --st-surface-card: #f1f5f9;
+  --st-surface-high: #e2e8f0;
+  --st-text: #0f172a;
+  --st-text-muted: #475569;
+  --st-border: rgba(15, 23, 42, 0.1);
+  --st-border-strong: rgba(124, 58, 237, 0.35);
+}
+
+@keyframes st-rgb-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.st-rgb-bar {
+  background: linear-gradient(90deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+  background-size: 200% 100%;
+  animation: st-rgb-flow 1.8s linear infinite;
+}
+
+.st-rgb-frame {
+  padding: 1.5px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+  background-size: 200% 100%;
+  animation: st-rgb-flow 2.4s linear infinite;
+  box-shadow: 0 0 24px -4px rgba(165, 243, 252, 0.25), 0 0 28px -6px rgba(251, 207, 232, 0.2);
+}
+
+.st-card {
+  background: var(--st-surface-card);
+  border: 1px solid var(--st-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.st-tile {
+  background: linear-gradient(180deg, var(--st-surface-high), var(--st-surface-low));
+  border: 1px solid var(--st-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.st-panic-btn {
+  box-shadow: 0 0 14px 1px rgba(249, 115, 22, 0.28);
+}
+
+.st-fade-in {
+  animation: st-fade 160ms ease-out;
+}
+
+@keyframes st-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
