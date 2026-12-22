@@ -138,8 +138,8 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     blockPopups: true,
   },
   appearance: {
-    theme: 'dark',
-    accentColor: '#0A84FF',
+    theme: 'light',
+    accentColor: '#E65562',
     showBookmarkBar: true,
     showSidebar: true,
     compactMode: false,

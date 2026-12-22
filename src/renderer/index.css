@@ -18,13 +18,50 @@ body,
   overflow: hidden;
   background: var(--priva-bg);
   color: var(--priva-text);
-  font-family: Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--priva-font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+#root main h1,
+.newtab-clock {
+  font-family: var(--priva-font-display);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+#root main h2 {
+  font-family: var(--priva-font-display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.newtab-clock {
+  font-size: clamp(3rem, 9vw, 5rem);
+  line-height: 1;
+}
+
+.newtab-eyebrow {
+  display: block;
+  margin-bottom: 0.75rem;
+  color: var(--priva-accent-text, var(--priva-accent));
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.newtab-date {
+  margin-top: 0.75rem;
+  color: var(--priva-text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 ::selection {
@@ -294,13 +331,9 @@ html:not(.glass) [class*='backdrop-blur'] {
   box-shadow: var(--priva-elevation-1);
 }
 
-[class*='text-purple-400'],
-[class*='text-purple-500'],
-[class*='text-purple-600'],
-[class*='text-violet-400'],
-[class*='text-violet-500'],
-[class*='text-violet-600'] {
-  color: var(--priva-accent) !important;
+[class*='text-purple-'],
+[class*='text-violet-'] {
+  color: var(--priva-accent-text, var(--priva-accent)) !important;
 }
 
 [class*='border-purple-400'],
@@ -318,10 +351,57 @@ html:not(.glass) [class*='backdrop-blur'] {
 [class~='bg-violet-600'],
 [class~='bg-[#0A84FF]'] {
   background-color: var(--priva-accent) !important;
+  color: var(--priva-on-accent, var(--priva-text)) !important;
+}
+
+[class~='bg-[#0A84FF]/90'] {
+  background-color: color-mix(in srgb, var(--priva-accent) 90%, transparent) !important;
+}
+
+[class~='bg-[#0A84FF]/60'] {
+  background-color: color-mix(in srgb, var(--priva-accent) 60%, transparent) !important;
+}
+
+[class~='bg-[#0A84FF]/40'] {
+  background-color: color-mix(in srgb, var(--priva-accent) 40%, transparent) !important;
+}
+
+[class~='bg-[#0A84FF]/30'] {
+  background-color: color-mix(in srgb, var(--priva-accent) 30%, transparent) !important;
+}
+
+[class~='bg-[#0A84FF]/25'] {
+  background-color: color-mix(in srgb, var(--priva-accent) 25%, transparent) !important;
+}
+
+[class~='bg-[#0A84FF]/15'] {
+  background-color: color-mix(in srgb, var(--priva-accent) 15%, transparent) !important;
+}
+
+[class~='bg-purple-500'],
+[class~='bg-purple-600'],
+[class~='bg-violet-500'],
+[class~='bg-violet-600'] {
+  color: var(--priva-on-accent, var(--priva-text)) !important;
 }
 
 [class*='hover:bg-[#5AA9FF]']:hover {
   background-color: var(--priva-accent-hover) !important;
+}
+
+[class~='text-[#0A84FF]'],
+[class~='text-[#5AA9FF]'] {
+  color: var(--priva-accent-text, var(--priva-accent)) !important;
+}
+
+[class*='border-[#0A84FF]'],
+[class*='border-[#5AA9FF]'] {
+  border-color: color-mix(in srgb, var(--priva-accent) 36%, transparent) !important;
+}
+
+[class~='accent-[#0A84FF]'],
+[class~='accent-[#5AA9FF]'] {
+  accent-color: var(--priva-accent) !important;
 }
 
 .newtab-page {

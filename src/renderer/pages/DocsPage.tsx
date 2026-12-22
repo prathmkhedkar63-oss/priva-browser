@@ -295,22 +295,25 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
     ctx.drawImage(src, 0, 0);
 
     const pts = pendingCrop.corners;
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--priva-accent').trim() || '#E65562';
     ctx.save();
-    ctx.strokeStyle = '#5AA9FF';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = Math.max(3, Math.round(src.width / 180));
-    ctx.fillStyle = 'rgba(10,132,255, 0.16)';
+    ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.closePath();
+    ctx.globalAlpha = 0.16;
     ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.stroke();
 
     const r = Math.max(10, Math.round(src.width / 55));
     pts.forEach((p) => {
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#0A84FF';
+      ctx.fillStyle = accent;
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#FAFAFA';

@@ -517,7 +517,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-block w-2 h-2 rounded-full bg-[#5AA9FF] shadow-[0_0_10px_#5AA9FF]" />
+          <span className="inline-block w-2 h-2 rounded-full bg-[#5AA9FF]" />
           <span className="text-sm font-medium text-zinc-100 truncate">
             {title || 'PRIVA Media Player'}
           </span>
@@ -535,7 +535,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           type="button"
           onClick={togglePlay}
           aria-label="Play video"
-          className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#0A84FF]/90 hover:bg-[#5AA9FF] text-white flex items-center justify-center shadow-[0_0_30px_rgba(10,132,255,0.55)] transition-all hover:scale-105"
+          className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#0A84FF] hover:bg-[#5AA9FF] text-white flex items-center justify-center transition-all hover:scale-105"
         >
           <Play className="w-7 h-7 fill-current ml-0.5" />
         </button>
@@ -640,7 +640,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           />
           {/* Played progress */}
           <div
-            className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-[#0A84FF] to-[#5AA9FF] rounded-full pointer-events-none"
+            className="absolute left-0 top-0 bottom-0 bg-[#0A84FF] rounded-full pointer-events-none"
             style={{ width: `${progressPercent}%` }}
           />
           {/* Scrubber thumb */}

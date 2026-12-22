@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+- Rebranded desktop and mobile UI with warm neutrals, coral and mint accents, editorial typography, and a new PRIVA mark.
+- Updated the New Tab and shared controls while preserving appearance settings and browser features.
+
 ## 1.8.1
 - Extended the calm Safari-inspired visual system across browser screens with unified surfaces, accent colors, subtle elevation, and 12px corners.
 - Smoothed shared controls and made glass blur/tint follow appearance settings; preserved wallpaper previews and browser behavior.

@@ -48,8 +48,7 @@ export interface NewTabPageProps {
 const WALLPAPER_PRESETS: Record<string, { label: string; className: string }> = {
   aurora: {
     label: 'Aurora Violet',
-    className:
-      'bg-[radial-gradient(ellipse_at_top,_rgba(10,132,255,0.28)_0%,_rgba(90,169,255,0.12)_38%,_var(--priva-bg)_75%)]',
+    className: 'bg-[var(--priva-bg)]',
   },
   nebula: {
     label: 'Deep Nebula',
@@ -113,10 +112,10 @@ const NewTabClock: React.FC = () => {
 
   return (
     <>
-      <h1 className="text-[clamp(2.25rem,7vw,3.75rem)] font-semibold tracking-tight text-[var(--priva-text)]">
+      <h1 className="newtab-clock text-[clamp(2.25rem,7vw,3.75rem)] text-[var(--priva-text)]">
         {timeString}
       </h1>
-      <p className="text-sm text-[var(--priva-text-muted)] mt-1">{dateString}</p>
+      <p className="newtab-date">{dateString}</p>
     </>
   );
 };
@@ -536,7 +535,8 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
         {activeHubTab === 'start' && (
           <>
         {/* Brand Logo, Clock & Date */}
-        <div className="text-center mb-8 select-none">
+        <div className="newtab-intro text-center mb-8 select-none">
+          <span className="newtab-eyebrow">A private place to start</span>
           <img
             src={privaLogo}
             alt="PRIVA"

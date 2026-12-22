@@ -8,17 +8,22 @@
 
 :root {
   color-scheme: dark;
-  --priva-accent: #0a84ff;
-  --priva-accent-hover: #287fff;
-  --priva-accent-soft: rgb(10 132 255 / 0.14);
-  --priva-bg: #151617;
-  --priva-chrome: #1b1c1e;
-  --priva-surface: #222326;
-  --priva-surface-elevated: #2a2b2e;
-  --priva-text: #f3f4f5;
-  --priva-text-muted: #a0a2a6;
-  --priva-border: rgb(255 255 255 / 0.09);
-  --priva-border-strong: rgb(255 255 255 / 0.15);
+  --priva-accent: #e65562;
+  --priva-accent-hover: #d94a58;
+  --priva-accent-soft: rgb(230 85 98 / 0.14);
+  --priva-accent-text: #ff9aa3;
+  --priva-on-accent: #201a1b;
+  --priva-success: #1c9a70;
+  --priva-bg: #211e1d;
+  --priva-chrome: #292523;
+  --priva-surface: #302b28;
+  --priva-surface-elevated: #3a3430;
+  --priva-text: #f6f0e9;
+  --priva-text-muted: #b7aca2;
+  --priva-border: rgb(246 240 233 / 0.1);
+  --priva-border-strong: rgb(246 240 233 / 0.17);
+  --priva-font-sans: Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --priva-font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
 
   --priva-space-1: 0.25rem;
   --priva-space-2: 0.5rem;
@@ -50,59 +55,63 @@
 
 html.light {
   color-scheme: light;
-  --priva-accent-soft: rgb(10 132 255 / 0.1);
-  --priva-bg: #f6f6f7;
-  --priva-chrome: #ededf0;
-  --priva-surface: #fff;
-  --priva-surface-elevated: #f0f0f2;
-  --priva-text: #1c1d1f;
-  --priva-text-muted: #606268;
-  --priva-border: rgb(28 29 31 / 0.1);
-  --priva-border-strong: rgb(28 29 31 / 0.16);
-  --priva-elevation-1: 0 1px 2px rgb(28 29 31 / 0.06);
-  --priva-elevation-2: 0 8px 24px rgb(28 29 31 / 0.1);
-  --priva-elevation-3: 0 16px 40px rgb(28 29 31 / 0.14);
+  --priva-accent-text: #a92f3b;
+  --priva-on-accent: #201a1b;
+  --priva-accent-soft: rgb(230 85 98 / 0.12);
+  --priva-bg: #f6f0e7;
+  --priva-chrome: #f5efe6;
+  --priva-surface: #fffaf3;
+  --priva-surface-elevated: #eee7dc;
+  --priva-text: #201a1b;
+  --priva-text-muted: #716761;
+  --priva-border: rgb(47 37 34 / 0.12);
+  --priva-border-strong: rgb(47 37 34 / 0.2);
+  --priva-elevation-1: 0 1px 2px rgb(45 34 31 / 0.06);
+  --priva-elevation-2: 0 8px 24px rgb(45 34 31 / 0.1);
+  --priva-elevation-3: 0 16px 40px rgb(45 34 31 / 0.14);
 }
 
 html.safari {
-  --priva-accent: #007aff;
-  --priva-accent-hover: #0a84ff;
-  --priva-accent-soft: rgb(0 122 255 / 0.12);
-  --priva-bg: #f5f5f7;
-  --priva-chrome: rgb(246 246 247 / 0.92);
-  --priva-surface: #fff;
-  --priva-surface-elevated: #ededf0;
-  --priva-text: #1d1d1f;
-  --priva-text-muted: #626267;
-  --priva-border: rgb(0 0 0 / 0.1);
-  --priva-border-strong: rgb(0 0 0 / 0.16);
+  --priva-accent: #e65562;
+  --priva-accent-hover: #d94a58;
+  --priva-accent-soft: rgb(230 85 98 / 0.12);
+  --priva-accent-text: #a92f3b;
+  --priva-bg: #f6f0e7;
+  --priva-chrome: rgb(245 239 230 / 0.96);
+  --priva-surface: #fffaf3;
+  --priva-surface-elevated: #eee7dc;
+  --priva-text: #201a1b;
+  --priva-text-muted: #716761;
+  --priva-border: rgb(47 37 34 / 0.12);
+  --priva-border-strong: rgb(47 37 34 / 0.2);
 }
 
 html.amoled {
   --priva-bg: #000;
-  --priva-chrome: #08090a;
-  --priva-surface: #111214;
-  --priva-surface-elevated: #1c1d20;
-  --priva-border: rgb(255 255 255 / 0.1);
-  --priva-border-strong: rgb(255 255 255 / 0.17);
+  --priva-chrome: #100e0e;
+  --priva-surface: #1a1717;
+  --priva-surface-elevated: #282222;
+  --priva-border: rgb(255 246 240 / 0.1);
+  --priva-border-strong: rgb(255 246 240 / 0.17);
 }
 
 html.private {
-  --priva-bg: #17191c;
-  --priva-chrome: #1e2023;
-  --priva-surface: #25272a;
-  --priva-surface-elevated: #303236;
-  --priva-border: rgb(255 255 255 / 0.12);
-  --priva-border-strong: rgb(255 255 255 / 0.2);
+  --priva-bg: #251d1e;
+  --priva-chrome: #302425;
+  --priva-surface: #392b2c;
+  --priva-surface-elevated: #493536;
+  --priva-border: rgb(255 224 220 / 0.14);
+  --priva-border-strong: rgb(255 224 220 / 0.22);
 }
 
 html.light.private {
-  --priva-bg: #f0f1f3;
-  --priva-chrome: #e7e8eb;
-  --priva-surface: #fff;
-  --priva-surface-elevated: #e9eaed;
-  --priva-text: #202124;
-  --priva-text-muted: #5f6368;
-  --priva-border: rgb(32 33 36 / 0.12);
-  --priva-border-strong: rgb(32 33 36 / 0.2);
+  --priva-bg: #f7eae6;
+  --priva-chrome: #f0e0dc;
+  --priva-surface: #fff8f4;
+  --priva-surface-elevated: #f0e2dc;
+  --priva-text: #261b1c;
+  --priva-text-muted: #746361;
+  --priva-accent-text: #a92f3b;
+  --priva-border: rgb(65 40 38 / 0.14);
+  --priva-border-strong: rgb(65 40 38 / 0.22);
 }

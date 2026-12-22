@@ -8,21 +8,13 @@ export const PrivaMicroLogo: React.FC<{ className?: string }> = ({ className = '
     className={className}
     aria-hidden="true"
   >
-    <defs>
-      <linearGradient id="privaMicroGrad" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#C084FC" />
-        <stop offset="55%" stopColor="#7C3AED" />
-        <stop offset="100%" stopColor="#4C1D95" />
-      </linearGradient>
-    </defs>
+    <rect x="2" y="2" width="28" height="28" rx="10" fill="#E65562" />
     <path
-      d="M16 2.5L27 6.8V15.2C27 22.1 22.3 27.6 16 29.8C9.7 27.6 5 22.1 5 15.2V6.8L16 2.5Z"
-      fill="url(#privaMicroGrad)"
+      d="M10 24V8h7.3c4.4 0 7 2.4 7 6.1s-2.6 6.1-7 6.1H15v3.8h-5Z"
+      fill="#FFF8EF"
     />
-    <path
-      d="M12.2 10H17.3C19.6 10 21.1 11.4 21.1 13.6C21.1 15.8 19.6 17.2 17.3 17.2H14.6V22H12.2V10ZM14.6 12.1V15.1H17.1C18.1 15.1 18.7 14.5 18.7 13.6C18.7 12.7 18.1 12.1 17.1 12.1H14.6Z"
-      fill="#FAFAFA"
-    />
+    <path d="M15 12h2.2c1.7 0 2.6.7 2.6 2.1s-.9 2.1-2.6 2.1H15V12Z" fill="#E65562" />
+    <circle cx="25" cy="25" r="3.5" fill="#1C9A70" stroke="#FFF8EF" strokeWidth="1.8" />
   </svg>
 );
 

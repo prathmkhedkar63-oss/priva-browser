@@ -184,7 +184,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
         {/* Header */}
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0A84FF] to-[#5AA9FF] flex items-center justify-center shadow-[0_0_24px_rgba(10,132,255,0.4)]">
+            <div className="w-10 h-10 rounded-xl bg-[#0A84FF] flex items-center justify-center">
               <Film className="w-5 h-5 text-white" />
             </div>
             <div>

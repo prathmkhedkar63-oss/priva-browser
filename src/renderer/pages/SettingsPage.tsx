@@ -259,7 +259,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                 <h2 className="text-sm font-bold">Privacy &amp; DNS</h2>
 
                 <div className="rounded-xl border border-[var(--priva-border)] bg-[var(--priva-surface)] px-4 py-1">
-                  <p className="pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#A78BFA]">
+                  <p className="pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--priva-accent-text)]">
                     Page cleanup
                   </p>
                   <div className="grid grid-cols-3 gap-2 py-2">
@@ -272,7 +272,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                         key={name}
                         type="button"
                         onClick={() => void updateSettings({ privacy: { ...settings.privacy, ...patch } })}
-                        className="py-1.5 rounded-lg text-[11px] font-semibold bg-[#0A84FF]/15 text-[#A78BFA] hover:bg-[#0A84FF]/30 transition-colors"
+                        className="py-1.5 rounded-lg text-[11px] font-semibold bg-[var(--priva-accent-soft)] text-[var(--priva-accent)] hover:bg-[var(--priva-accent-soft)] transition-colors"
                       >
                         {name}
                       </button>

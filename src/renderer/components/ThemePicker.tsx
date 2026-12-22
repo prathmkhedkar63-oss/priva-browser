@@ -16,11 +16,11 @@ interface Props {
 }
 
 const CLEAN_THEMES: Array<{ id: ThemeMode; label: string; bg: string; fg: string }> = [
-  { id: 'light', label: 'Light', bg: '#ffffff', fg: '#111113' },
-  { id: 'safari', label: 'Safari Light', bg: '#f5f5f7', fg: '#007aff' },
-  { id: 'dark', label: 'Dark', bg: '#0d0d0f', fg: '#a78bfa' },
-  { id: 'amoled', label: 'AMOLED Black', bg: '#000000', fg: '#a78bfa' },
-  { id: 'system', label: 'Match System', bg: 'linear-gradient(90deg,#ffffff 50%,#0d0d0f 50%)', fg: '#0A84FF' },
+  { id: 'light', label: 'Light', bg: '#f6f0e7', fg: '#201a1b' },
+  { id: 'safari', label: 'Safari Light', bg: '#f6f0e7', fg: '#e65562' },
+  { id: 'dark', label: 'Dark', bg: '#211e1d', fg: '#e65562' },
+  { id: 'amoled', label: 'AMOLED Black', bg: '#000000', fg: '#e65562' },
+  { id: 'system', label: 'Match System', bg: 'linear-gradient(90deg,#f6f0e7 50%,#211e1d 50%)', fg: '#e65562' },
 ];
 
 const H: React.FC<{ children: React.ReactNode; hint?: string }> = ({ children, hint }) => (

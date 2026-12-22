@@ -90,11 +90,11 @@ export function App(): React.ReactElement {
       root.classList.toggle('private', privateMode);
       applyLookToRoot(root, appearance);
       if (appearance.theme === 'safari') {
-        root.style.setProperty('--priva-accent', '#007aff');
+        root.style.setProperty('--priva-accent', '#E65562');
       } else if (appearance.accentColor) {
         root.style.setProperty(
           '--priva-accent',
-          appearance.accentColor.toLowerCase() === '#7c3aed' ? '#0A84FF' : appearance.accentColor
+          appearance.accentColor.toLowerCase() === '#7c3aed' ? '#E65562' : appearance.accentColor
         );
       }
     },
