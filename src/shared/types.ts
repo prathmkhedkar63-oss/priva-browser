@@ -249,6 +249,10 @@ export interface PrivaSettings {
     hapticsEnabled?: boolean;
     autoHideBottomBar?: boolean;
     newTabPreset?: 'minimal' | 'balanced' | 'studio';
+    glass?: 'off' | 'light' | 'strong';
+    glassBlur?: number;
+    glassTint?: number;
+    corners?: 'round' | 'square';
   };
   player: {
     defaultSpeed: number;

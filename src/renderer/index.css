@@ -304,3 +304,28 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.55); background-clip: content-box; }
+
+/* ---- Optional Glass style (Settings > Appearance & Themes) ---- */
+html.glass body, html.glass #root {
+  background-color: var(--priva-wall-color, var(--priva-bg));
+  background-image: var(--priva-wall-image, none);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+html.glass [class*='bg-[var(--priva-bg)]']:not(input):not(select):not(textarea):not(button) { background-color: transparent; }
+html.glass [class*='bg-[var(--priva-chrome)]'],
+html.glass [class*='bg-[var(--priva-surface)]'],
+html.glass [class*='bg-[var(--priva-surface-elevated)]'] {
+  background-color: color-mix(in srgb, var(--priva-surface) var(--priva-glass-tint, 60%), transparent) !important;
+  -webkit-backdrop-filter: blur(var(--priva-glass-blur, 20px)) saturate(160%);
+  backdrop-filter: blur(var(--priva-glass-blur, 20px)) saturate(160%);
+  border-color: color-mix(in srgb, var(--priva-text) 14%, transparent);
+}
+html.glass input, html.glass select, html.glass textarea {
+  background-color: color-mix(in srgb, var(--priva-surface) 50%, transparent);
+}
+html.glass-strong [class*='bg-[var(--priva-surface)]'] { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); }
+
+/* ---- Square corners ---- */
+html.corners-square [class*='rounded']:not(.rounded-full) { border-radius: 4px !important; }

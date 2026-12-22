@@ -120,3 +120,32 @@ export async function fileToWallpaperDataUrl(file: File, maxDim = 1280): Promise
     bmp.close();
   }
 }
+
+/** Applies glass, corner style and wallpaper variables to <html>. Safe to call on every settings change. */
+export function applyLookToRoot(
+  root: HTMLElement,
+  a: {
+    glass?: 'off' | 'light' | 'strong';
+    glassBlur?: number;
+    glassTint?: number;
+    corners?: 'round' | 'square';
+    wallpaper: string;
+  }
+): void {
+  let glass = a.glass ?? 'off';
+  // Heavy blur janks weak phones: fall back from Strong to Light there.
+  const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 8 : 8;
+  if (glass === 'strong' && cores <= 4) glass = 'light';
+  root.classList.toggle('glass', glass !== 'off');
+  root.classList.toggle('glass-strong', glass === 'strong');
+  root.classList.toggle('corners-square', a.corners === 'square');
+  const blur = Math.min(40, Math.max(4, a.glassBlur ?? 20)) * (glass === 'light' ? 0.6 : 1);
+  const tint = Math.min(95, Math.max(15, a.glassTint ?? 60));
+  root.style.setProperty('--priva-glass-blur', `${Math.round(blur)}px`);
+  root.style.setProperty('--priva-glass-tint', `${tint}%`);
+  if (glass !== 'off') {
+    const w = resolveWallpaperStyle(a.wallpaper) ?? { backgroundImage: GRADIENTS[0].css };
+    root.style.setProperty('--priva-wall-color', w.backgroundColor ?? 'transparent');
+    root.style.setProperty('--priva-wall-image', w.backgroundImage ?? 'none');
+  }
+}

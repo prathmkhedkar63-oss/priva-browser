@@ -80,8 +80,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
     { id: 'general', label: 'General', icon: <Settings className="w-4 h-4" /> },
     { id: 'privacy', label: 'Privacy', icon: <Shield className="w-4 h-4" /> },
     { id: 'security', label: 'Security', icon: <Lock className="w-4 h-4" /> },
-    { id: 'appearance', label: 'Appearance', icon: <Palette className="w-4 h-4" /> },
-    { id: 'themes', label: 'Themes', icon: <Palette className="w-4 h-4" /> },
+    { id: 'themes', label: 'Appearance & Themes', icon: <Palette className="w-4 h-4" /> },
     { id: 'player', label: 'Player', icon: <Play className="w-4 h-4" /> },
     { id: 'advanced', label: 'Advanced', icon: <Sliders className="w-4 h-4" /> },
   ];
@@ -567,56 +566,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
               </div>
             )}
 
-            {activeSection === 'appearance' && (
+            {activeSection === 'themes' && (
               <div className="space-y-4">
-                <h2 className="text-sm font-bold">Appearance</h2>
+                <h2 className="text-sm font-bold">Appearance & Themes</h2>
+                <ThemePicker settings={settings} onChange={updateSettings} />
+              </div>
+            )}
+
+            {activeSection === 'themes' && (
+              <div className="space-y-4 mt-8 pt-6 border-t border-[var(--priva-border)]">
+                <h2 className="text-sm font-bold">Layout & behaviour</h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium mb-1">Theme</label>
-                    <select
-                      value={settings.appearance.theme}
-                      onChange={(e) =>
-                        void updateSettings({
-                          appearance: {
-                            ...settings.appearance,
-                            theme: e.target.value as ThemeMode,
-                          },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)]"
-                    >
-                      <option value="dark">Dark</option>
-                      <option value="light">Light</option>
-                      <option value="amoled">AMOLED Black</option>
-                      <option value="safari">Safari Light</option>
-                      <option value="system">System</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium mb-1">New Tab Wallpaper</label>
-                    <select
-                      value={settings.appearance.wallpaper}
-                      onChange={(e) =>
-                        void updateSettings({
-                          appearance: { ...settings.appearance, wallpaper: e.target.value },
-                        })
-                      }
-                      className="w-full px-3 py-2 rounded-xl text-xs bg-[var(--priva-bg)] border border-[var(--priva-border)]"
-                    >
-                      <option value="aurora">Aurora Violet</option>
-                      <option value="nebula">Deep Nebula</option>
-                      <option value="obsidian">Obsidian</option>
-                      <option value="minimal">Minimal Glow</option>
-                      <option value="lagoon">Blue Lagoon</option>
-                      <option value="dusk">Violet Dusk</option>
-                      <option value="rose">Rose Horizon</option>
-                      <option value="forest">Quiet Forest</option>
-                      <option value="daily">Daily Rotation</option>
-                    </select>
-                  </div>
-
                   <div>
                     <label className="block text-xs font-medium mb-1">Tab Layout</label>
                     <select
@@ -700,12 +661,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
               </div>
             )}
 
-            {activeSection === 'themes' && (
-              <div className="space-y-4">
-                <h2 className="text-sm font-bold">Themes</h2>
-                <ThemePicker settings={settings} onChange={updateSettings} />
-              </div>
-            )}
 
             {activeSection === 'player' && (
               <div className="space-y-4">

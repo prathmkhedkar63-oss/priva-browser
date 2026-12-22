@@ -151,6 +151,10 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     hapticsEnabled: true,
     autoHideBottomBar: true,
     newTabPreset: 'balanced',
+    glass: 'off',
+    glassBlur: 20,
+    glassTint: 60,
+    corners: 'round',
   },
   player: {
     defaultSpeed: 1,

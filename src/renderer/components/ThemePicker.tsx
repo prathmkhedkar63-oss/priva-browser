@@ -7,6 +7,7 @@ import {
   SOLIDS,
   fileToWallpaperDataUrl,
   photoUrl,
+  resolveWallpaperStyle,
 } from '../../shared/themes';
 
 interface Props {
@@ -74,7 +75,90 @@ export const ThemePicker: React.FC<Props> = ({ settings, onChange }) => {
       </section>
 
       <section>
-        <H hint="Used behind the New Tab page.">Solid colours</H>
+        <H hint="Frosted panels over your wallpaper. Strong falls back to Light on slower phones.">
+          Glass style
+        </H>
+        <div className="grid grid-cols-3 gap-2 mb-3">
+          {(['off', 'light', 'strong'] as const).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => void onChange({ appearance: { ...settings.appearance, glass: g } })}
+              className={`py-2 rounded-xl text-xs font-semibold capitalize border border-[var(--priva-border)] ${ring((settings.appearance.glass ?? 'off') === g)}`}
+            >
+              {g === 'off' ? 'Flat (off)' : g}
+            </button>
+          ))}
+        </div>
+        <div
+          className="rounded-2xl p-4 mb-3 border border-[var(--priva-border)] overflow-hidden"
+          style={{
+            backgroundImage: resolveWallpaperStyle(current)?.backgroundImage ?? GRADIENTS[0].css,
+            backgroundColor: resolveWallpaperStyle(current)?.backgroundColor,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          <div
+            className="rounded-xl px-3 py-2.5 text-xs font-semibold border"
+            style={{
+              background: `color-mix(in srgb, var(--priva-surface) ${settings.appearance.glassTint ?? 60}%, transparent)`,
+              backdropFilter: `blur(${settings.appearance.glassBlur ?? 20}px) saturate(160%)`,
+              WebkitBackdropFilter: `blur(${settings.appearance.glassBlur ?? 20}px) saturate(160%)`,
+              borderColor: 'color-mix(in srgb, var(--priva-text) 14%, transparent)',
+            }}
+          >
+            Live preview: toolbar, menus and cards
+          </div>
+        </div>
+        <label className="block text-[11px] text-[var(--priva-text-muted)] mb-1">
+          Blur: {settings.appearance.glassBlur ?? 20}px
+        </label>
+        <input
+          type="range"
+          min={4}
+          max={40}
+          value={settings.appearance.glassBlur ?? 20}
+          onChange={(e) =>
+            void onChange({ appearance: { ...settings.appearance, glassBlur: Number(e.target.value) } })
+          }
+          className="w-full mb-2 accent-[var(--priva-accent)]"
+        />
+        <label className="block text-[11px] text-[var(--priva-text-muted)] mb-1">
+          Tint (panel opacity): {settings.appearance.glassTint ?? 60}%
+        </label>
+        <input
+          type="range"
+          min={15}
+          max={95}
+          value={settings.appearance.glassTint ?? 60}
+          onChange={(e) =>
+            void onChange({ appearance: { ...settings.appearance, glassTint: Number(e.target.value) } })
+          }
+          className="w-full accent-[var(--priva-accent)]"
+        />
+      </section>
+
+      <section>
+        <H>Corner style</H>
+        <div className="grid grid-cols-2 gap-2">
+          {(['round', 'square'] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => void onChange({ appearance: { ...settings.appearance, corners: c } })}
+              className={`py-2 text-xs font-semibold capitalize border border-[var(--priva-border)] ${
+                c === 'round' ? 'rounded-2xl' : 'rounded-sm'
+              } ${ring((settings.appearance.corners ?? 'round') === c)}`}
+            >
+              {c === 'round' ? 'Rounded' : 'Square'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <H hint="Used behind the New Tab page, and behind the app when Glass is on.">Solid colours</H>
         <div className="grid grid-cols-6 gap-2.5">
           {SOLIDS.map((s) => (
             <button

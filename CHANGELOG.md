@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.4
+- **Appearance & Themes** is now one tab (modes, wallpapers, glass, corners, layout).
+- **Glass style** (Off / Light / Strong) with blur and tint sliders and a live preview. Strong auto-falls back to Light on weaker phones.
+- **Corner style**: Rounded or Square.
+
 ## 1.7.3
 - **Clean UI**: neutral flat look - blue system accent instead of purple, no gradient text/glows/decorative blur, tighter radii, calmer labels, thin neutral scrollbars, flat default wallpaper. Existing purple accent setting is migrated automatically.
 - Fix: page-script ad-hiding tests now match the faster grouped selector scan.

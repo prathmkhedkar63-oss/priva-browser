@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { applyLookToRoot } from '../shared/themes';
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
 import { getMobileBackAction } from './mobileBackAction';
 import { resolveOmniboxPosition } from './mobileLayout';
@@ -242,6 +243,7 @@ export function MobileApp(): React.ReactElement {
       root.classList.toggle('amoled', isAmoled);
       root.classList.toggle('safari', appearance.theme === 'safari');
       root.classList.toggle('private', privateMode);
+      applyLookToRoot(root, appearance);
 
       if (appearance.theme === 'safari') {
         root.style.setProperty('--priva-accent', '#007aff');

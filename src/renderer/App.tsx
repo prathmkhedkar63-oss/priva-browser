@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { applyLookToRoot } from '../shared/themes';
 import { DEFAULT_SETTINGS } from '../shared/defaults';
 import type {
   MediaSourcePayload,
@@ -87,6 +88,7 @@ export function App(): React.ReactElement {
       root.classList.toggle('amoled', appearance.theme === 'amoled');
       root.classList.toggle('safari', appearance.theme === 'safari');
       root.classList.toggle('private', privateMode);
+      applyLookToRoot(root, appearance);
       if (appearance.theme === 'safari') {
         root.style.setProperty('--priva-accent', '#007aff');
       } else if (appearance.accentColor) {
