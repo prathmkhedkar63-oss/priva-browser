@@ -1121,7 +1121,7 @@ const fetchSuggestions = (query: string) => {
               <button
                 type="button"
                 onClick={() => void openExternalUrl(activeUrl)}
-                className="w-full py-3 px-4 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 mobile-touch transition-colors"
+                className="w-full py-3 px-4 rounded-xl bg-[var(--priva-accent)] hover:bg-[var(--priva-accent-hover)] text-white text-sm font-semibold flex items-center justify-center gap-2 mobile-touch transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Open in New Tab</span>
@@ -1433,7 +1433,7 @@ const fetchSuggestions = (query: string) => {
           )}
 
           <div
-            className={`flex-1 min-w-0 flex items-center gap-1 h-11 px-2 transition-all ${
+            className={`mobile-address-field flex-1 min-w-0 flex items-center gap-1 h-11 px-2 transition-all ${
               isBottomOmnibox ? 'priva-glass-pill rounded-full' : 'rounded-2xl border'
             } ${
               isFocused

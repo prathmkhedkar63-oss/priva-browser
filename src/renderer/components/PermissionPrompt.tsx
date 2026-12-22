@@ -111,7 +111,7 @@ export const PermissionPrompt: React.FC<PermissionPromptProps> = ({
         <button
           type="button"
           onClick={() => handleDecision('allow')}
-          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0A84FF] hover:bg-[#5AA9FF] text-white transition-colors shadow-sm shadow-purple-500/25"
+          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--priva-accent)] hover:bg-[var(--priva-accent-hover)] text-white transition-colors"
         >
           Allow for this site
         </button>

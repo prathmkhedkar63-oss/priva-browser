@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+- Extended the calm Safari-inspired visual system across browser screens with unified surfaces, accent colors, subtle elevation, and 12px corners.
+- Smoothed shared controls and made glass blur/tint follow appearance settings; preserved wallpaper previews and browser behavior.
+
 ## 1.8.0
 - Redesigned browser chrome, New Tab, and mobile navigation with calm neutral surfaces, consistent spacing, and an accessible accent-led palette.
 - Standardized borders, corner radii, touch targets, responsive tab switching, and reduced-motion behavior while preserving appearance settings.
