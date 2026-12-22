@@ -240,9 +240,12 @@ export function MobileApp(): React.ReactElement {
       root.classList.toggle('dark', isDark);
       root.classList.toggle('light', !isDark);
       root.classList.toggle('amoled', isAmoled);
+      root.classList.toggle('safari', appearance.theme === 'safari');
       root.classList.toggle('private', privateMode);
 
-      if (appearance.accentColor) {
+      if (appearance.theme === 'safari') {
+        root.style.setProperty('--priva-accent', '#007aff');
+      } else if (appearance.accentColor) {
         root.style.setProperty('--priva-accent', appearance.accentColor);
       }
 
@@ -2409,8 +2412,8 @@ const fetchSuggestions = (query: string) => {
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--priva-text-muted)]">
                 Theme
               </p>
-              <div className="grid grid-cols-3 gap-2">
-                {(['dark', 'amoled', 'light'] as const).map((t) => (
+              <div className="grid grid-cols-4 gap-2">
+                {(['dark', 'amoled', 'light', 'safari'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"

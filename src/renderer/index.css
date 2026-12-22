@@ -203,3 +203,65 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---- Motion (lean; respects reduced-motion) ---- */
+@keyframes priva-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes priva-rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes priva-pop-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes priva-tab-in { from { opacity: 0; transform: translateX(-10px) scale(0.92); } to { opacity: 1; transform: none; } }
+#root main { animation: priva-fade-in 0.25s ease-out; }
+[role='menu'], [role='dialog'], [role='listbox'], .absolute.z-50, .fixed.z-50 { animation: priva-pop-in 0.16s ease-out; }
+.group.relative.cursor-pointer.shrink-0 { animation: priva-tab-in 0.22s ease-out; }
+.grid > * { animation: priva-rise-in 0.3s ease-out backwards; }
+.grid > *:nth-child(2) { animation-delay: 0.04s; }
+.grid > *:nth-child(3) { animation-delay: 0.08s; }
+.grid > *:nth-child(4) { animation-delay: 0.12s; }
+.grid > *:nth-child(n+5) { animation-delay: 0.16s; }
+a.rounded-xl:hover, a.rounded-2xl:hover, button.rounded-xl:hover, button.rounded-2xl:hover { transform: translateY(-2px); }
+input:focus { box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.35); }
+html { scroll-behavior: smooth; }
+
+/* ---- UI polish + perf (v1.7.2) ---- */
+button:disabled, [role='button'][aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: saturate(0.6);
+}
+button:not(:disabled):active, [role='button']:not([aria-disabled='true']):active {
+  transform: scale(0.96);
+}
+button, [role='button'], a {
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    transform 0.1s ease, opacity 0.15s ease;
+}
+button:focus-visible, a:focus-visible, [role='button']:focus-visible, input:focus-visible {
+  outline: 2px solid rgba(168, 85, 247, 0.7);
+  outline-offset: 2px;
+}
+/* Cheaper blur on phones: heavy backdrop-filter is the main WebView scroll-lag source */
+@media (pointer: coarse) {
+  .backdrop-blur-xl, .backdrop-blur-lg, .backdrop-blur-md, .backdrop-blur-2xl, .backdrop-blur-3xl {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  button, [role='button'] { min-height: 36px; }
+  * { -webkit-tap-highlight-color: transparent; }
+}
+img { content-visibility: auto; }
+
+/* ---- Safari Light theme: SF font, translucent chrome, blue accent, pill fields ---- */
+html.safari body, html.safari button, html.safari input, html.safari select, html.safari textarea {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+html.safari .bg-purple-600, html.safari .bg-purple-500, html.safari .bg-\[\#7C3AED\] { background-color: var(--priva-accent); }
+html.safari .hover\:bg-purple-500:hover, html.safari .hover\:bg-purple-700:hover { background-color: var(--priva-accent-hover); }
+html.safari .text-purple-300, html.safari .text-purple-400, html.safari .text-purple-500 { color: var(--priva-accent); }
+html.safari .border-purple-400, html.safari .border-purple-500 { border-color: var(--priva-accent); }
+html.safari input[type='text'], html.safari input[type='search'], html.safari input:not([type]) { border-radius: 9999px; }
+html.safari header, html.safari nav, html.safari [class*='bg-[var(--priva-chrome)]'] {
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+html.safari button:not(:disabled):active { transform: scale(0.97); }
+html.safari ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.25); border-radius: 9999px; }

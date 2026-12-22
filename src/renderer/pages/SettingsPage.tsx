@@ -24,8 +24,9 @@ import type {
 import { DEFAULT_SETTINGS, DNS_PROVIDERS, SEARCH_ENGINES } from '../../shared/defaults';
 import { decryptPrivaPayload, encryptPrivaPayload } from '../../shared/cryptoBackup';
 import { Toggle } from '../ui';
+import { ThemePicker } from '../components/ThemePicker';
 
-type SettingsTab = 'general' | 'privacy' | 'security' | 'appearance' | 'player' | 'advanced';
+type SettingsTab = 'general' | 'privacy' | 'security' | 'appearance' | 'themes' | 'player' | 'advanced';
 
 export interface SettingsPageProps {
   activeTabId?: string;
@@ -80,6 +81,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
     { id: 'privacy', label: 'Privacy', icon: <Shield className="w-4 h-4" /> },
     { id: 'security', label: 'Security', icon: <Lock className="w-4 h-4" /> },
     { id: 'appearance', label: 'Appearance', icon: <Palette className="w-4 h-4" /> },
+    { id: 'themes', label: 'Themes', icon: <Palette className="w-4 h-4" /> },
     { id: 'player', label: 'Player', icon: <Play className="w-4 h-4" /> },
     { id: 'advanced', label: 'Advanced', icon: <Sliders className="w-4 h-4" /> },
   ];
@@ -587,6 +589,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                       <option value="dark">Dark</option>
                       <option value="light">Light</option>
                       <option value="amoled">AMOLED Black</option>
+                      <option value="safari">Safari Light</option>
                       <option value="system">System</option>
                     </select>
                   </div>
@@ -694,6 +697,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                     }
                   />
                 </div>
+              </div>
+            )}
+
+            {activeSection === 'themes' && (
+              <div className="space-y-4">
+                <h2 className="text-sm font-bold">Themes</h2>
+                <ThemePicker settings={settings} onChange={updateSettings} />
               </div>
             )}
 

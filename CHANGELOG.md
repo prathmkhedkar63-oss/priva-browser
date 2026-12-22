@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.2
+- Smooth UI animations (tab open, popups, staggered cards, hover lift), reduced-motion aware.
+- **Themes tab** (Settings): clean theme cards, 12 solid colours + custom picker, 10 gradients, 10 nature photos (incl. Machapuchare, from Wikimedia Commons) and your own gallery photo as New Tab wallpaper.
+- **Safari Light theme** (Settings > Theme): SF font, translucent chrome, blue accent, pill fields. Desktop and Android.
+- **Less page lag**: ad hiding no longer forces layout reflow (textContent instead of innerText), uses 1 combined selector query per node group, de-duplicates observer work, runs on idle time, and the ad-skip poll pauses in background tabs.
+- **PDF/Docs speed**: big phone photos are downscaled (max 2400px) before PDF conversion, previews use the lighter copy, non-PNG/JPEG images become JPEG instead of huge PNG, and Compress never returns a file bigger than the original.
+- **UI**: clear disabled-button state, press feedback, keyboard focus ring, 36px minimum touch targets on phones, lighter backdrop blur on Android to cut scroll lag.
+
 ## 1.7.1
 - **Structure-Safe Ad Blocker (All Sites)**: Replaced destructive `el.remove()` with CSS collapsing + layout-guard checks (`<main>`, `<article>`, `<video>`, `<form>`, long text), scoped YouTube-only selectors to `youtube.com`, throttled `MutationObserver` scans with `requestAnimationFrame`, and returned neutral JS/JSON/VAST stubs for blocked ad scripts.
 - **Smart Popup Blocker & Analyzer (All Sites)**: Added user-activation gating on `window.open()`, `about:blank` popunder guard, transparent full-screen click-hijack overlay neutralization, live Popup Analyzer log in Shields, 1-tap `Allow Once` popup toast, and per-site `Site Broken?` (Network-Only Safe Mode) toggle.

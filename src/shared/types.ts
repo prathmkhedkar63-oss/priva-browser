@@ -1,4 +1,4 @@
-export type ThemeMode = 'dark' | 'light' | 'system' | 'amoled';
+export type ThemeMode = 'dark' | 'light' | 'system' | 'amoled' | 'safari';
 
 export type SearchEngineId = 'duckduckgo' | 'brave' | 'startpage' | 'google' | 'custom';
 

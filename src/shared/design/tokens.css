@@ -62,6 +62,25 @@ html.light {
   --priva-elevation-3: 0 16px 48px rgb(17 17 19 / 0.16);
 }
 
+html.safari {
+  --priva-accent: #007aff;
+  --priva-accent-hover: #0a84ff;
+  --priva-accent-soft: rgba(0, 122, 255, 0.12);
+  --priva-bg: #ffffff;
+  --priva-chrome: rgba(246, 246, 247, 0.86);
+  --priva-surface: #f5f5f7;
+  --priva-surface-elevated: #ffffff;
+  --priva-text: #1d1d1f;
+  --priva-text-muted: #6e6e73;
+  --priva-border: rgba(0, 0, 0, 0.1);
+  --priva-border-strong: rgba(0, 0, 0, 0.18);
+  --priva-radius-md: 0.875rem;
+  --priva-radius-lg: 1.125rem;
+  --priva-elevation-1: 0 1px 2px rgb(0 0 0 / 0.06);
+  --priva-elevation-2: 0 6px 22px rgb(0 0 0 / 0.12);
+  --priva-elevation-3: 0 18px 50px rgb(0 0 0 / 0.18);
+}
+
 html.amoled {
   --priva-bg: #000000;
   --priva-chrome: #050506;

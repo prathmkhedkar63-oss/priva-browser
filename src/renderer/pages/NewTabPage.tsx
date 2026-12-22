@@ -35,6 +35,7 @@ import type {
 import { SEARCH_ENGINES } from '../../shared/defaults';
 import { getEngineColor, getEngineShortLabel } from '../../shared/favicons';
 import { getHostnameSafe } from '../../shared/url';
+import { resolveWallpaperStyle } from '../../shared/themes';
 import { SiteFavicon } from '../components/SiteFavicon';
 import { Button, IconButton } from '../ui';
 import privaLogo from '../../../assets/priva-logo.svg';
@@ -204,8 +205,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
     wallpaperKey === 'daily'
       ? DAILY_WALLPAPERS[((dayNumber % DAILY_WALLPAPERS.length) + DAILY_WALLPAPERS.length) % DAILY_WALLPAPERS.length]
       : wallpaperKey;
-  const wallpaperClass =
-    WALLPAPER_PRESETS[activeWallpaperKey]?.className ?? WALLPAPER_PRESETS.aurora.className;
+  const { isPhoto, ...customCss } = resolveWallpaperStyle(activeWallpaperKey) ?? {};
+  const customStyle = Object.keys(customCss).length > 0 ? customCss : null;
+  const wallpaperClass = customStyle
+    ? ''
+    : (WALLPAPER_PRESETS[activeWallpaperKey]?.className ?? WALLPAPER_PRESETS.aurora.className);
   const engine =
     SEARCH_ENGINES[settings?.general.searchEngine ?? 'google'] ??
     SEARCH_ENGINES.google;
@@ -226,7 +230,10 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
 
   return (
     <div
-      className={`h-full w-full overflow-y-auto ${wallpaperClass} text-[var(--priva-text)] px-4 sm:px-6 py-5 sm:py-10 transition-colors`}
+      style={customStyle ?? undefined}
+      className={`h-full w-full overflow-y-auto ${wallpaperClass} ${
+        isPhoto ? 'text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]' : 'text-[var(--priva-text)]'
+      } px-4 sm:px-6 py-5 sm:py-10 transition-colors`}
     >
       <div className="max-w-4xl mx-auto flex flex-col items-center">
         {/* Top Floating Segmented Glass Pill + Customize */}

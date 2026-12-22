@@ -136,31 +136,44 @@ async function saveExportedBytes(bytes: Uint8Array, rawName: string, mime = 'app
   return true;
 }
 
+const MAX_IMAGE_DIM = 2400;
+const SHRINK_ABOVE_BYTES = 1_500_000;
+
 async function fileToImagePayload(file: File): Promise<{ bytes: Uint8Array; isPng: boolean }> {
   const mime = file.type.toLowerCase();
-  if (mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg') {
-    const buf = new Uint8Array(await file.arrayBuffer());
-    return { bytes: buf, isPng: mime === 'image/png' };
+  const isPng = mime === 'image/png';
+  const isJpeg = mime === 'image/jpeg' || mime === 'image/jpg';
+  // Small PNG/JPEG: embed as-is (no re-encode, no quality loss).
+  if ((isPng || isJpeg) && file.size <= SHRINK_ABOVE_BYTES) {
+    return { bytes: new Uint8Array(await file.arrayBuffer()), isPng };
   }
-  const url = URL.createObjectURL(file);
+  let bitmap: ImageBitmap;
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Unsupported image format'));
-      el.src = url;
-    });
+    bitmap = await createImageBitmap(file);
+  } catch {
+    if (isPng || isJpeg) return { bytes: new Uint8Array(await file.arrayBuffer()), isPng };
+    throw new Error('Unsupported image format');
+  }
+  try {
+    const scale = Math.min(1, MAX_IMAGE_DIM / Math.max(bitmap.width, bitmap.height, 1));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth || 800;
-    canvas.height = img.naturalHeight || 600;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
-    ctx.drawImage(img, 0, 0);
-    const pngBlob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
-    if (!pngBlob) throw new Error('Failed to convert image');
-    return { bytes: new Uint8Array(await pngBlob.arrayBuffer()), isPng: true };
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const keepPng = isPng && scale < 1;
+    const blob = await new Promise<Blob | null>((res) =>
+      canvas.toBlob(res, keepPng ? 'image/png' : 'image/jpeg', 0.86)
+    );
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob) throw new Error('Failed to convert image');
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), isPng: keepPng };
   } finally {
-    URL.revokeObjectURL(url);
+    bitmap.close();
   }
 }
 
@@ -420,13 +433,19 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
     if (!singleBytes) return;
     setBusy(true);
     try {
-      const res = await compressPdfBytes(singleBytes, compressionPreset);
+      const raw = await compressPdfBytes(singleBytes, compressionPreset);
+      const res =
+        raw.compressedSize >= raw.originalSize
+          ? { bytes: singleBytes, originalSize: raw.originalSize, compressedSize: raw.originalSize }
+          : raw;
       const savedPct = Math.max(
         0,
         Math.round(((res.originalSize - res.compressedSize) / Math.max(1, res.originalSize)) * 100)
       );
       setCompressionResult(
-        `${formatBytes(res.originalSize)} → ${formatBytes(res.compressedSize)} (${savedPct}% smaller)`
+        savedPct === 0
+          ? `${formatBytes(res.originalSize)}: already optimized, kept original`
+          : `${formatBytes(res.originalSize)} → ${formatBytes(res.compressedSize)} (${savedPct}% smaller)`
       );
       const saved = await saveExportedBytes(res.bytes, outputName);
       if (saved) notifyOk(`Compressed PDF saved (${savedPct}% smaller).`);
@@ -444,12 +463,15 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
       const added: QueuedImage[] = [];
       for (const f of Array.from(files)) {
         const payload = await fileToImagePayload(f);
+        const previewBlob = new Blob([payload.bytes as BlobPart], {
+          type: payload.isPng ? 'image/png' : 'image/jpeg',
+        });
         added.push({
           id: `${Date.now()}-${Math.random()}`,
           name: f.name,
           bytes: payload.bytes,
           isPng: payload.isPng,
-          previewUrl: URL.createObjectURL(f),
+          previewUrl: URL.createObjectURL(previewBlob),
         });
       }
       setImageList((prev) => [...prev, ...added]);

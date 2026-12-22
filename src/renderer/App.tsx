@@ -85,8 +85,11 @@ export function App(): React.ReactElement {
       root.classList.toggle('dark', isDark);
       root.classList.toggle('light', !isDark);
       root.classList.toggle('amoled', appearance.theme === 'amoled');
+      root.classList.toggle('safari', appearance.theme === 'safari');
       root.classList.toggle('private', privateMode);
-      if (appearance.accentColor) {
+      if (appearance.theme === 'safari') {
+        root.style.setProperty('--priva-accent', '#007aff');
+      } else if (appearance.accentColor) {
         root.style.setProperty('--priva-accent', appearance.accentColor);
       }
     },
