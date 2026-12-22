@@ -3,7 +3,7 @@ document.addEventListener('pointerdown', (event) => {
   const button = (event.target as Element).closest?.<HTMLButtonElement>('button:not(:disabled)');
   if (!button || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   button.animate(
-    [{ boxShadow: '0 0 0 0 rgba(10,132,255,0.5)' }, { boxShadow: '0 0 0 8px rgba(10,132,255,0)' }],
+    [{ boxShadow: '0 0 0 0 color-mix(in srgb, var(--priva-accent) 50%, transparent)' }, { boxShadow: '0 0 0 8px transparent' }],
     { duration: 450, easing: 'ease-out' }
   );
 });

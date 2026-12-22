@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.6
+- Mobile tab switcher: new "Reopen closed tab" button.
+- Button press pulse follows the accent colour; duplicate CSS animations removed.
+
+## 1.7.5
+- Animated buttons, icons, toggles, sliders and checkboxes.
+- Fix: centered popups jumping, full-screen overlays showing edges, lopsided toggle, focus box on sliders, image flicker.
+
 ## 1.7.4
 - **Appearance & Themes** is now one tab (modes, wallpapers, glass, corners, layout).
 - **Glass style** (Off / Light / Strong) with blur and tint sliders and a live preview. Strong auto-falls back to Light on weaker phones.

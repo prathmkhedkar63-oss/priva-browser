@@ -2273,6 +2273,15 @@ const fetchSuggestions = (query: string) => {
                 </button>
                 <button
                   type="button"
+                  onClick={async () => {
+                    if (await window.priva.tabs.restoreClosed()) setShowTabSwitcher(false);
+                  }}
+                  className="order-last col-span-2 flex items-center justify-center gap-2 p-3 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-bg)] text-xs font-semibold mobile-touch"
+                >
+                  Reopen closed tab
+                </button>
+                <button
+                  type="button"
                   onClick={() => void handleToggleForceDark()}
                   className={`flex items-center gap-2.5 p-3 rounded-2xl border text-xs font-semibold mobile-touch transition-colors ${
                     settings.appearance.forceDarkSites
