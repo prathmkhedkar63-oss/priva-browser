@@ -1,15 +1,23 @@
 /** Selector data for page cleanup; edit here when YouTube / CMP markup changes. */
 export const YT_HIDE = [
   '#player-ads', '#masthead-ad', '.ytp-ad-overlay-container', '.ytp-ad-image-overlay',
+  '.ytp-ad-module', '.ytp-ad-overlay-slot', '.ytp-ad-text-overlay',
   'ytd-ad-slot-renderer', 'ytd-in-feed-ad-layout-renderer', 'ytd-display-ad-renderer',
+  'ytd-rich-item-renderer:has(ytd-ad-slot-renderer)',
+  'ytd-reel-video-renderer:has(ytd-ad-slot-renderer)',
   'ytd-promoted-sparkles-web-renderer', 'ytd-promoted-video-renderer', 'ytd-banner-promo-renderer',
-  'ytd-statement-banner-renderer', 'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer',
+  'ytd-statement-banner-renderer', 'ytd-enforcement-message-view-model',
+  'tp-yt-paper-dialog:has(ytd-enforcement-message-view-model)',
+  'ytm-ad-slot-renderer', 'ytm-rich-item-renderer:has(ytm-ad-slot-renderer)',
+  'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer',
   'ytm-promoted-video-renderer', '.video-ads',
 ];
 export const YT_SKIP = [
   '.ytp-skip-ad-button', '.ytp-ad-skip-button', '.ytp-ad-skip-button-modern',
+  '.ytm-skip-ad-button', '[id^="skip-button"] button',
+  '.ytp-ad-player-overlay-skip-or-preview button',
   '.ytp-ad-skip-button-container button', '.ytp-ad-skip-button-slot button',
-  '[class*="skip-ad" i]', '[class*="ad-skip" i]', 'button[aria-label*="Skip ad" i]',
+  'button[class*="skip-ad" i]', 'button[class*="ad-skip" i]', 'button[aria-label*="Skip ad" i]',
   'button[aria-label*="Skip Ad" i]', '[data-testid*="skip-ad" i]',
   '.vjs-skip-ad', '.jw-skip', '.video-ad-skip', '.ad-skip-button',
 ];

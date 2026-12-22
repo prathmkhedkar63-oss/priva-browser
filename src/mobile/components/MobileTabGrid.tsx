@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { EyeOff, Plus, RotateCcw, Search, Shield, Trash2, X } from 'lucide-react';
+import { EyeOff, Flame, Plus, RotateCcw, Search, Shield, X } from 'lucide-react';
 import type { TabInfo } from '../../shared/types';
 import { getHostnameSafe, isInternalUrl } from '../../shared/url';
 import { SiteFavicon } from '../../renderer/components/SiteFavicon';
@@ -17,7 +17,6 @@ export interface MobileTabGridProps {
 
 export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
   tabs,
-  isPrivate,
   onClose,
   onSwitchTab,
   onCloseTab,
@@ -39,200 +38,209 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
   }, [tabs, tabSearch, tabFilter]);
 
   return (
-    <div className="mobile-overlay">
-      <div className="mobile-tab-switcher mobile-tab-grid">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--priva-border)]">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold">Open Tabs ({tabs.length})</h2>
-            {isPrivate && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/20 text-purple-300 border border-purple-500/30">
-                <EyeOff className="w-2.5 h-2.5" />
-                Private
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
+    <div
+      className="fixed inset-0 z-40 flex flex-col st-fade-in"
+      style={{ backgroundColor: 'var(--st-surface)', color: 'var(--st-text)' }}
+    >
+      {/* Header */}
+      <header className="shrink-0 flex items-center justify-between px-4 pt-3 pb-2">
+        <div>
+          <h2 className="text-[20px] font-semibold tracking-tight">
+            {tabs.length} {tabs.length === 1 ? 'Tab' : 'Tabs'}
+          </h2>
+          <p className="text-xs text-[var(--st-text-muted)]">Tap a card to switch or close</p>
+        </div>
+        <button
+          type="button"
+          onClick={onRestoreClosed}
+          className="h-9 px-3 rounded-full st-card text-xs font-medium text-[var(--st-text-muted)] flex items-center gap-1.5 mobile-touch"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Closed</span>
+        </button>
+      </header>
+
+      {/* Search */}
+      <div className="shrink-0 px-4 pb-3">
+        <div className="flex items-center gap-2.5 px-3.5 h-10 rounded-full st-card">
+          <Search className="w-4 h-4 text-[var(--st-text-muted)] shrink-0" />
+          <input
+            type="text"
+            value={tabSearch}
+            onChange={(e) => setTabSearch(e.target.value)}
+            placeholder="Search tabs or URLs..."
+            className="flex-1 bg-transparent text-xs text-[var(--st-text)] placeholder:text-[var(--st-text-muted)] focus:outline-none"
+          />
+          {tabSearch && (
             <button
               type="button"
-              onClick={onRestoreClosed}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-[var(--priva-border)] bg-[var(--priva-surface)] text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch"
+              onClick={() => setTabSearch('')}
+              aria-label="Clear tab search"
+              className="text-[var(--st-text-muted)]"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restore</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close tab switcher"
-              className="mobile-tap-target rounded-xl bg-[var(--priva-surface)] border border-[var(--priva-border)] mobile-touch"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="px-4 py-2.5 border-b border-[var(--priva-border)] space-y-2.5">
-          <div className="flex items-center gap-2 px-3 h-9 rounded-xl bg-[var(--priva-surface)] border border-[var(--priva-border)]">
-            <Search className="w-3.5 h-3.5 text-[var(--priva-text-muted)] shrink-0" />
-            <input
-              type="text"
-              value={tabSearch}
-              onChange={(e) => setTabSearch(e.target.value)}
-              placeholder="Search open tabs..."
-              className="flex-1 bg-transparent text-xs text-[var(--priva-text)] placeholder:text-[var(--priva-text-muted)] focus:outline-none"
-            />
-            {tabSearch && (
-              <button
-                type="button"
-                onClick={() => setTabSearch('')}
-                aria-label="Clear tab search"
-                className="mobile-tap-target text-[var(--priva-text-muted)] mobile-touch"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {(['all', 'normal', 'private'] as const).map((filterId) => (
-              <button
-                key={filterId}
-                type="button"
-                onClick={() => setTabFilter(filterId)}
-                className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize mobile-touch transition-colors ${
-                  tabFilter === filterId
-                    ? 'bg-[#0A84FF] text-white'
-                    : 'bg-[var(--priva-surface)] border border-[var(--priva-border)] text-[var(--priva-text-muted)]'
-                }`}
-              >
-                {filterId}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto mobile-scroll p-4">
-          <div className="grid grid-cols-2 gap-3">
-            {visibleTabs.length === 0 && (
-              <p className="col-span-2 py-10 text-center text-xs text-[var(--priva-text-muted)]">
-                No matching tabs
-              </p>
-            )}
-            {visibleTabs.map((tab) => {
-              const tabInternal = isInternalUrl(tab.url);
-              const tabHost = getHostnameSafe(tab.url);
-              return (
-                <div
-                  key={tab.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onSwitchTab(tab.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSwitchTab(tab.id);
-                    }
-                  }}
-                  className={`mobile-tab-card relative flex flex-col justify-between p-3 rounded-2xl border text-left mobile-touch transition-all ${
-                    tab.isPrivate
-                      ? tab.active
-                        ? 'bg-purple-950/50 border-purple-500 text-purple-100 mobile-private-glow'
-                        : 'bg-purple-950/25 border-purple-500/30 text-purple-200'
-                      : tab.active
-                      ? 'bg-[var(--priva-surface)] border-purple-500 text-[var(--priva-text)] shadow-lg'
-                      : 'bg-[var(--priva-surface)]/80 border-[var(--priva-border)] text-[var(--priva-text)]'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {tab.isPrivate ? (
-                        <EyeOff className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                      ) : tabInternal ? (
-                        <Shield className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                      ) : (
-                        <SiteFavicon
-                          url={tab.url}
-                          favicon={tab.favicon}
-                          title={tab.title}
-                          size={16}
-                          className="w-4 h-4 rounded-sm object-contain shrink-0"
-                          fallbackClassName="w-4 h-4 rounded-sm bg-purple-600/20 text-purple-300 text-[9px] font-semibold flex items-center justify-center shrink-0"
-                        />
-                      )}
-                      <span className="text-xs font-semibold truncate">
-                        {tab.title || 'New Tab'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onCloseTab(tab.id);
-                      }}
-                      aria-label={`Close ${tab.title || 'tab'}`}
-                      className="mobile-tap-target rounded-lg bg-[var(--priva-bg)]/70 text-[var(--priva-text-muted)] hover:text-[var(--priva-text)] mobile-touch shrink-0"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="mt-3 space-y-1.5">
-                    {tab.thumbnail && (
-                      <div className="w-full h-16 rounded-xl overflow-hidden border border-[var(--priva-border)] bg-black/30">
-                        <img
-                          src={tab.thumbnail}
-                          alt={tab.title || 'Tab preview'}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                    )}
-                    {tab.isPrivate && (
-                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/30 text-purple-200">
-                        Private Tab
-                      </span>
-                    )}
-                    <p className="text-[11px] text-[var(--priva-text-muted)] truncate">
-                      {tabInternal ? tab.url : tabHost || tab.url}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="p-3 border-t border-[var(--priva-border)] flex items-center gap-2 bg-[var(--priva-bg)] mobile-safe-bottom">
-          <button
-            type="button"
-            onClick={() => onCreateTab(false)}
-            className="flex-1 py-3 px-3 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] text-xs font-semibold flex items-center justify-center gap-1.5 mobile-touch"
-          >
-            <Plus className="w-4 h-4 text-purple-400" />
-            <span>New Tab</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onCreateTab(true)}
-            className="flex-1 py-3 px-3 rounded-2xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5 mobile-touch"
-          >
-            <EyeOff className="w-4 h-4" />
-            <span>Private</span>
-          </button>
-          {onCloseAllTabs && tabs.length > 1 && (
-            <button
-              type="button"
-              onClick={onCloseAllTabs}
-              aria-label="Close all tabs"
-              className="py-3 px-3 rounded-2xl border border-red-500/35 bg-red-600/10 text-red-300 text-xs font-semibold flex items-center justify-center gap-1 mobile-touch shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear</span>
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       </div>
+
+      {/* 2-Column Tab Grid */}
+      <div className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-4">
+        <div className="grid grid-cols-2 gap-3">
+          {visibleTabs.length === 0 && (
+            <p className="col-span-2 py-12 text-center text-xs text-[var(--st-text-muted)]">
+              No matching tabs
+            </p>
+          )}
+          {visibleTabs.map((tab) => {
+            const tabInternal = isInternalUrl(tab.url);
+            const tabHost = getHostnameSafe(tab.url);
+            const cardBg = tab.isPrivate ? 'var(--st-private-surface)' : 'var(--st-surface-low)';
+            const cardBorder = tab.active
+              ? 'var(--st-primary)'
+              : tab.isPrivate
+              ? 'var(--st-private-border)'
+              : 'var(--st-border)';
+
+            return (
+              <div
+                key={tab.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSwitchTab(tab.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSwitchTab(tab.id);
+                  }
+                }}
+                className="flex flex-col rounded-2xl border overflow-hidden text-left min-h-[144px] transition-transform active:scale-[0.98]"
+                style={{
+                  backgroundColor: cardBg,
+                  borderColor: cardBorder,
+                  boxShadow: tab.active ? '0 0 0 1px var(--st-primary)' : undefined,
+                }}
+              >
+                {/* Card Header */}
+                <div
+                  className="flex items-center justify-between gap-2 px-3 py-2.5 border-b"
+                  style={{
+                    borderColor: tab.isPrivate ? 'var(--st-private-border)' : 'var(--st-border)',
+                    backgroundColor: tab.isPrivate ? 'var(--st-private-container)' : 'var(--st-surface-card)',
+                  }}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {tab.isPrivate ? (
+                      <EyeOff className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--st-secondary)' }} />
+                    ) : tabInternal ? (
+                      <Shield className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--st-primary)' }} />
+                    ) : (
+                      <SiteFavicon url={tab.url} favicon={tab.favicon} title={tab.title} size={14} />
+                    )}
+                    <span className="text-xs font-semibold truncate">
+                      {tab.title || (tabInternal ? 'New Tab' : tabHost || 'Tab')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onCloseTab(tab.id);
+                    }}
+                    aria-label="Close tab"
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-text)] shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Card Body */}
+                <div className="flex-1 p-3 flex flex-col justify-between gap-3">
+                  <div className="space-y-1">
+                    {tab.active && (
+                      <div className="text-[11px] font-semibold" style={{ color: 'var(--st-primary)' }}>
+                        Active
+                      </div>
+                    )}
+                    {tab.isPrivate && !tab.active && (
+                      <div className="text-[11px] font-semibold" style={{ color: 'var(--st-secondary)' }}>
+                        Private session
+                      </div>
+                    )}
+                    <p className="text-xs text-[var(--st-text-muted)] line-clamp-2">
+                      {tabInternal ? 'PRIVA Start Page' : tab.title || tab.url}
+                    </p>
+                  </div>
+                  <div className="text-[11px] st-mono text-[var(--st-text-subtle)] truncate">
+                    {tabHost || 'priva://newtab'}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Stitch Bottom Bar */}
+      <footer
+        className="shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-t mobile-safe-bottom"
+        style={{ backgroundColor: 'var(--st-surface)', borderColor: 'var(--st-border)' }}
+      >
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onCreateTab(tabFilter === 'private')}
+            aria-label="New tab"
+            className="w-10 h-10 rounded-full st-card flex items-center justify-center mobile-touch"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+          {onCloseAllTabs && (
+            <button
+              type="button"
+              onClick={onCloseAllTabs}
+              aria-label="Close all tabs"
+              className="w-10 h-10 rounded-full border flex items-center justify-center mobile-touch st-panic-btn"
+              style={{
+                backgroundColor: 'var(--st-error-container)',
+                borderColor: 'rgba(239, 68, 68, 0.45)',
+              }}
+            >
+              <Flame className="w-4 h-4 text-orange-400 st-fire-icon" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center p-1 rounded-full st-card">
+          {(['all', 'normal', 'private'] as const).map((filterId) => {
+            const active = tabFilter === filterId;
+            return (
+              <button
+                key={filterId}
+                type="button"
+                onClick={() => setTabFilter(filterId)}
+                className="px-2.5 py-1 rounded-full text-[11px] font-medium capitalize transition-colors"
+                style={
+                  active
+                    ? { backgroundColor: 'var(--st-primary-container)', color: 'var(--st-on-primary-container)' }
+                    : { color: 'var(--st-text-muted)' }
+                }
+              >
+                {filterId}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-10 px-4 rounded-full text-xs font-semibold text-[#0A0A0D] mobile-touch"
+          style={{ backgroundColor: 'var(--st-primary)' }}
+        >
+          Done
+        </button>
+      </footer>
     </div>
   );
 };
-
-export default MobileTabGrid;

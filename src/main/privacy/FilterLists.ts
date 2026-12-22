@@ -276,8 +276,6 @@ export const BUILTIN_AD_RULES_TEXT = `
 ||youtube.com/pagead/^
 ||youtube.com/api/stats/ads^
 ||youtube.com/ptracking^
-||youtube.com/get_midroll_info^
-||youtube.com/youtubei/v1/player/ad_break^
 ||dai.google.com/linear/hls/event/
 ||amazon-adsystem.com^
 ||aax.amazon-adsystem.com^

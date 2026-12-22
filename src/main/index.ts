@@ -244,8 +244,9 @@ if (!gotLock) {
       minHeight: isMobilePreview ? 640 : 600,
       frame: isMobilePreview ? true : false,
       titleBarStyle: isMobilePreview ? 'default' : 'hidden',
+      autoHideMenuBar: isMobilePreview ? true : false,
       title: isMobilePreview ? 'PRIVA Mobile Preview' : 'PRIVA',
-      backgroundColor: '#09090B',
+      backgroundColor: '#000000',
       icon: path.join(__dirname, '../../assets/priva-logo.png'),
       show: false,
       webPreferences: {
@@ -305,6 +306,8 @@ if (!gotLock) {
 
     const devServerUrl = process.env.VITE_DEV_SERVER_URL;
     if (isMobilePreview) {
+      mainWindow.setMenuBarVisibility(false);
+      mainWindow.setMenu(null);
       await mainWindow.loadFile(path.join(__dirname, '../../dist-mobile/index.html'));
     } else if (devServerUrl) {
       await mainWindow.loadURL(devServerUrl);

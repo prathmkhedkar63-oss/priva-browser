@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Bookmark,
   Camera,
-  Check,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -18,7 +17,6 @@ import {
   Fingerprint,
   Globe,
   History,
-  Home,
   Layers,
   Lock,
   Mic,
@@ -39,13 +37,11 @@ import {
   Share2,
   Shield,
   ShieldCheck,
-  ShieldOff,
+  SlidersHorizontal,
   Smartphone,
-  Sparkles,
   Stamp,
   Star,
   Trash2,
-  Unlock,
   Wand2,
   X,
 } from 'lucide-react';
@@ -66,7 +62,6 @@ import { getEngineColor, getEngineShortLabel } from '../shared/favicons';
 import { getHostnameSafe, getOriginSafe, isInternalUrl } from '../shared/url';
 import { buildElementPickerScript, buildReaderExtractScript } from '../shared/pageScripts';
 import { SiteFavicon } from '../renderer/components/SiteFavicon';
-import { PrivaMicroLogo } from '../renderer/components/PrivaMicroLogo';
 import { PermissionPrompt } from '../renderer/components/PermissionPrompt';
 import { StatusNotification } from '../renderer/components/StatusNotification';
 import { PageLoadingFallback } from '../renderer/components/PageLoadingFallback';
@@ -75,27 +70,17 @@ import { ReaderOverlay } from '../renderer/components/ReaderOverlay';
 import type { DocsToolId } from '../renderer/pages/DocsPage';
 import { MobileTabGrid } from './components/MobileTabGrid';
 import { isPrivaNativeAvailable, PrivaNativeBrowser } from './privaNativeBrowser';
-import privaLogo from '../../assets/priva-logo.svg';
+import { FireSweepOverlay, StitchHeader, StitchSwitch } from './stitch/StitchControls';
+import {
+  StitchBookmarksView,
+  StitchDownloadsView,
+  StitchHistoryView,
+  StitchPrivacyView,
+} from './stitch/StitchLibraryView';
+import { ALL_BG_PRESETS, StitchSettingsView } from './stitch/StitchSettingsView';
 
-const BookmarksPage = lazy(() =>
-  import('../renderer/pages/BookmarksPage').then((m) => ({ default: m.BookmarksPage }))
-);
 const DocsPage = lazy(() =>
   import('../renderer/pages/DocsPage').then((m) => ({ default: m.DocsPage }))
-);
-const DownloadsPage = lazy(() =>
-  import('../renderer/pages/DownloadsPage').then((m) => ({ default: m.DownloadsPage }))
-);
-const HistoryPage = lazy(() =>
-  import('../renderer/pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
-);
-const PrivacyDashboardPage = lazy(() =>
-  import('../renderer/pages/PrivacyDashboardPage').then((m) => ({
-    default: m.PrivacyDashboardPage,
-  }))
-);
-const SettingsPage = lazy(() =>
-  import('../renderer/pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 const VideoPlayerPage = lazy(() =>
   import('../renderer/media/VideoPlayerPage').then((m) => ({ default: m.VideoPlayerPage }))
@@ -140,6 +125,13 @@ export const StitchMobileApp: React.FC = () => {
   const [shortcuts, setShortcuts] = useState<ShortcutItem[]>([]);
   const [recentHistory, setRecentHistory] = useState<HistoryEntry[]>([]);
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
+  const [bgPresetId, setBgPresetId] = useState<string>(() => {
+    try {
+      return localStorage.getItem('priva.mobile.bgPreset.v1') || 'solid-amoled';
+    } catch {
+      return 'solid-amoled';
+    }
+  });
 
   // Omnibox & Search state
   const [query, setQuery] = useState('');
@@ -162,6 +154,9 @@ export const StitchMobileApp: React.FC = () => {
   const [readerLoading, setReaderLoading] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [fireSweep, setFireSweep] = useState(false);
+  const [browserControlsVisible, setBrowserControlsVisible] = useState(true);
+  const fadeTimerRef = useRef<number | null>(null);
 
   // Link Peek & Context Sheet
   const [peekTarget, setPeekTarget] = useState<{
@@ -217,15 +212,56 @@ export const StitchMobileApp: React.FC = () => {
     window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2000);
   }, []);
 
+  const bumpBrowserControls = useCallback(() => {
+    setBrowserControlsVisible(true);
+    if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+    fadeTimerRef.current = window.setTimeout(() => {
+      setBrowserControlsVisible(false);
+    }, 3500);
+  }, []);
+
+  useEffect(() => {
+    if (view === 'browser' && !omniboxOpen && !showFindBar && !readerOpen && !qrOpen) {
+      bumpBrowserControls();
+    } else if (fadeTimerRef.current) {
+      window.clearTimeout(fadeTimerRef.current);
+    }
+    return () => {
+      if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+    };
+  }, [view, omniboxOpen, showFindBar, readerOpen, qrOpen, activeTab?.id, bumpBrowserControls]);
+
+  const activeBgPreset = useMemo(
+    () => ALL_BG_PRESETS.find((p) => p.id === bgPresetId) ?? ALL_BG_PRESETS[0],
+    [bgPresetId]
+  );
+
+  const handleChangeBgPreset = useCallback((id: string) => {
+    setBgPresetId(id);
+    try {
+      localStorage.setItem('priva.mobile.bgPreset.v1', id);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const applyTheme = useCallback((theme: ThemeMode, priv: boolean) => {
     const root = document.documentElement;
+    const hasMobileChoice = (() => {
+      try {
+        return localStorage.getItem('priva.mobile.themeChosen.v1') === '1';
+      } catch {
+        return false;
+      }
+    })();
+    const mobileTheme: ThemeMode = hasMobileChoice ? theme : 'amoled';
     const prefersDark =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-color-scheme: dark)').matches;
     const effectiveDark =
-      theme === 'amoled' || theme === 'dark' || (theme === 'system' && prefersDark);
+      mobileTheme === 'amoled' || mobileTheme === 'dark' || (mobileTheme === 'system' && prefersDark);
     root.classList.toggle('dark', effectiveDark);
-    root.classList.toggle('amoled', theme === 'amoled');
+    root.classList.toggle('amoled', mobileTheme === 'amoled');
     root.classList.toggle('light', !effectiveDark);
     root.classList.toggle('private', priv);
     if (isNative) {
@@ -462,6 +498,7 @@ export const StitchMobileApp: React.FC = () => {
   };
 
   const handlePanicWipe = async () => {
+    setFireSweep(true);
     await window.priva.privacy.clearBrowsingData({
       history: true,
       cookies: true,
@@ -477,6 +514,7 @@ export const StitchMobileApp: React.FC = () => {
     }
     setRecentHistory([]);
     setView('home');
+    window.setTimeout(() => setFireSweep(false), 1100);
     showToast('Session wiped cleanly');
   };
 
@@ -596,33 +634,6 @@ export const StitchMobileApp: React.FC = () => {
     }
   };
 
-  const renderSubpageHeader = (title: string, subtitle?: string) => (
-    <header className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--st-border)] bg-[var(--st-surface)]">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <button
-          type="button"
-          onClick={() => setView(isExternal ? 'browser' : 'home')}
-          aria-label="Back"
-          className="w-10 h-10 rounded-xl st-card flex items-center justify-center text-[var(--st-text)] mobile-touch shrink-0"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
-        <div className="min-w-0">
-          <h1 className="text-sm font-bold truncate text-[var(--st-text)]">{title}</h1>
-          {subtitle && <p className="text-[11px] text-[var(--st-text-muted)] truncate">{subtitle}</p>}
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => setView('home')}
-        aria-label="Home"
-        className="w-10 h-10 rounded-xl st-card flex items-center justify-center text-[var(--st-text-muted)] mobile-touch shrink-0"
-      >
-        <Home className="w-4 h-4" />
-      </button>
-    </header>
-  );
-
   return (
     <div
       className="flex flex-col h-full w-full overflow-hidden select-none"
@@ -630,201 +641,350 @@ export const StitchMobileApp: React.FC = () => {
     >
       {/* 1. HOME / NEW TAB & PRIVATE START VIEW */}
       {view === 'home' && (
-        <div className="flex-1 min-h-0 flex flex-col st-fade-in">
-          <header className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-[var(--st-border)]">
-            <div className="flex items-center gap-2.5">
-              <img src={privaLogo} alt="PRIVA" className="w-7 h-7 object-contain" />
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold tracking-wide">PRIVA</span>
-                  {isPrivate && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-600/25 text-purple-300 border border-purple-500/35">
-                      Private
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-[var(--st-text-muted)]">Zero telemetry • Local only</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  void window.priva.tabs.create({
-                    url: 'priva://newtab',
-                    isPrivate: !isPrivate,
-                    active: true,
-                  })
-                }
-                aria-label="Toggle Private Tab"
-                className={`w-10 h-10 rounded-xl flex items-center justify-center border mobile-touch ${
-                  isPrivate
-                    ? 'bg-purple-600/25 border-purple-500/45 text-purple-300'
-                    : 'st-card text-[var(--st-text-muted)]'
-                }`}
-              >
-                <EyeOff className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setView('settings')}
-                aria-label="Settings"
-                className="w-10 h-10 rounded-xl st-card flex items-center justify-center text-[var(--st-text-muted)] mobile-touch"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
-            </div>
-          </header>
+        <div
+          className="flex-1 min-h-0 flex flex-col st-fade-in bg-cover bg-center relative"
+          style={
+            isPrivate
+              ? { backgroundColor: 'var(--st-private-surface)' }
+              : activeBgPreset.type === 'wallpaper'
+              ? { backgroundImage: `url(${activeBgPreset.value})` }
+              : activeBgPreset.id !== 'solid-amoled'
+              ? { background: activeBgPreset.value }
+              : { backgroundColor: 'var(--st-surface)' }
+          }
+        >
+          {!isPrivate && activeBgPreset.type === 'wallpaper' && (
+            <div className="absolute inset-0 bg-black/55 pointer-events-none" />
+          )}
 
-          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 py-4 space-y-5">
-            {/* Shields Live Summary Card */}
-            <button
-              type="button"
-              onClick={() => setView('privacy')}
-              className="w-full st-card rounded-2xl p-4 flex items-center justify-between gap-3 text-left mobile-touch"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-purple-600/20 border border-purple-500/35 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5 text-purple-400" />
+          {isPrivate ? (
+            <>
+              {/* Stitch 04 Private Browsing Header */}
+              <header className="relative z-10 shrink-0 flex items-center justify-center px-4 pt-3 pb-1">
+                <div
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-medium"
+                  style={{
+                    backgroundColor: 'var(--st-private-container)',
+                    borderColor: 'var(--st-private-border)',
+                    color: 'var(--st-on-primary-container)',
+                  }}
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Private Mode</span>
                 </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    <span className="text-sm font-semibold">Shields Active</span>
-                  </div>
-                  <p className="text-xs text-[var(--st-text-muted)] truncate">
-                    EasyList, EasyPrivacy &amp; Popup Analyzer
+              </header>
+
+              <main className="relative z-10 flex-1 min-h-0 overflow-y-auto mobile-scroll px-5 py-6 flex flex-col items-center justify-center space-y-5">
+                <div
+                  className="w-16 h-16 rounded-2xl border flex items-center justify-center"
+                  style={{
+                    backgroundColor: 'var(--st-private-container)',
+                    borderColor: 'var(--st-private-border)',
+                  }}
+                >
+                  <EyeOff className="w-7 h-7" style={{ color: 'var(--st-primary)' }} />
+                </div>
+
+                <div className="text-center space-y-2 max-w-xs">
+                  <h1 className="text-2xl font-semibold tracking-tight">Private Browsing</h1>
+                  <p className="text-xs leading-relaxed text-[var(--st-text-muted)]">
+                    This session is isolated from your normal tabs. History, cookies, and site data are cleared when you close all private tabs.
                   </p>
                 </div>
-              </div>
-              <div className="text-right shrink-0">
-                <div className="text-lg font-bold tabular-nums">{totalBlocked.toLocaleString()}</div>
-                <div className="text-[11px] text-[var(--st-text-muted)]">Blocked</div>
-              </div>
-            </button>
 
-            {/* Shortcuts Grid */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">
-                  Shortcuts
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowAddShortcut((p) => !p)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-purple-400"
+                <div
+                  className="w-full max-w-sm rounded-2xl border divide-y overflow-hidden"
+                  style={{
+                    backgroundColor: 'var(--st-private-container)',
+                    borderColor: 'var(--st-private-border)',
+                  }}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{showAddShortcut ? 'Cancel' : 'Add'}</span>
-                </button>
-              </div>
-
-              {showAddShortcut && (
-                <form onSubmit={(e) => void handleAddShortcut(e)} className="st-card p-3 rounded-2xl space-y-2">
-                  <input
-                    type="text"
-                    value={newShortcutTitle}
-                    onChange={(e) => setNewShortcutTitle(e.target.value)}
-                    placeholder="Site name"
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={newShortcutUrl}
-                    onChange={(e) => setNewShortcutUrl(e.target.value)}
-                    placeholder="https://example.com"
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs"
-                  />
-                  <button type="submit" className="w-full py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold">
-                    Save Shortcut
-                  </button>
-                </form>
-              )}
-
-              <div className="grid grid-cols-4 gap-3">
-                {shortcuts.map((sc) => (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    onClick={() => void navigateTo(sc.url)}
-                    className="flex flex-col items-center gap-1.5 mobile-touch"
-                  >
-                    <div className="w-14 h-14 rounded-2xl st-tile flex items-center justify-center">
-                      <SiteFavicon url={sc.url} title={sc.title} size={28} />
+                  <div className="flex items-start gap-3 p-4">
+                    <Trash2 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--st-success)' }} />
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-semibold">Not saved on this device</div>
+                      <div className="text-[11px] text-[var(--st-text-muted)]">
+                        Visited pages, search queries, cookies, and cached files are removed on exit.
+                      </div>
                     </div>
-                    <span className="text-[11px] text-[var(--st-text-muted)] truncate max-w-full">
-                      {sc.title}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
+                  </div>
+                  <div className="flex items-start gap-3 p-4" style={{ borderColor: 'var(--st-private-border)' }}>
+                    <Globe className="w-4 h-4 mt-0.5 shrink-0 text-[var(--st-text-muted)]" />
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-semibold">Still visible on the network</div>
+                      <div className="text-[11px] text-[var(--st-text-muted)]">
+                        Websites you visit, your ISP, and network administrators can still see your connection.
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-            {/* Real Recent History */}
-            <section className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">
-                  Recent
-                </h2>
                 <button
                   type="button"
-                  onClick={() => setView('history')}
-                  className="text-xs text-purple-400"
+                  onClick={() =>
+                    void window.priva.tabs.create({
+                      url: 'priva://newtab',
+                      isPrivate: false,
+                      active: true,
+                    })
+                  }
+                  className="px-4 py-2.5 rounded-xl st-card text-xs font-semibold flex items-center gap-2 mobile-touch"
                 >
-                  History
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Exit private browsing</span>
                 </button>
-              </div>
-              {recentHistory.length === 0 ? (
-                <div className="st-card rounded-2xl p-4 text-center text-xs text-[var(--st-text-muted)]">
-                  No recent visits yet. Search or tap a shortcut to start browsing.
+              </main>
+            </>
+          ) : (
+            <>
+              {/* Stitch 01 Clean Floating Header */}
+              <header className="relative z-10 shrink-0 flex items-center justify-between px-4 pt-3 pb-2">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center border"
+                    style={{
+                      backgroundColor: 'var(--st-primary-container)',
+                      borderColor: 'var(--st-private-border)',
+                    }}
+                  >
+                    <svg className="w-5 h-5" style={{ color: 'var(--st-primary)' }} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M6 19V5h6.2c3.5 0 5.8 1.9 5.8 4.9s-2.3 4.9-5.8 4.9H9.5V19H6Z" fill="currentColor" />
+                      <circle cx="18" cy="18" r="3" fill="#22C55E" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-base font-bold tracking-tight leading-tight">PRIVA</div>
+                    <p className="text-[11px] text-[var(--st-text-muted)]">Private by default</p>
+                  </div>
                 </div>
-              ) : (
-                <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
-                  {recentHistory.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => void navigateTo(item.url)}
-                      className="w-full flex items-center gap-3 px-3.5 py-3 text-left mobile-touch"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-[var(--st-surface)] border border-[var(--st-border)] flex items-center justify-center shrink-0">
-                        <SiteFavicon url={item.url} favicon={item.favicon} title={item.title} size={18} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold truncate">{item.title || item.url}</p>
-                        <p className="text-[11px] text-[var(--st-text-muted)] truncate">
-                          {getHostnameSafe(item.url) || item.url}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void window.priva.privacy.getStats().then(setStats).catch(() => {});
+                      void window.priva.history.list(6).then(setRecentHistory).catch(() => {});
+                      showToast('Refreshed');
+                    }}
+                    aria-label="Refresh"
+                    className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 mobile-touch"
+                  >
+                    <RotateCw className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void window.priva.tabs.create({
+                        url: 'priva://newtab',
+                        isPrivate: true,
+                        active: true,
+                      })
+                    }
+                    aria-label="New Private Tab"
+                    className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 mobile-touch"
+                  >
+                    <EyeOff className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setView('settings')}
+                    aria-label="Settings"
+                    className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 mobile-touch"
+                  >
+                    <Settings className="w-4 h-4" />
+                  </button>
                 </div>
-              )}
-            </section>
-          </main>
+              </header>
 
-          {/* Bottom Omnibox + Navigation */}
-          <footer className="shrink-0 border-t border-[var(--st-border)] bg-[var(--st-surface-low)] px-3 pt-2.5 pb-2 space-y-2.5 mobile-safe-bottom">
+              <main className="relative z-10 flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 py-3 space-y-5">
+                {/* Shields Live Summary Card */}
+                <button
+                  type="button"
+                  onClick={() => setView('privacy')}
+                  className="w-full rounded-2xl bg-gradient-to-br from-[#1A1A24] via-[#111115] to-[#0A0A0D] border border-[#24242B] shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_8px_24px_rgba(0,0,0,0.6)] p-4 flex items-center justify-between gap-3 text-left mobile-touch"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: 'var(--st-primary-container)',
+                        borderColor: 'var(--st-private-border)',
+                      }}
+                    >
+                      <ShieldCheck className="w-5 h-5" style={{ color: 'var(--st-primary)' }} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--st-success)' }} />
+                        <span className="text-sm font-semibold">Shields Active</span>
+                      </div>
+                      <p className="text-xs text-[var(--st-text-muted)] truncate">
+                        EasyList &amp; EasyPrivacy enabled
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-lg font-bold tabular-nums">{totalBlocked.toLocaleString()}</div>
+                    <div className="text-[11px] text-[var(--st-text-muted)]">Blocked</div>
+                  </div>
+                </button>
+
+                {/* Shortcuts Grid */}
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-semibold text-[var(--st-text-muted)]">Shortcuts</h2>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddShortcut((p) => !p)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium"
+                      style={{ color: 'var(--st-primary)' }}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>{showAddShortcut ? 'Cancel' : 'Customize'}</span>
+                    </button>
+                  </div>
+
+                  {showAddShortcut && (
+                    <form onSubmit={(e) => void handleAddShortcut(e)} className="st-card p-3 rounded-2xl space-y-2">
+                      <input
+                        type="text"
+                        value={newShortcutTitle}
+                        onChange={(e) => setNewShortcutTitle(e.target.value)}
+                        placeholder="Site name"
+                        className="w-full px-3 py-2 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={newShortcutUrl}
+                        onChange={(e) => setNewShortcutUrl(e.target.value)}
+                        placeholder="https://example.com"
+                        className="w-full px-3 py-2 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs"
+                      />
+                      <button
+                        type="submit"
+                        className="w-full py-2 rounded-xl text-xs font-semibold text-[#0A0A0D]"
+                        style={{ backgroundColor: 'var(--st-primary)' }}
+                      >
+                        Save Shortcut
+                      </button>
+                    </form>
+                  )}
+
+                  <div className="grid grid-cols-4 gap-3">
+                    {shortcuts.map((sc, idx) => (
+                      <div key={sc.id} className={`relative st-cascade-${(idx % 4) + 1}`}>
+                        <button
+                          type="button"
+                          onClick={() => void navigateTo(sc.url)}
+                          className="w-full flex flex-col items-center gap-2 mobile-touch"
+                        >
+                          <div className="w-14 h-14 rounded-xl bg-gradient-to-b from-[#1A1A24] to-[#0A0A0D] border border-[#24242B] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center transition-transform active:scale-95">
+                            <SiteFavicon
+                              url={sc.url}
+                              title={sc.title}
+                              size={26}
+                              fallbackClassName="w-7 h-7 rounded-lg bg-[#1E1438] text-[#B59EFF] text-xs font-bold flex items-center justify-center shrink-0"
+                            />
+                          </div>
+                          <span className="text-[11px] text-[var(--st-text-muted)] truncate max-w-full">
+                            {sc.title}
+                          </span>
+                        </button>
+                        {showAddShortcut && (
+                          <button
+                            type="button"
+                            aria-label={`Remove ${sc.title}`}
+                            onClick={async () => {
+                              const next = shortcuts.filter((x) => x.id !== sc.id);
+                              setShortcuts(await window.priva.shortcuts.save(next));
+                            }}
+                            className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#2B0B0E] border border-red-500/40 text-[#FCA5A5] flex items-center justify-center"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Real Recent History */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-semibold text-[var(--st-text-muted)]">Recent</h2>
+                    <button
+                      type="button"
+                      onClick={() => setView('history')}
+                      className="text-xs text-[var(--st-text-muted)]"
+                    >
+                      History
+                    </button>
+                  </div>
+                  {recentHistory.length === 0 ? (
+                    <div className="st-card rounded-2xl p-4 text-center text-xs text-[var(--st-text-muted)]">
+                      No recent visits yet. Search or tap a shortcut to start browsing.
+                    </div>
+                  ) : (
+                    <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
+                      {recentHistory.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => void navigateTo(item.url)}
+                          className="w-full flex items-center gap-3 px-3.5 py-3 text-left mobile-touch"
+                        >
+                          <div className="w-8 h-8 rounded-full bg-[var(--st-surface)] border border-[var(--st-border)] flex items-center justify-center shrink-0">
+                            <SiteFavicon
+                              url={item.url}
+                              favicon={item.favicon}
+                              title={item.title}
+                              size={16}
+                              fallbackClassName="w-4 h-4 rounded-sm bg-[#1E1438] text-[#B59EFF] text-[10px] font-bold flex items-center justify-center shrink-0"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold truncate">{item.title || item.url}</p>
+                            <p className="text-[11px] st-mono text-[var(--st-text-muted)] truncate">
+                              {getHostnameSafe(item.url) || item.url}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </main>
+            </>
+          )}
+
+          {/* Bottom Omnibox + Transparent Navigation */}
+          <footer
+            className="relative z-10 shrink-0 px-3 pt-2 pb-2 space-y-2 mobile-safe-bottom"
+            style={{ backgroundColor: 'transparent' }}
+          >
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void navigateTo(query);
               }}
-              className="relative flex items-center gap-2 h-12 px-3 rounded-2xl bg-[var(--st-surface-card)] border border-[var(--st-border)] focus-within:border-purple-500"
+              className="relative flex items-center gap-2 h-12 px-3 rounded-full bg-white/[0.06] backdrop-blur-xl border border-white/12 st-search-glow"
             >
-              <button
-                type="button"
-                onClick={() => setShowEngineMenu((p) => !p)}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--st-surface-high)] text-[11px] font-semibold shrink-0"
-              >
-                <span
-                  className="w-4 h-4 rounded-full text-[9px] font-bold text-white flex items-center justify-center"
-                  style={{ backgroundColor: getEngineColor(engine.id) }}
+              {isPrivate ? (
+                <EyeOff className="w-4 h-4 shrink-0" style={{ color: 'var(--st-secondary)' }} />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowEngineMenu((p) => !p)}
+                  className="flex items-center gap-1 px-2 py-1 rounded-full bg-[var(--st-surface-card)] border border-[var(--st-border)] text-[11px] font-semibold shrink-0"
                 >
-                  {getEngineShortLabel(engine.id)}
-                </span>
-                <ChevronDown className="w-3 h-3 opacity-70" />
-              </button>
+                  <span
+                    className="w-4 h-4 rounded-full text-[9px] font-bold text-white flex items-center justify-center"
+                    style={{ backgroundColor: getEngineColor(engine.id) }}
+                  >
+                    {getEngineShortLabel(engine.id)}
+                  </span>
+                  <ChevronDown className="w-3 h-3 opacity-70" />
+                </button>
+              )}
 
               <input
                 type="search"
@@ -833,23 +993,30 @@ export const StitchMobileApp: React.FC = () => {
                   setQuery(e.target.value);
                   void fetchSuggestions(e.target.value);
                 }}
-                placeholder={`Search with ${engine.name} or URL...`}
+                placeholder={isPrivate ? `Search privately with ${engine.name}...` : 'Search or enter address'}
                 className="flex-1 min-w-0 bg-transparent text-sm focus:outline-none"
                 enterKeyHint="go"
               />
 
-              <button
-                type="button"
-                onClick={() => void handleVoiceSearch()}
-                aria-label="Voice search"
-                className="w-9 h-9 rounded-full bg-purple-600/20 text-purple-300 flex items-center justify-center shrink-0 mobile-touch"
-              >
-                <Mic className="w-4 h-4" />
-              </button>
+              {!isPrivate && (
+                <button
+                  type="button"
+                  onClick={() => void handleVoiceSearch()}
+                  aria-label="Voice search"
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 st-voice-pulse"
+                  style={{
+                    backgroundColor: 'var(--st-primary-container)',
+                    color: 'var(--st-primary)',
+                  }}
+                >
+                  <Mic className="w-4 h-4" />
+                </button>
+              )}
               <button
                 type="submit"
                 aria-label="Search"
-                className="w-9 h-9 rounded-xl text-purple-400 flex items-center justify-center shrink-0 mobile-touch"
+                className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                style={{ color: 'var(--st-primary)' }}
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -891,7 +1058,7 @@ export const StitchMobileApp: React.FC = () => {
                     onClick={() => void navigateTo(s.url)}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs"
                   >
-                    <Globe className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                    <Globe className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--st-primary)' }} />
                     <span className="truncate flex-1">{s.title || s.url}</span>
                   </button>
                 ))}
@@ -899,80 +1066,50 @@ export const StitchMobileApp: React.FC = () => {
             )}
 
             <nav className="flex items-center justify-between px-1">
-              <button type="button" onClick={() => setView('bookmarks')} aria-label="Bookmarks" className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] mobile-touch">
+              <button type="button" onClick={() => setView('bookmarks')} aria-label="Bookmarks" className="w-11 h-11 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center text-[var(--st-text-muted)] transition-colors mobile-touch">
                 <Bookmark className="w-5 h-5" />
               </button>
-              <button type="button" onClick={() => setView('history')} aria-label="History" className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] mobile-touch">
+              <button type="button" onClick={() => setView('history')} aria-label="History" className="w-11 h-11 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center text-[var(--st-text-muted)] transition-colors mobile-touch">
                 <History className="w-5 h-5" />
               </button>
-              <button type="button" onClick={() => setView('downloads')} aria-label="Downloads" className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] mobile-touch">
+              <button type="button" onClick={() => setView('downloads')} aria-label="Downloads" className="w-11 h-11 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center text-[var(--st-text-muted)] transition-colors mobile-touch">
                 <Download className="w-5 h-5" />
               </button>
-              <button type="button" onClick={() => setView('tabs')} aria-label="Tabs" className="w-11 h-11 rounded-xl flex items-center justify-center mobile-touch">
+              <button type="button" onClick={() => setView('tabs')} aria-label="Tabs" className="w-11 h-11 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors mobile-touch">
                 <span className="min-w-[24px] h-6 px-1 rounded-md border-2 border-current text-[11px] font-bold flex items-center justify-center">
                   {tabs.length}
                 </span>
               </button>
-              <button type="button" onClick={() => setView('tools')} aria-label="Tools" className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] mobile-touch">
+              <button type="button" onClick={() => setView('tools')} aria-label="Tools" className="w-11 h-11 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center text-[var(--st-text-muted)] transition-colors mobile-touch">
                 <MoreHorizontal className="w-5 h-5" />
               </button>
             </nav>
+            <div className="flex justify-center pt-0.5">
+              <div className="w-24 h-1 rounded-full bg-white/15" />
+            </div>
           </footer>
         </div>
       )}
 
-      {/* 2. ACTIVE BROWSING VIEW (Real Native Android WebView) */}
+      {/* 2. FULL-SCREEN ACTIVE BROWSING VIEW (Auto-Fading Translucent Bottom Pill) */}
       {view === 'browser' && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {/* Compact Top Site Bar */}
-          <div className="shrink-0 relative flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--st-border)] bg-[var(--st-surface)]">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <SiteFavicon url={activeUrl} favicon={activeTab?.favicon} title={activeTab?.title} size={16} />
-              <span className="text-xs font-medium truncate text-[var(--st-text-muted)]">
-                {activeTab?.title || currentHost || activeUrl}
-              </span>
+        <div
+          className="flex-1 min-h-0 flex flex-col relative"
+          style={{ backgroundColor: 'var(--st-surface)' }}
+          onPointerDown={() => bumpBrowserControls()}
+        >
+          {/* Ultra-thin RGB Loading Bar only */}
+          {activeTab?.isLoading && (
+            <div className="shrink-0 h-[2px] w-full bg-transparent overflow-hidden">
+              <div
+                className="h-full st-rgb-bar transition-all duration-150"
+                style={{ width: `${Math.max(10, Math.round((activeTab.progress ?? 0.2) * 100))}%` }}
+              />
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => void handleToggleBookmark()}
-                aria-label="Bookmark"
-                className="w-8 h-8 rounded-full st-card flex items-center justify-center mobile-touch"
-              >
-                <Star className={`w-3.5 h-3.5 ${existingBookmark ? 'text-purple-400 fill-purple-400' : 'text-[var(--st-text-muted)]'}`} />
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleToggleTiltVeil()}
-                className={`h-8 px-2.5 rounded-full text-[11px] font-semibold border mobile-touch ${
-                  tiltVeilEnabled
-                    ? 'bg-purple-600/20 border-purple-500/40 text-purple-300'
-                    : 'st-card text-[var(--st-text-muted)]'
-                }`}
-              >
-                Tilt Veil
-              </button>
-              <button
-                type="button"
-                onClick={() => setPrivacyVeilActive(true)}
-                aria-label="Privacy Veil"
-                className="w-8 h-8 rounded-full st-card flex items-center justify-center text-[var(--st-text-muted)] mobile-touch"
-              >
-                <EyeOff className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            {activeTab?.isLoading && (
-              <div className="absolute left-0 right-0 bottom-0 h-[3px] bg-transparent overflow-hidden">
-                <div
-                  className="h-full st-rgb-bar transition-all duration-150"
-                  style={{ width: `${Math.max(10, Math.round((activeTab.progress ?? 0.2) * 100))}%` }}
-                />
-              </div>
-            )}
-          </div>
+          )}
 
           {showFindBar && (
-            <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 border-b border-[var(--st-border)] bg-[var(--st-surface-low)]">
+            <div className="shrink-0 flex items-center gap-2 px-3 py-1.5 border-b border-white/10 bg-black/75 backdrop-blur-xl">
               <Search className="w-3.5 h-3.5 text-[var(--st-text-muted)]" />
               <input
                 type="text"
@@ -993,7 +1130,7 @@ export const StitchMobileApp: React.FC = () => {
             </div>
           )}
 
-          {/* Native Android WebView Target Container */}
+          {/* Native WebView Full-Screen Viewport */}
           <div ref={webViewportRef} className="flex-1 min-h-0 relative bg-[var(--st-surface)]">
             {activeTab?.error ? (
               <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-3">
@@ -1002,135 +1139,159 @@ export const StitchMobileApp: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => activeTab && void window.priva.tabs.reload(activeTab.id)}
-                  className="px-4 py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl bg-[#8B5CF6] text-white text-xs font-semibold"
                 >
                   Retry
                 </button>
               </div>
             ) : !hasRealWebView ? (
               <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2 text-xs text-[var(--st-text-muted)]">
-                <Globe className="w-8 h-8 text-purple-400" />
+                <Globe className="w-8 h-8 text-[#8B5CF6]" />
                 <p className="font-semibold text-[var(--st-text)]">{activeUrl}</p>
                 <p>Live WebView renders natively on Android or PC Mobile Preview.</p>
               </div>
             ) : null}
           </div>
 
-          {/* Stitch Bottom Floating Chrome */}
-          <footer className="shrink-0 border-t border-[var(--st-border)] bg-[var(--st-surface-low)] px-3 pt-2 pb-2 space-y-2 mobile-safe-bottom">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <button
-                type="button"
-                onClick={() => void handleToggleZap()}
-                className={`h-8 px-3 rounded-full text-[11px] font-medium border flex items-center gap-1 shrink-0 mobile-touch ${
-                  zapActive ? 'bg-purple-600/25 border-purple-500 text-purple-200' : 'st-card text-[var(--st-text-muted)]'
-                }`}
-              >
-                <Wand2 className="w-3 h-3" />
-                <span>{zapActive ? 'Save Zap' : 'Zap'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleOpenReader()}
-                className="h-8 px-3 rounded-full st-card text-[11px] font-medium text-[var(--st-text-muted)] flex items-center gap-1 shrink-0 mobile-touch"
-              >
-                <FileText className="w-3 h-3" />
-                <span>Reader</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setView('privacy')}
-                className="h-8 px-3 rounded-full st-card text-[11px] font-medium text-[var(--st-text-muted)] flex items-center gap-1 shrink-0 mobile-touch"
-              >
-                <Shield className="w-3 h-3 text-purple-400" />
-                <span>{siteBlockedCount} blocked</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowFindBar((p) => !p)}
-                className="h-8 px-3 rounded-full st-card text-[11px] font-medium text-[var(--st-text-muted)] flex items-center gap-1 shrink-0 mobile-touch"
-              >
-                <Search className="w-3 h-3" />
-                <span>Find</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setQrOpen(true)}
-                className="h-8 px-3 rounded-full st-card text-[11px] font-medium text-[var(--st-text-muted)] flex items-center gap-1 shrink-0 mobile-touch"
-              >
-                <QrCode className="w-3 h-3" />
-                <span>QR</span>
-              </button>
-            </div>
+          {/* Auto-Fading Translucent Bottom Search Bar & Plenty of Transparent Buttons */}
+          {browserControlsVisible ? (
+            <footer
+              className="shrink-0 px-2.5 pt-1.5 pb-2 space-y-1.5 mobile-safe-bottom bg-black/45 backdrop-blur-xl border-t border-white/10 transition-opacity duration-300"
+              onMouseMove={() => bumpBrowserControls()}
+              onTouchStart={() => bumpBrowserControls()}
+            >
+              <div className="h-10 px-1.5 rounded-full bg-white/[0.06] border border-white/12 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setView('privacy')}
+                  aria-label="Shields"
+                  className="relative w-8 h-8 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <Shield className="w-4 h-4 text-[#8B5CF6]" />
+                  {siteBlockedCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#8B5CF6] text-[#0A0A0D] text-[9px] font-bold flex items-center justify-center">
+                      {siteBlockedCount}
+                    </span>
+                  )}
+                </button>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setView('privacy')}
-                className="relative w-10 h-10 rounded-full st-card flex items-center justify-center shrink-0 mobile-touch"
-                aria-label="Shields"
-              >
-                <Shield className="w-4 h-4 text-purple-400" />
-                {siteBlockedCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#7C3AED] text-white text-[10px] font-bold flex items-center justify-center">
-                    {siteBlockedCount}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery(activeUrl);
+                    setOmniboxOpen(true);
+                  }}
+                  className="flex-1 min-w-0 h-8 px-2.5 rounded-full bg-transparent flex items-center gap-2 text-left"
+                >
+                  <Lock className={`w-3 h-3 shrink-0 ${activeTab?.securityState === 'insecure' ? 'text-red-400' : 'text-emerald-400'}`} />
+                  <span className="text-xs font-medium truncate flex-1 text-white/90">
+                    {currentHost || activeUrl}
                   </span>
-                )}
-              </button>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery(activeUrl);
-                  setOmniboxOpen(true);
-                }}
-                className="flex-1 min-w-0 h-10 px-3 rounded-full st-card flex items-center gap-2 text-left mobile-touch"
-              >
-                <Lock className={`w-3.5 h-3.5 shrink-0 ${activeTab?.securityState === 'insecure' ? 'text-red-400' : 'text-emerald-400'}`} />
-                <span className="text-xs font-medium truncate flex-1">
-                  {currentHost || activeUrl}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    bumpBrowserControls();
+                    void handleToggleBookmark();
+                  }}
+                  aria-label="Bookmark"
+                  className="w-8 h-8 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <Star className={`w-3.5 h-3.5 ${existingBookmark ? 'text-[#8B5CF6] fill-[#8B5CF6]' : 'text-white/75'}`} />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => activeTab && void (activeTab.isLoading ? window.priva.tabs.stop(activeTab.id) : window.priva.tabs.reload(activeTab.id))}
-                aria-label="Reload"
-                className="w-10 h-10 rounded-full st-card flex items-center justify-center shrink-0 mobile-touch"
-              >
-                <RotateCw className={`w-4 h-4 ${activeTab?.isLoading ? 'animate-spin text-purple-400' : ''}`} />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    bumpBrowserControls();
+                    if (activeTab) {
+                      void (activeTab.isLoading ? window.priva.tabs.stop(activeTab.id) : window.priva.tabs.reload(activeTab.id));
+                    }
+                  }}
+                  aria-label="Reload"
+                  className="w-8 h-8 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <RotateCw className={`w-3.5 h-3.5 ${activeTab?.isLoading ? 'animate-spin text-[#8B5CF6]' : 'text-white/80'}`} />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => void handlePanicWipe()}
-                aria-label="Panic Wipe"
-                className="w-10 h-10 rounded-full bg-red-600/20 border border-red-500/45 text-orange-400 st-panic-btn flex items-center justify-center shrink-0 mobile-touch"
-              >
-                <Flame className="w-4 h-4" />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => void handlePanicWipe()}
+                  aria-label="Panic Wipe"
+                  className="w-8 h-8 rounded-full bg-transparent hover:bg-red-500/20 text-orange-400 flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <Flame className="w-3.5 h-3.5 st-fire-icon" />
+                </button>
+              </div>
 
-            <nav className="flex items-center justify-between px-1">
-              <button type="button" disabled={!activeTab?.canGoBack} onClick={() => activeTab && void window.priva.tabs.back(activeTab.id)} aria-label="Back" className="w-10 h-10 rounded-xl flex items-center justify-center disabled:opacity-30 mobile-touch">
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <button type="button" disabled={!activeTab?.canGoForward} onClick={() => activeTab && void window.priva.tabs.forward(activeTab.id)} aria-label="Forward" className="w-10 h-10 rounded-xl flex items-center justify-center disabled:opacity-30 mobile-touch">
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button type="button" onClick={() => { void window.priva.tabs.create({ url: 'priva://newtab', active: true }); setView('home'); }} aria-label="New Tab" className="w-10 h-10 rounded-xl flex items-center justify-center mobile-touch">
-                <Plus className="w-5 h-5" />
-              </button>
-              <button type="button" onClick={() => setView('tabs')} aria-label="Tabs" className="w-10 h-10 rounded-xl flex items-center justify-center mobile-touch">
-                <span className="min-w-[22px] h-5 px-1 rounded border-2 border-current text-[11px] font-bold flex items-center justify-center">
-                  {tabs.length}
-                </span>
-              </button>
-              <button type="button" onClick={() => setView('tools')} aria-label="Tools" className="w-10 h-10 rounded-xl flex items-center justify-center mobile-touch">
-                <MoreHorizontal className="w-5 h-5" />
-              </button>
-            </nav>
-          </footer>
+              <nav className="flex items-center justify-between px-2">
+                <button
+                  type="button"
+                  disabled={!activeTab?.canGoBack}
+                  onClick={() => {
+                    bumpBrowserControls();
+                    if (activeTab) void window.priva.tabs.back(activeTab.id);
+                  }}
+                  aria-label="Back"
+                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center disabled:opacity-25 transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!activeTab?.canGoForward}
+                  onClick={() => {
+                    bumpBrowserControls();
+                    if (activeTab) void window.priva.tabs.forward(activeTab.id);
+                  }}
+                  aria-label="Forward"
+                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center disabled:opacity-25 transition-colors"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void window.priva.tabs.create({ url: 'priva://newtab', active: true });
+                    setView('home');
+                  }}
+                  aria-label="New Tab"
+                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('tabs')}
+                  aria-label="Tabs"
+                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
+                >
+                  <span className="min-w-[20px] h-5 px-1 rounded border border-white/65 text-[10px] font-bold flex items-center justify-center">
+                    {tabs.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('tools')}
+                  aria-label="Tools"
+                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+              </nav>
+            </footer>
+          ) : (
+            <button
+              type="button"
+              onClick={() => bumpBrowserControls()}
+              onMouseEnter={() => bumpBrowserControls()}
+              aria-label="Show navigation bar"
+              className="shrink-0 h-5 w-full flex items-center justify-center bg-transparent"
+            >
+              <span className="w-12 h-1 rounded-full bg-white/30" />
+            </button>
+          )}
         </div>
       )}
 
@@ -1166,29 +1327,29 @@ export const StitchMobileApp: React.FC = () => {
       {/* 4. LIQUID GLASS TOOL CENTER (100% Real Tools, ZERO "Plan" Badges) */}
       {view === 'tools' && (
         <div className="flex-1 min-h-0 flex flex-col st-fade-in">
-          {renderSubpageHeader('Tool Center', 'Obsidian Glass Suite • Offline-first')}
+          <StitchHeader title="Tool Center" subtitle="Obsidian Glass Suite • Offline-first" onBack={() => setView(isExternal ? 'browser' : 'home')} onHome={() => setView('home')} />
           <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll p-4 space-y-5">
             <section className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">Documents &amp; PDF Studio</h2>
               <div className="grid grid-cols-3 gap-2.5">
                 {(
                   [
-                    { id: 'scan', label: 'PDF Scanner', icon: <ScanLine className="w-4 h-4 text-purple-400" /> },
-                    { id: 'merge', label: 'Merge PDF', icon: <Layers className="w-4 h-4 text-purple-400" /> },
-                    { id: 'split', label: 'Split PDF', icon: <Scissors className="w-4 h-4 text-purple-400" /> },
-                    { id: 'compress', label: 'Compress', icon: <Minimize2 className="w-4 h-4 text-purple-400" /> },
-                    { id: 'img2pdf', label: 'Img to PDF', icon: <FileImage className="w-4 h-4 text-purple-400" /> },
-                    { id: 'sign', label: 'Sign PDF', icon: <PenTool className="w-4 h-4 text-purple-400" /> },
-                    { id: 'watermark', label: 'Watermark', icon: <Stamp className="w-4 h-4 text-purple-400" /> },
-                    { id: 'scrub', label: 'Scrub Meta', icon: <ShieldCheck className="w-4 h-4 text-purple-400" /> },
-                    { id: 'protect', label: 'Lock / Unlock', icon: <Lock className="w-4 h-4 text-purple-400" /> },
+                    { id: 'scan', label: 'PDF Scanner', icon: <ScanLine className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'merge', label: 'Merge PDF', icon: <Layers className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'split', label: 'Split PDF', icon: <Scissors className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'compress', label: 'Compress', icon: <Minimize2 className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'img2pdf', label: 'Img to PDF', icon: <FileImage className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'sign', label: 'Sign PDF', icon: <PenTool className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'watermark', label: 'Watermark', icon: <Stamp className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'scrub', label: 'Scrub Meta', icon: <ShieldCheck className="w-4 h-4 text-[#8B5CF6]" /> },
+                    { id: 'protect', label: 'Lock / Unlock', icon: <Lock className="w-4 h-4 text-[#8B5CF6]" /> },
                   ] as const
                 ).map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => { setDocsTool(item.id); setView('docs'); }}
-                    className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 text-left mobile-touch"
+                    className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 text-left mobile-touch"
                   >
                     {item.icon}
                     <span className="text-xs font-medium">{item.label}</span>
@@ -1199,7 +1360,7 @@ export const StitchMobileApp: React.FC = () => {
                   onClick={() => isNative ? void PrivaNativeBrowser.buildDarkModePdf({ tabId: activeTab?.id, title: activeTab?.title }) : window.print()}
                   className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 text-left mobile-touch"
                 >
-                  <Printer className="w-4 h-4 text-purple-400" />
+                  <Printer className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Print / PDF</span>
                 </button>
               </div>
@@ -1208,40 +1369,52 @@ export const StitchMobileApp: React.FC = () => {
             <section className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">Browsing &amp; Media</h2>
               <div className="grid grid-cols-3 gap-2.5">
-                <button type="button" onClick={() => void handleOpenReader()} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <FileText className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => void handleOpenReader()} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <FileText className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Reader</span>
                 </button>
-                <button type="button" onClick={() => { setShowFindBar(true); setView('browser'); }} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <Search className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => { setShowFindBar(true); setView('browser'); }} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Search className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Find</span>
                 </button>
-                <button type="button" onClick={() => activeTab && void window.priva.tabs.setDesktopMode(activeTab.id, !activeTab.desktopMode)} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <Monitor className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => activeTab && void window.priva.tabs.setDesktopMode(activeTab.id, !activeTab.desktopMode)} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Monitor className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">{activeTab?.desktopMode ? 'Mobile Site' : 'Desktop'}</span>
                 </button>
-                <button type="button" onClick={() => setView('player')} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <Play className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => { void handleToggleZap(); setView('browser'); }} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Wand2 className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">{zapActive ? 'Save Zap' : 'Element Zap'}</span>
+                </button>
+                <button type="button" onClick={() => void handleToggleTiltVeil()} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <EyeOff className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">{tiltVeilEnabled ? 'Tilt Veil On' : 'Tilt Veil'}</span>
+                </button>
+                <button type="button" onClick={() => setPrivacyVeilActive(true)} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Eye className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">Privacy Veil</span>
+                </button>
+                <button type="button" onClick={() => setView('player')} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Play className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Video Player</span>
                 </button>
-                <button type="button" onClick={() => isNative && void PrivaNativeBrowser.enterPipMode()} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <PictureInPicture2 className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => isNative && void PrivaNativeBrowser.enterPipMode()} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <PictureInPicture2 className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">PiP Mode</span>
                 </button>
-                <button type="button" onClick={() => setQrOpen(true)} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <QrCode className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => setQrOpen(true)} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <QrCode className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">QR Tools</span>
                 </button>
-                <button type="button" onClick={() => isNative && void PrivaNativeBrowser.captureFullPageScreenshot({ tabId: activeTab?.id }).then((r) => showToast(r.saved ? 'Screenshot saved' : 'Open a page first'))} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <Camera className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => isNative && void PrivaNativeBrowser.captureFullPageScreenshot({ tabId: activeTab?.id }).then((r) => showToast(r.saved ? 'Screenshot saved' : 'Open a page first'))} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Camera className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Screenshot</span>
                 </button>
-                <button type="button" onClick={() => isNative && isExternal && void PrivaNativeBrowser.addToHomeScreen({ title: activeTab?.title || currentHost, url: activeUrl })} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <Smartphone className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => isNative && isExternal && void PrivaNativeBrowser.addToHomeScreen({ title: activeTab?.title || currentHost, url: activeUrl })} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Smartphone className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Add to Home</span>
                 </button>
-                <button type="button" onClick={() => isNative && void PrivaNativeBrowser.shareUrl({ url: activeUrl, title: activeTab?.title })} className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
-                  <Share2 className="w-4 h-4 text-purple-400" />
+                <button type="button" onClick={() => isNative && void PrivaNativeBrowser.shareUrl({ url: activeUrl, title: activeTab?.title })} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
+                  <Share2 className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Share</span>
                 </button>
               </div>
@@ -1251,85 +1424,203 @@ export const StitchMobileApp: React.FC = () => {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">Privacy, Vault &amp; Archive</h2>
               <div className="grid grid-cols-2 gap-2.5">
                 <button type="button" onClick={() => setView('privacy')} className="st-card rounded-2xl p-3.5 flex items-center gap-2.5 mobile-touch">
-                  <Shield className="w-4 h-4 text-purple-400" />
+                  <Shield className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-semibold">Privacy Center</span>
                 </button>
                 <button type="button" onClick={() => void openVault()} className="st-card rounded-2xl p-3.5 flex items-center gap-2.5 mobile-touch">
-                  <Fingerprint className="w-4 h-4 text-purple-400" />
+                  <Fingerprint className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-semibold">Biometric Vault</span>
                 </button>
                 <button type="button" onClick={() => void openOfflineArchive()} className="st-card rounded-2xl p-3.5 flex items-center gap-2.5 mobile-touch">
-                  <Archive className="w-4 h-4 text-purple-400" />
+                  <Archive className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-semibold">Offline Archive</span>
                 </button>
                 <button type="button" onClick={() => setView('settings')} className="st-card rounded-2xl p-3.5 flex items-center gap-2.5 mobile-touch">
-                  <Settings className="w-4 h-4 text-purple-400" />
+                  <Settings className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-semibold">Settings</span>
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => void handlePanicWipe()}
+                className="w-full rounded-2xl p-3.5 flex items-center justify-center gap-2 border mobile-touch st-panic-btn"
+                style={{
+                  backgroundColor: 'var(--st-error-container)',
+                  borderColor: 'rgba(239, 68, 68, 0.45)',
+                  color: 'var(--st-on-error-container)',
+                }}
+              >
+                <Flame className="w-4 h-4 text-orange-400 st-fire-icon" />
+                <span className="text-xs font-semibold">Panic Wipe</span>
+              </button>
             </section>
           </main>
         </div>
       )}
 
-      {/* 5. REAL INTERNAL PAGES */}
+      {/* 5. REAL STITCH SUBPAGES */}
       {view === 'docs' && (
         <div className="flex-1 min-h-0 flex flex-col">
-          {renderSubpageHeader('PDF & Docs Studio', 'Offline edge scan, OCR, merge, split & AES lock')}
+          <StitchHeader title="PDF & Docs Studio" subtitle="Offline edge scan, OCR, merge, split & AES lock" onBack={() => setView(isExternal ? 'browser' : 'home')} onHome={() => setView('home')} />
           <div className="flex-1 min-h-0 overflow-hidden"><Suspense fallback={<PageLoadingFallback />}><DocsPage initialTool={docsTool} activeUrl={activeUrl} /></Suspense></div>
         </div>
       )}
-      {view === 'privacy' && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {renderSubpageHeader('Privacy & Shields', `${totalBlocked} total requests blocked`)}
-          <div className="flex-1 min-h-0 overflow-hidden"><Suspense fallback={<PageLoadingFallback />}><PrivacyDashboardPage /></Suspense></div>
-        </div>
+      {view === 'privacy' && stats && (
+        <StitchPrivacyView
+          stats={stats}
+          settings={settings}
+          currentHost={currentHost}
+          siteBlockedCount={siteBlockedCount}
+          onUpdateSettings={async (patch) => {
+            const updated = await window.priva.settings.update(patch);
+            setSettings(updated);
+          }}
+          onBack={() => setView(isExternal ? 'browser' : 'home')}
+          onHome={() => setView('home')}
+          onToast={showToast}
+        />
       )}
       {view === 'bookmarks' && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {renderSubpageHeader('Bookmarks')}
-          <div className="flex-1 min-h-0 overflow-hidden"><Suspense fallback={<PageLoadingFallback />}><BookmarksPage onNavigate={(u) => void navigateTo(u)} /></Suspense></div>
-        </div>
+        <StitchBookmarksView
+          bookmarks={bookmarks}
+          onOpenUrl={(u) => void navigateTo(u)}
+          onRefresh={async () => {
+            setBookmarks(await window.priva.bookmarks.list());
+          }}
+          onBack={() => setView(isExternal ? 'browser' : 'home')}
+          onHome={() => setView('home')}
+          onToast={showToast}
+        />
       )}
       {view === 'history' && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {renderSubpageHeader('History', 'Private tabs are never recorded')}
-          <div className="flex-1 min-h-0 overflow-hidden"><Suspense fallback={<PageLoadingFallback />}><HistoryPage onNavigate={(u) => void navigateTo(u)} /></Suspense></div>
-        </div>
+        <StitchHistoryView
+          history={recentHistory}
+          onOpenUrl={(u) => void navigateTo(u)}
+          onRefresh={async () => {
+            setRecentHistory(await window.priva.history.list(30));
+          }}
+          onBack={() => setView(isExternal ? 'browser' : 'home')}
+          onHome={() => setView('home')}
+          onToast={showToast}
+        />
       )}
       {view === 'downloads' && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {renderSubpageHeader('Downloads')}
-          <div className="flex-1 min-h-0 overflow-hidden"><Suspense fallback={<PageLoadingFallback />}><DownloadsPage /></Suspense></div>
-        </div>
+        <StitchDownloadsView
+          onBack={() => setView(isExternal ? 'browser' : 'home')}
+          onHome={() => setView('home')}
+          onToast={showToast}
+        />
       )}
       {view === 'player' && (
         <div className="flex-1 min-h-0 flex flex-col">
-          {renderSubpageHeader('PRIVA Media Player')}
+          <StitchHeader title="PRIVA Media Player" onBack={() => setView(isExternal ? 'browser' : 'home')} onHome={() => setView('home')} />
           <div className="flex-1 min-h-0 overflow-hidden"><Suspense fallback={<PageLoadingFallback />}><VideoPlayerPage /></Suspense></div>
         </div>
       )}
       {view === 'settings' && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          {renderSubpageHeader('Settings')}
-          <div className="flex-1 min-h-0 overflow-hidden"><Suspense fallback={<PageLoadingFallback />}><SettingsPage activeTabId={activeTab?.id} /></Suspense></div>
-        </div>
+        <StitchSettingsView
+          settings={settings}
+          bgPresetId={bgPresetId}
+          onChangeBgPreset={handleChangeBgPreset}
+          onUpdateSettings={async (patch) => {
+            if (patch.appearance?.theme) {
+              try {
+                localStorage.setItem('priva.mobile.themeChosen.v1', '1');
+              } catch {
+                // ignore
+              }
+            }
+            const updated = await window.priva.settings.update(patch);
+            setSettings(updated);
+          }}
+          onPanicWipe={handlePanicWipe}
+          onToast={showToast}
+          onBack={() => setView(isExternal ? 'browser' : 'home')}
+          onHome={() => setView('home')}
+        />
       )}
 
-      {/* 6. BIOMETRIC VAULT VIEW */}
+      {/* 6. BIOMETRIC VAULT VIEW (Stitch 18) */}
       {view === 'vault' && (
         <div className="flex-1 min-h-0 flex flex-col st-fade-in">
-          {renderSubpageHeader('Biometric Vault', 'Encrypted local credential store')}
-          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll p-4 space-y-4">
-            {!vaultUnlocked ? (
-              <div className="st-card rounded-2xl p-6 text-center space-y-3">
-                <Fingerprint className="w-10 h-10 text-purple-400 mx-auto" />
-                <p className="text-sm font-semibold">Vault Locked</p>
-                <button type="button" onClick={() => void openVault()} className="px-4 py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold">
-                  Unlock with Biometrics
-                </button>
+          <StitchHeader
+            title="Biometric Vault"
+            subtitle="Zero-Knowledge Local Store"
+            onBack={() => setView(isExternal ? 'browser' : 'home')}
+            onHome={() => setView('home')}
+            rightSlot={
+              <span
+                className="px-2.5 py-1 rounded-full text-[11px] font-semibold border"
+                style={{
+                  backgroundColor: 'var(--st-primary-container)',
+                  borderColor: 'var(--st-private-border)',
+                  color: 'var(--st-on-primary-container)',
+                }}
+              >
+                AES-256
+              </span>
+            }
+          />
+          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4">
+            {/* Biometric Status Card */}
+            <div className="st-card rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-11 h-11 rounded-full border flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: 'var(--st-primary-container)',
+                    borderColor: 'var(--st-primary)',
+                  }}
+                >
+                  <Fingerprint className="w-5 h-5 text-[#8B5CF6]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">
+                    {vaultUnlocked ? 'Biometric Vault Unlocked' : 'Biometric Lock Active'}
+                  </div>
+                  <div className="text-xs text-[var(--st-text-muted)] truncate">
+                    Local-only credential storage
+                  </div>
+                </div>
               </div>
-            ) : (
+              <button
+                type="button"
+                onClick={() => void openVault()}
+                className="px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0"
+                style={{
+                  color: vaultUnlocked ? 'var(--st-success)' : 'var(--st-primary)',
+                  borderColor: vaultUnlocked ? 'rgba(34, 197, 94, 0.35)' : 'var(--st-private-border)',
+                  backgroundColor: vaultUnlocked ? 'rgba(34, 197, 94, 0.08)' : 'var(--st-primary-container)',
+                }}
+              >
+                {vaultUnlocked ? 'Unlocked' : 'Unlock'}
+              </button>
+            </div>
+
+            {/* Access Protection */}
+            <section className="space-y-2">
+              <div className="text-xs font-semibold text-[var(--st-text-muted)] px-0.5">Access Protection</div>
+              <div className="st-card rounded-2xl divide-y divide-[var(--st-border)]">
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">Lock Private Tabs</div>
+                    <div className="text-xs text-[var(--st-text-muted)]">Require fingerprint or face unlock</div>
+                  </div>
+                  <StitchSwitch
+                    checked={Boolean(settings.privacy.biometricPrivateLock)}
+                    onChange={async (v) => {
+                      const updated = await window.priva.settings.update({
+                        privacy: { ...settings.privacy, biometricPrivateLock: v },
+                      });
+                      setSettings(updated);
+                    }}
+                    label="Lock Private Tabs"
+                  />
+                </div>
+              </div>
+            </section>
+
+            {vaultUnlocked && (
               <>
                 <form
                   onSubmit={(e) => {
@@ -1339,85 +1630,114 @@ export const StitchMobileApp: React.FC = () => {
                     setVaultCreds(next);
                     localStorage.setItem('priva.vault.credentials.v1', JSON.stringify(next));
                     setVaultSite(''); setVaultUser(''); setVaultPass('');
+                    showToast('Saved to local vault');
                   }}
                   className="st-card rounded-2xl p-3.5 space-y-2"
                 >
                   <input type="text" value={vaultSite} onChange={(e) => setVaultSite(e.target.value)} placeholder="Website (e.g. github.com)" className="w-full px-3 py-2 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs" />
                   <input type="text" value={vaultUser} onChange={(e) => setVaultUser(e.target.value)} placeholder="Username / Email" className="w-full px-3 py-2 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs" />
                   <input type="password" value={vaultPass} onChange={(e) => setVaultPass(e.target.value)} placeholder="Password" className="w-full px-3 py-2 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs" />
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold">Save to Local Vault</button>
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-[#8B5CF6] text-[#0A0A0D] text-xs font-semibold">Save to Local Vault</button>
                 </form>
-                <div className="space-y-2">
-                  {vaultCreds.map((c) => {
-                    const shown = revealedIds.has(c.id);
-                    return (
-                      <div key={c.id} className="st-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold truncate">{c.site}</p>
-                          <p className="text-[11px] text-[var(--st-text-muted)] truncate">{c.username}</p>
-                          <p className="text-xs font-mono mt-0.5">{shown ? c.password : '••••••••••••'}</p>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <button type="button" onClick={() => setRevealedIds((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })} className="p-2 rounded-lg st-card"><Eye className="w-3.5 h-3.5" /></button>
-                          <button type="button" onClick={() => { void navigator.clipboard?.writeText(c.password); showToast('Password copied'); }} className="p-2 rounded-lg st-card"><Copy className="w-3.5 h-3.5" /></button>
-                          <button type="button" onClick={() => { const next = vaultCreds.filter((x) => x.id !== c.id); setVaultCreds(next); localStorage.setItem('priva.vault.credentials.v1', JSON.stringify(next)); }} className="p-2 rounded-lg st-card text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+
+                <section className="space-y-2">
+                  <div className="text-xs font-semibold text-[var(--st-text-muted)] px-0.5">Passwords &amp; Passkeys</div>
+                  {vaultCreds.length === 0 ? (
+                    <div className="st-card rounded-2xl p-4 text-center text-xs text-[var(--st-text-muted)]">
+                      No saved credentials yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {vaultCreds.map((c) => {
+                        const shown = revealedIds.has(c.id);
+                        return (
+                          <div key={c.id} className="st-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold truncate">{c.site} · {c.username || 'Account'}</p>
+                              <p className="text-xs st-mono text-[var(--st-text-muted)] mt-0.5">{shown ? c.password : '••••••••••••'}</p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button type="button" onClick={() => setRevealedIds((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })} className="p-2 rounded-lg st-card"><Eye className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => { void navigator.clipboard?.writeText(c.password); showToast('Password copied'); }} className="p-2 rounded-lg st-card"><Copy className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => { const next = vaultCreds.filter((x) => x.id !== c.id); setVaultCreds(next); localStorage.setItem('priva.vault.credentials.v1', JSON.stringify(next)); }} className="p-2 rounded-lg st-card text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
               </>
             )}
           </main>
         </div>
       )}
 
-      {/* 7. OFFLINE READING ARCHIVE VIEW */}
+      {/* 7. OFFLINE READING ARCHIVE VIEW (Stitch 19) */}
       {view === 'offline' && (
         <div className="flex-1 min-h-0 flex flex-col st-fade-in">
-          {renderSubpageHeader('Offline Reading Archive', 'Saved .mht web snapshots')}
-          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll p-4 space-y-3">
-            {isExternal && isNative && (
-              <button
-                type="button"
-                onClick={async () => {
-                  const res = await PrivaNativeBrowser.saveOfflineSnapshot({
-                    tabId: activeTab?.id,
-                    url: activeUrl,
-                    title: activeTab?.title || currentHost || 'Saved Page',
-                  });
-                  if (res.saved) {
-                    showToast('Snapshot saved offline');
-                    const { items } = await PrivaNativeBrowser.listOfflineArchives();
-                    setOfflineItems(items);
-                  }
-                }}
-                className="w-full py-3 rounded-2xl bg-[#7C3AED] text-white text-xs font-semibold"
-              >
-                Save Current Page Offline
-              </button>
-            )}
+          <StitchHeader
+            title="Offline Reading"
+            subtitle="Saved Page Archive"
+            onBack={() => setView(isExternal ? 'browser' : 'home')}
+            onHome={() => setView('home')}
+            rightSlot={
+              isExternal && isNative ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await PrivaNativeBrowser.saveOfflineSnapshot({
+                      tabId: activeTab?.id,
+                      url: activeUrl,
+                      title: activeTab?.title || currentHost || 'Saved Page',
+                    });
+                    if (res.saved) {
+                      showToast('Snapshot saved offline');
+                      const { items } = await PrivaNativeBrowser.listOfflineArchives();
+                      setOfflineItems(items);
+                    }
+                  }}
+                  className="h-9 px-3.5 rounded-full bg-[#8B5CF6] text-[#0A0A0D] text-xs font-semibold mobile-touch"
+                >
+                  Save Page
+                </button>
+              ) : null
+            }
+          />
+          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-3">
             {offlineItems.length === 0 ? (
               <div className="st-card rounded-2xl p-6 text-center text-xs text-[var(--st-text-muted)]">
-                No offline snapshots yet. Open any webpage and tap Save Current Page Offline.
+                No offline snapshots yet. Open any webpage and tap Save Page.
               </div>
             ) : (
               offlineItems.map((it) => (
-                <div key={it.id} className="st-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                  <button type="button" onClick={() => void navigateTo(`file://${it.path}`)} className="min-w-0 flex-1 text-left">
-                    <p className="text-xs font-semibold truncate">{it.title}</p>
-                    <p className="text-[11px] text-[var(--st-text-muted)] truncate">{it.url}</p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await PrivaNativeBrowser.deleteOfflineArchive({ id: it.id });
-                      setOfflineItems((p) => p.filter((x) => x.id !== it.id));
-                    }}
-                    className="p-2 rounded-lg text-red-400"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                <div key={it.id} className="st-card rounded-2xl p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] st-mono text-[#8B5CF6] truncate">{getHostnameSafe(it.url) || it.url}</div>
+                      <p className="text-sm font-semibold mt-0.5 line-clamp-2">{it.title}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await PrivaNativeBrowser.deleteOfflineArchive({ id: it.id });
+                        setOfflineItems((p) => p.filter((x) => x.id !== it.id));
+                      }}
+                      className="p-2 rounded-lg text-[var(--st-text-muted)] hover:text-red-400"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-[var(--st-border)] text-xs">
+                    <span className="text-emerald-400 font-medium">Offline Ready</span>
+                    <button
+                      type="button"
+                      onClick={() => void navigateTo(`file://${it.path}`)}
+                      className="font-semibold text-[#8B5CF6]"
+                    >
+                      Read Now
+                    </button>
+                  </div>
                 </div>
               ))
             )}
@@ -1445,10 +1765,10 @@ export const StitchMobileApp: React.FC = () => {
                   void fetchSuggestions(e.target.value);
                 }}
                 placeholder="Search or enter URL..."
-                className="flex-1 px-3 py-2.5 rounded-xl bg-[var(--st-surface)] border border-purple-500/50 text-sm focus:outline-none"
+                className="flex-1 px-3 py-2.5 rounded-xl bg-[var(--st-surface)] border border-[#8B5CF6]/50 text-sm focus:outline-none"
                 enterKeyHint="go"
               />
-              <button type="submit" className="px-3.5 py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold">Go</button>
+              <button type="submit" className="px-3.5 py-2.5 rounded-xl bg-[#8B5CF6] text-white text-xs font-semibold">Go</button>
             </form>
             {suggestions.length > 0 && (
               <div className="divide-y divide-[var(--st-border)] max-h-56 overflow-y-auto">
@@ -1469,7 +1789,7 @@ export const StitchMobileApp: React.FC = () => {
           <div className="st-rgb-frame w-full max-w-md" onClick={(e) => e.stopPropagation()}>
             <div className="rounded-[14.5px] bg-[var(--st-surface-low)] p-4 space-y-3">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="px-2 py-0.5 rounded-full bg-purple-600/20 text-purple-300 border border-purple-500/30 font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-[#1E1438] text-[#DDD6FE] border border-[#433175] font-semibold">
                   Zero-Cookie Peek
                 </span>
                 <button type="button" onClick={() => setPeekTarget(null)}><X className="w-4 h-4" /></button>
@@ -1483,7 +1803,7 @@ export const StitchMobileApp: React.FC = () => {
               </div>
               <p className="text-xs text-[var(--st-text-muted)]">{peekTarget.description}</p>
               <div className="flex gap-2">
-                <button type="button" onClick={() => { const u = peekTarget.url; setPeekTarget(null); void navigateTo(u); }} className="flex-1 py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold">Open Tab</button>
+                <button type="button" onClick={() => { const u = peekTarget.url; setPeekTarget(null); void navigateTo(u); }} className="flex-1 py-2.5 rounded-xl bg-[#8B5CF6] text-white text-xs font-semibold">Open Tab</button>
                 <button type="button" onClick={() => { const u = peekTarget.url; setPeekTarget(null); void navigateTo(u, true); }} className="flex-1 py-2.5 rounded-xl st-card text-xs font-semibold">Private</button>
                 <button type="button" onClick={() => { void navigator.clipboard?.writeText(peekTarget.url); setPeekTarget(null); showToast('URL copied'); }} className="px-3 py-2.5 rounded-xl st-card text-xs font-semibold">Copy</button>
               </div>
@@ -1497,10 +1817,10 @@ export const StitchMobileApp: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-[var(--st-surface)] flex items-center justify-center p-6">
           <div className="st-rgb-frame w-full max-w-sm">
             <div className="rounded-[14.5px] bg-[var(--st-surface-low)] p-6 text-center space-y-3">
-              <EyeOff className="w-10 h-10 text-purple-400 mx-auto" />
+              <EyeOff className="w-10 h-10 text-[#8B5CF6] mx-auto" />
               <h2 className="text-base font-bold">Privacy Veil Active</h2>
               <p className="text-xs text-[var(--st-text-muted)]">Your active tab is hidden locally.</p>
-              <button type="button" onClick={() => setPrivacyVeilActive(false)} className="w-full py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold">
+              <button type="button" onClick={() => setPrivacyVeilActive(false)} className="w-full py-2.5 rounded-xl bg-[#8B5CF6] text-white text-xs font-semibold">
                 Tap to Reveal
               </button>
             </div>
@@ -1526,7 +1846,7 @@ export const StitchMobileApp: React.FC = () => {
                   type="button"
                   onClick={() => setDownloadDir(dir)}
                   className={`py-2 rounded-xl text-xs font-semibold border capitalize ${
-                    downloadDir === dir ? 'bg-[#7C3AED] border-purple-500 text-white' : 'st-card'
+                    downloadDir === dir ? 'bg-[#8B5CF6] border-[#8B5CF6] text-[#0A0A0D]' : 'st-card'
                   }`}
                 >
                   {dir}
@@ -1551,7 +1871,7 @@ export const StitchMobileApp: React.FC = () => {
                     showToast('Download started');
                   }
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-[#8B5CF6] text-white text-xs font-semibold"
               >
                 Save
               </button>
@@ -1561,11 +1881,12 @@ export const StitchMobileApp: React.FC = () => {
       )}
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full st-card border-purple-500/40 text-xs font-medium shadow-xl">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full st-card border-[#8B5CF6]/40 text-xs font-medium shadow-xl">
           {toast}
         </div>
       )}
 
+      <FireSweepOverlay active={fireSweep} />
       {readerOpen && (
         <ReaderOverlay article={readerArticle} isLoading={readerLoading} onClose={() => setReaderOpen(false)} />
       )}

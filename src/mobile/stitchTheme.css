@@ -1,24 +1,37 @@
-/* Stitch Obsidian Glass Design System (Offline-first, AMOLED/Dark/Light) */
+/* PRIVA Android — AMOLED Obsidian (Stitch Design System) */
 :root {
-  --st-surface: #09090b;
-  --st-surface-low: #111116;
-  --st-surface-card: #16161d;
+  --st-surface: #0b0b0f;
+  --st-surface-low: #121218;
+  --st-surface-card: #16161e;
   --st-surface-high: #1e1e28;
-  --st-text: #fafafa;
+  --st-text: #f5f5f7;
   --st-text-muted: #a1a1aa;
-  --st-border: rgba(255, 255, 255, 0.09);
-  --st-border-strong: rgba(168, 85, 247, 0.35);
+  --st-text-subtle: #8e8e9b;
+  --st-border: #24242b;
+  --st-outline: #424250;
   --st-primary: #8b5cf6;
   --st-primary-deep: #7c3aed;
-  --st-primary-soft: rgba(139, 92, 246, 0.16);
+  --st-primary-container: #1e1438;
+  --st-on-primary-container: #ddd6fe;
+  --st-secondary: #b59eff;
+  --st-private-surface: #100b1c;
+  --st-private-container: #1b1430;
+  --st-private-border: #433175;
+  --st-success: #22c55e;
+  --st-error: #ef4444;
+  --st-error-container: #2b0b0e;
+  --st-on-error-container: #fca5a5;
 }
 
 html.amoled {
   --st-surface: #000000;
-  --st-surface-low: #08080b;
-  --st-surface-card: #101015;
-  --st-surface-high: #181820;
-  --st-border: rgba(255, 255, 255, 0.08);
+  --st-surface-low: #0a0a0d;
+  --st-surface-card: #111115;
+  --st-surface-high: #1a1a24;
+  --st-text: #f5f5f7;
+  --st-text-muted: #a1a1aa;
+  --st-text-subtle: #8e8e9b;
+  --st-border: #24242b;
 }
 
 html.light {
@@ -28,13 +41,84 @@ html.light {
   --st-surface-high: #e2e8f0;
   --st-text: #0f172a;
   --st-text-muted: #475569;
-  --st-border: rgba(15, 23, 42, 0.1);
-  --st-border-strong: rgba(124, 58, 237, 0.35);
+  --st-text-subtle: #64748b;
+  --st-border: rgba(15, 23, 42, 0.12);
+  --st-primary-container: rgba(139, 92, 246, 0.12);
+  --st-on-primary-container: #5b21b6;
+  --st-private-surface: #f5f3ff;
+  --st-private-container: #ede9fe;
+  --st-private-border: rgba(124, 58, 237, 0.3);
+  --st-error-container: #fef2f2;
+  --st-on-error-container: #dc2626;
+}
+
+@keyframes st-cascade-in {
+  0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes st-rgb-flow {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
+}
+
+@keyframes st-voice-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(165, 243, 252, 0.45); transform: scale(1); }
+  50% { box-shadow: 0 0 0 6px rgba(251, 207, 232, 0); transform: scale(1.05); }
+}
+
+@keyframes st-fire-flicker {
+  0%, 100% { transform: scale(1) rotate(-2deg) translateY(0); filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.75)); }
+  25% { transform: scale(1.1, 1.18) rotate(3deg) translateY(-1.5px); filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)); }
+  50% { transform: scale(0.96, 1.08) rotate(-3deg) translateY(-0.5px); filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8)); }
+  75% { transform: scale(1.08, 1.14) rotate(2deg) translateY(-1px); filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.85)); }
+}
+
+@keyframes st-ember-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+  50% { box-shadow: 0 0 16px 2px rgba(249, 115, 22, 0.38); }
+}
+
+@keyframes st-fire-sweep {
+  0% { transform: translateY(105%) scaleY(1.1); opacity: 0.95; }
+  45% { transform: translateY(0%) scaleY(1.25); opacity: 1; }
+  80% { transform: translateY(-35%) scaleY(1.1); opacity: 0.95; }
+  100% { transform: translateY(-115%) scaleY(1); opacity: 0; }
+}
+
+@keyframes st-liquid-sheen {
+  0%, 100% { transform: translateX(-100%); opacity: 0; }
+  50% { transform: translateX(100%); opacity: 0.16; }
+}
+
+.st-fade-in {
+  animation: st-cascade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.st-cascade-1 { animation: st-cascade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both; }
+.st-cascade-2 { animation: st-cascade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 65ms both; }
+.st-cascade-3 { animation: st-cascade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both; }
+.st-cascade-4 { animation: st-cascade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 135ms both; }
+
+/* Prevent desktop serif display font from leaking into Stitch Mobile headings */
+#root main h1,
+#root main h2 {
+  font-family: 'InterVariable', 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.st-voice-pulse {
+  animation: st-voice-pulse 2.2s ease-in-out infinite;
+}
+
+.st-search-glow {
+  transition: box-shadow 220ms ease, border-color 220ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.st-search-glow:focus-within {
+  border-color: rgba(165, 243, 252, 0.65);
+  box-shadow: 0 0 0 3px rgba(165, 243, 252, 0.25), 0 6px 20px -4px rgba(139, 92, 246, 0.35);
 }
 
 .st-rgb-bar {
@@ -52,27 +136,113 @@ html.light {
   box-shadow: 0 0 24px -4px rgba(165, 243, 252, 0.25), 0 0 28px -6px rgba(251, 207, 232, 0.2);
 }
 
+/* Stitch AMOLED Obsidian Surface Card (1px hairline border, no heavy gradients) */
 .st-card {
-  background: var(--st-surface-card);
+  background: var(--st-surface-low);
   border: 1px solid var(--st-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .st-tile {
-  background: linear-gradient(180deg, var(--st-surface-high), var(--st-surface-low));
+  position: relative;
+  overflow: hidden;
+  background: var(--st-surface-low);
   border: 1px solid var(--st-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 140ms cubic-bezier(0.2, 0, 0, 1), border-color 140ms ease, background-color 140ms ease;
+}
+
+.st-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(165, 243, 252, 0.2) 42%, rgba(221, 214, 254, 0.24) 52%, rgba(251, 207, 232, 0.18) 62%, transparent 78%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+.st-tile:active {
+  transform: scale(0.96);
+  border-color: var(--st-primary);
+}
+
+.st-tile:hover::after,
+.st-tile:active::after {
+  animation: st-liquid-sheen 800ms ease-out;
+}
+
+/* Stitch 3D Light-RGB Switch */
+.st-rgb-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 9999px;
+  padding: 3px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #1b1b24, #121218);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: background 240ms ease, box-shadow 240ms ease, border-color 240ms ease;
+}
+
+html.light .st-rgb-switch[aria-checked="false"] {
+  background: linear-gradient(180deg, #cbd5e1, #e2e8f0);
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.15);
+}
+
+.st-rgb-switch[aria-checked="true"] {
+  background: linear-gradient(120deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+  background-size: 200% 200%;
+  animation: st-rgb-flow 4s linear infinite;
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.55),
+    0 2px 12px -2px rgba(165, 243, 252, 0.5),
+    0 2px 14px -2px rgba(251, 207, 232, 0.45);
+}
+
+.st-rgb-switch-thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, #ffffff 0%, #e4e4ef 60%, #c7c7d6 100%);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.48),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.95);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: translateX(0);
+}
+
+.st-rgb-switch[aria-checked="true"] .st-rgb-switch-thumb {
+  transform: translateX(20px);
+}
+
+/* Fire / Panic Wipe */
+.st-fire-icon {
+  animation: st-fire-flicker 1.9s ease-in-out infinite;
+  transform-origin: center bottom;
 }
 
 .st-panic-btn {
-  box-shadow: 0 0 14px 1px rgba(249, 115, 22, 0.28);
+  animation: st-ember-pulse 2.4s ease-in-out infinite;
 }
 
-.st-fade-in {
-  animation: st-fade 160ms ease-out;
+.st-fire-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    rgba(255, 237, 213, 0.95) 0%,
+    rgba(249, 115, 22, 0.92) 30%,
+    rgba(239, 68, 68, 0.85) 60%,
+    rgba(139, 92, 246, 0.45) 85%,
+    transparent 100%
+  );
+  animation: st-fire-sweep 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes st-fade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+.st-mono {
+  font-family: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
