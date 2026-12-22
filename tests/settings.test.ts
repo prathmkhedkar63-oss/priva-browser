@@ -15,7 +15,7 @@ describe('Settings, Search Engines, & DNS Providers', () => {
     expect(DEFAULT_SETTINGS.privacy.thirdPartyCookieBlocking).toBe(true);
     expect(DEFAULT_SETTINGS.privacy.webrtcPolicy).toBe('disable_non_proxied_udp');
     expect(DEFAULT_SETTINGS.security.preferHttps).toBe(true);
-    expect(DEFAULT_SETTINGS.appearance.accentColor).toBe('#7C3AED');
+    expect(DEFAULT_SETTINGS.appearance.accentColor).toBe('#0A84FF');
     expect(DEFAULT_SETTINGS.player).toEqual({
       defaultSpeed: 1,
       autoplay: false,

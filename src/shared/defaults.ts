@@ -139,11 +139,11 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
   },
   appearance: {
     theme: 'dark',
-    accentColor: '#7C3AED',
+    accentColor: '#0A84FF',
     showBookmarkBar: true,
     showSidebar: true,
     compactMode: false,
-    wallpaper: 'aurora',
+    wallpaper: 'obsidian',
     tabLayout: 'horizontal',
     omniboxPosition: 'auto',
     forceDarkSites: false,

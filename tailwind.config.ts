@@ -11,6 +11,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        purple: {
+          50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#8cc4ff', 400: '#5aa9ff',
+          500: '#0a84ff', 600: '#0a84ff', 700: '#0770dd', 800: '#0a5bb5', 900: '#0b4688', 950: '#082f5c',
+        },
+        violet: {
+          50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#8cc4ff', 400: '#5aa9ff',
+          500: '#0a84ff', 600: '#0a84ff', 700: '#0770dd', 800: '#0a5bb5', 900: '#0b4688', 950: '#082f5c',
+        },
+        fuchsia: {
+          50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#8cc4ff', 400: '#5aa9ff',
+          500: '#0a84ff', 600: '#0a84ff', 700: '#0770dd', 800: '#0a5bb5', 900: '#0b4688', 950: '#082f5c',
+        },
         priva: {
           purple: 'var(--priva-accent)',
           violet: 'var(--priva-accent-hover)',

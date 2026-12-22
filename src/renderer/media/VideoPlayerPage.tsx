@@ -184,7 +184,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
         {/* Header */}
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#A855F7] flex items-center justify-center shadow-[0_0_24px_rgba(124,58,237,0.4)]">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0A84FF] to-[#5AA9FF] flex items-center justify-center shadow-[0_0_24px_rgba(10,132,255,0.4)]">
               <Film className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -201,7 +201,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
             <button
               type="button"
               onClick={handlePickLocalVideo}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-medium transition-colors shadow-lg shadow-purple-950/40"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-medium transition-colors shadow-lg shadow-purple-950/40"
             >
               <FolderOpen className="w-4 h-4" />
               Open Local Video
@@ -212,7 +212,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
               onClick={handlePickSubtitles}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200 text-xs font-medium transition-colors"
             >
-              <Subtitles className="w-4 h-4 text-[#A855F7]" />
+              <Subtitles className="w-4 h-4 text-[#5AA9FF]" />
               Load Subtitles (.vtt/.srt)
             </button>
           </div>
@@ -220,7 +220,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
 
         {/* URL Input Bar */}
         <form onSubmit={handleLoadUrl} className="space-y-1.5">
-          <div className="flex items-center gap-2 bg-zinc-900/90 border border-white/10 focus-within:border-[#A855F7]/70 rounded-xl px-3.5 py-2 transition-colors">
+          <div className="flex items-center gap-2 bg-zinc-900/90 border border-white/10 focus-within:border-[#5AA9FF]/70 rounded-xl px-3.5 py-2 transition-colors">
             <Link2 className="w-4 h-4 text-zinc-400 shrink-0" />
             <input
               type="text"
@@ -234,7 +234,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
             />
             <button
               type="submit"
-              className="px-3.5 py-1.5 rounded-lg bg-[#7C3AED]/90 hover:bg-[#A855F7] text-white text-xs font-medium transition-colors"
+              className="px-3.5 py-1.5 rounded-lg bg-[#0A84FF]/90 hover:bg-[#5AA9FF] text-white text-xs font-medium transition-colors"
             >
               Load Stream
             </button>
@@ -254,8 +254,8 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
           />
         ) : (
           <div className="w-full aspect-video max-h-[60vh] rounded-2xl border border-dashed border-white/15 bg-zinc-950/80 flex flex-col items-center justify-center p-8 text-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#7C3AED]/15 border border-[#A855F7]/30 flex items-center justify-center">
-              <PlayCircle className="w-8 h-8 text-[#A855F7]" />
+            <div className="w-16 h-16 rounded-2xl bg-[#0A84FF]/15 border border-[#5AA9FF]/30 flex items-center justify-center">
+              <PlayCircle className="w-8 h-8 text-[#5AA9FF]" />
             </div>
             <div className="space-y-1 max-w-md">
               <h2 className="text-base font-medium text-zinc-100">
@@ -269,7 +269,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
             <button
               type="button"
               onClick={handlePickLocalVideo}
-              className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-medium transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-medium transition-colors"
             >
               Choose Video File
             </button>
@@ -282,7 +282,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
           <section className="rounded-2xl bg-zinc-900/60 border border-white/10 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                <History className="w-3.5 h-3.5 text-[#A855F7]" />
+                <History className="w-3.5 h-3.5 text-[#5AA9FF]" />
                 Recent Playback
               </div>
               {recentItems.length > 0 && (
@@ -310,7 +310,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
                       onClick={() => openMedia(item)}
                       className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 ${
                         activeMedia?.url === item.url
-                          ? 'bg-[#7C3AED]/25 border border-[#A855F7]/40 text-white'
+                          ? 'bg-[#0A84FF]/25 border border-[#5AA9FF]/40 text-white'
                           : 'bg-zinc-950/60 hover:bg-zinc-800/80 text-zinc-300 border border-transparent'
                       }`}
                     >
@@ -339,7 +339,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
               ))}
             </div>
             <div className="pt-2 border-t border-white/10 flex items-center gap-2 text-[11px] text-zinc-400">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#A855F7] shrink-0" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#5AA9FF] shrink-0" />
               <span>
                 Plays standard HTML5 &amp; local media locally. DRM-protected streams are never bypassed.
               </span>

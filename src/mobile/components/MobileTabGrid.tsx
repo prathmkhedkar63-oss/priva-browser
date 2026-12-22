@@ -101,7 +101,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                 onClick={() => setTabFilter(filterId)}
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize mobile-touch transition-colors ${
                   tabFilter === filterId
-                    ? 'bg-[#7C3AED] text-white'
+                    ? 'bg-[#0A84FF] text-white'
                     : 'bg-[var(--priva-surface)] border border-[var(--priva-border)] text-[var(--priva-text-muted)]'
                 }`}
               >
@@ -213,7 +213,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
           <button
             type="button"
             onClick={() => onCreateTab(true)}
-            className="flex-1 py-3 px-3 rounded-2xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-1.5 mobile-touch"
+            className="flex-1 py-3 px-3 rounded-2xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5 mobile-touch"
           >
             <EyeOff className="w-4 h-4" />
             <span>Private</span>

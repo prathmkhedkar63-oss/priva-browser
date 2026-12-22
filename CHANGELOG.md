@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3
+- **Clean UI**: neutral flat look - blue system accent instead of purple, no gradient text/glows/decorative blur, tighter radii, calmer labels, thin neutral scrollbars, flat default wallpaper. Existing purple accent setting is migrated automatically.
+- Fix: page-script ad-hiding tests now match the faster grouped selector scan.
+
 ## 1.7.2
 - Smooth UI animations (tab open, popups, staggered cards, hover lift), reduced-motion aware.
 - **Themes tab** (Settings): clean theme cards, 12 solid colours + custom picker, 10 gradients, 10 nature photos (incl. Machapuchare, from Wikimedia Commons) and your own gallery photo as New Tab wallpaper.

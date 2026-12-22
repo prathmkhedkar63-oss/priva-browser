@@ -296,9 +296,9 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
 
     const pts = pendingCrop.corners;
     ctx.save();
-    ctx.strokeStyle = '#A855F7';
+    ctx.strokeStyle = '#5AA9FF';
     ctx.lineWidth = Math.max(3, Math.round(src.width / 180));
-    ctx.fillStyle = 'rgba(124, 58, 237, 0.16)';
+    ctx.fillStyle = 'rgba(10,132,255, 0.16)';
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -310,7 +310,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
     pts.forEach((p) => {
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#7C3AED';
+      ctx.fillStyle = '#0A84FF';
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#FAFAFA';
@@ -768,7 +768,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
               }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
                 tool === item.id
-                  ? 'bg-[#7C3AED] text-white shadow-sm'
+                  ? 'bg-[#0A84FF] text-white shadow-sm'
                   : 'text-[var(--priva-text-muted)] hover:text-[var(--priva-text)]'
               }`}
             >
@@ -842,7 +842,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       onClick={() => setScanFilter(f.id)}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
                         scanFilter === f.id
-                          ? 'bg-[#7C3AED] text-white'
+                          ? 'bg-[#0A84FF] text-white'
                           : 'bg-[var(--priva-bg)] border border-[var(--priva-border)] text-[var(--priva-text-muted)]'
                       }`}
                     >
@@ -894,7 +894,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       type="button"
                       disabled={busy}
                       onClick={() => void handleConfirmDewarp()}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#7C3AED] text-white"
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#0A84FF] text-white"
                     >
                       Dewarp &amp; Add Page
                     </button>
@@ -1008,7 +1008,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                   type="button"
                   disabled={busy}
                   onClick={() => void handleScanExport()}
-                  className="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Save {scanList.length}-Page Searchable PDF
@@ -1030,7 +1030,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                     type="button"
                     disabled={busy}
                     onClick={() => void handleScrub()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold disabled:opacity-50"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Scrub &amp; Save Clean PDF
@@ -1130,7 +1130,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                   type="button"
                   disabled={busy || mergeList.length < 2}
                   onClick={() => void handleMergeExport()}
-                  className="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="w-full py-2.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Merge {mergeList.length} PDFs &amp; Save
@@ -1160,7 +1160,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                     type="button"
                     disabled={busy}
                     onClick={() => void handleSplitExport()}
-                    className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center gap-1.5"
                   >
                     <Scissors className="w-3.5 h-3.5" />
                     Extract PDF
@@ -1196,7 +1196,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                     type="button"
                     disabled={busy}
                     onClick={() => void handleOrganizeExport()}
-                    className="px-3.5 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Save Edited PDF
@@ -1335,7 +1335,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                   type="button"
                   disabled={busy}
                   onClick={() => void handleImagesToPdfExport()}
-                  className="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Convert {imageList.length} Image(s) to PDF
@@ -1373,7 +1373,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       onClick={() => setCompressionPreset(p.id)}
                       className={`py-2 rounded-xl text-xs font-semibold border transition-colors ${
                         compressionPreset === p.id
-                          ? 'bg-[#7C3AED] border-purple-400 text-white'
+                          ? 'bg-[#0A84FF] border-purple-400 text-white'
                           : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
                       }`}
                     >
@@ -1386,7 +1386,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                   type="button"
                   disabled={busy}
                   onClick={() => void handleCompressExport()}
-                  className="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="w-full py-2.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
                   Compress &amp; Save PDF
@@ -1461,7 +1461,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSignExport()}
-                  className="w-full py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <PenTool className="w-3.5 h-3.5" />
                   Sign &amp; Save PDF
@@ -1493,7 +1493,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                       type="checkbox"
                       checked={addPageNums}
                       onChange={(e) => setAddPageNums(e.target.checked)}
-                      className="accent-[#7C3AED]"
+                      className="accent-[#0A84FF]"
                     />
                     Stamp &ldquo;Page X of Y&rdquo; footer numbers
                   </label>
@@ -1503,7 +1503,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                   type="button"
                   disabled={busy}
                   onClick={() => void handleWatermarkExport()}
-                  className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold flex items-center gap-1.5"
                 >
                   <Stamp className="w-3.5 h-3.5" />
                   Stamp &amp; Save PDF
@@ -1528,7 +1528,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
               className="w-full px-3 py-2 rounded-xl bg-[var(--priva-bg)] border border-[var(--priva-border)] text-xs focus:outline-none focus:border-purple-500"
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <label className="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold cursor-pointer">
+              <label className="flex items-center justify-center gap-2 p-3.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold cursor-pointer">
                 <Lock className="w-4 h-4" />
                 <span>Lock PDF → .priva</span>
                 <input
@@ -1611,7 +1611,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ initialTool, activeUrl }) =>
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     Print / Save PDF

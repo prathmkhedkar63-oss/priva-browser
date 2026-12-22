@@ -359,7 +359,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                     onClick={() => void handleToggleSiteShields()}
                     className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
                       shieldsOn
-                        ? 'bg-[#7C3AED] text-white'
+                        ? 'bg-[#0A84FF] text-white'
                         : 'bg-[var(--priva-surface-elevated)] text-[var(--priva-text-muted)]'
                     }`}
                   >

@@ -517,13 +517,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-block w-2 h-2 rounded-full bg-[#A855F7] shadow-[0_0_10px_#A855F7]" />
+          <span className="inline-block w-2 h-2 rounded-full bg-[#5AA9FF] shadow-[0_0_10px_#5AA9FF]" />
           <span className="text-sm font-medium text-zinc-100 truncate">
             {title || 'PRIVA Media Player'}
           </span>
         </div>
         {resumedFrom !== null && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-[#7C3AED]/30 border border-[#A855F7]/40 text-purple-200">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-[#0A84FF]/30 border border-[#5AA9FF]/40 text-purple-200">
             Resumed from {formatTime(resumedFrom)}
           </span>
         )}
@@ -535,7 +535,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           type="button"
           onClick={togglePlay}
           aria-label="Play video"
-          className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#7C3AED]/90 hover:bg-[#A855F7] text-white flex items-center justify-center shadow-[0_0_30px_rgba(124,58,237,0.55)] transition-all hover:scale-105"
+          className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#0A84FF]/90 hover:bg-[#5AA9FF] text-white flex items-center justify-center shadow-[0_0_30px_rgba(10,132,255,0.55)] transition-all hover:scale-105"
         >
           <Play className="w-7 h-7 fill-current ml-0.5" />
         </button>
@@ -544,7 +544,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       {/* Error Overlay */}
       {errorMessage && (
         <div className="absolute inset-0 bg-zinc-950/90 flex flex-col items-center justify-center p-6 text-center gap-3">
-          <AlertCircle className="w-10 h-10 text-[#A855F7]" />
+          <AlertCircle className="w-10 h-10 text-[#5AA9FF]" />
           <p className="text-sm font-medium text-zinc-100 max-w-md">{errorMessage}</p>
         </div>
       )}
@@ -564,7 +564,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   onClick={() => changeSpeed(s)}
                   className={`py-1 rounded-md font-mono transition-colors ${
                     speed === s
-                      ? 'bg-[#7C3AED] text-white'
+                      ? 'bg-[#0A84FF] text-white'
                       : 'bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300'
                   }`}
                 >
@@ -587,7 +587,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                     onClick={() => handleQualitySwitch(q.url)}
                     className={`px-2.5 py-1 rounded-md transition-colors ${
                       activeUrl === q.url
-                        ? 'bg-[#7C3AED] text-white'
+                        ? 'bg-[#0A84FF] text-white'
                         : 'bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300'
                     }`}
                   >
@@ -640,12 +640,12 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           />
           {/* Played progress */}
           <div
-            className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-[#7C3AED] to-[#A855F7] rounded-full pointer-events-none"
+            className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-[#0A84FF] to-[#5AA9FF] rounded-full pointer-events-none"
             style={{ width: `${progressPercent}%` }}
           />
           {/* Scrubber thumb */}
           <div
-            className="absolute w-3.5 h-3.5 -ml-1.5 rounded-full bg-[#A855F7] ring-2 ring-white shadow opacity-0 group-hover/seek:opacity-100 transition-opacity pointer-events-none"
+            className="absolute w-3.5 h-3.5 -ml-1.5 rounded-full bg-[#5AA9FF] ring-2 ring-white shadow opacity-0 group-hover/seek:opacity-100 transition-opacity pointer-events-none"
             style={{ left: `${progressPercent}%` }}
           />
           {/* Hover Time Preview */}
@@ -715,7 +715,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   setIsMuted(next === 0);
                 }}
                 aria-label="Volume"
-                className="w-20 accent-[#A855F7] cursor-pointer h-1"
+                className="w-20 accent-[#5AA9FF] cursor-pointer h-1"
               />
             </div>
 
@@ -731,7 +731,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               type="button"
               onClick={() => stepSpeed(1)}
               title="Cycle playback speed"
-              className="px-2 py-1 rounded-md text-xs font-mono bg-white/10 hover:bg-[#7C3AED]/60 text-zinc-100 transition-colors"
+              className="px-2 py-1 rounded-md text-xs font-mono bg-white/10 hover:bg-[#0A84FF]/60 text-zinc-100 transition-colors"
             >
               {speed}x
             </button>
@@ -747,7 +747,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 !resolvedSubtitleUrl
                   ? 'text-zinc-600 cursor-not-allowed'
                   : showSubtitles
-                    ? 'bg-[#7C3AED]/40 text-[#A855F7]'
+                    ? 'bg-[#0A84FF]/40 text-[#5AA9FF]'
                     : 'hover:bg-white/10 text-zinc-300'
               }`}
             >
@@ -760,7 +760,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               onClick={() => setShowSettingsMenu((v) => !v)}
               aria-label="Player settings"
               className={`p-1.5 rounded-lg transition-colors ${
-                showSettingsMenu ? 'bg-[#7C3AED]/40 text-[#A855F7]' : 'hover:bg-white/10 text-zinc-200'
+                showSettingsMenu ? 'bg-[#0A84FF]/40 text-[#5AA9FF]' : 'hover:bg-white/10 text-zinc-200'
               }`}
             >
               <Settings className="w-4 h-4" />
@@ -773,7 +773,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               aria-label="Picture-in-Picture"
               title="Picture-in-Picture (P)"
               className={`p-1.5 rounded-lg transition-colors ${
-                isPiP ? 'bg-[#7C3AED]/40 text-[#A855F7]' : 'hover:bg-white/10 text-zinc-200'
+                isPiP ? 'bg-[#0A84FF]/40 text-[#5AA9FF]' : 'hover:bg-white/10 text-zinc-200'
               }`}
             >
               <PictureInPicture2 className="w-4 h-4" />

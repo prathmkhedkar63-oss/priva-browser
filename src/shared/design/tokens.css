@@ -7,9 +7,9 @@
 }
 
 :root {
-  --priva-accent: #7c3aed;
-  --priva-accent-hover: #8b5cf6;
-  --priva-accent-soft: rgba(124, 58, 237, 0.14);
+  --priva-accent: #0A84FF;
+  --priva-accent-hover: #409CFF;
+  --priva-accent-soft: rgba(10,132,255, 0.14);
   --priva-bg: #0d0d0f;
   --priva-chrome: #111114;
   --priva-surface: #18181b;
@@ -48,7 +48,7 @@
 }
 
 html.light {
-  --priva-accent-soft: rgba(124, 58, 237, 0.1);
+  --priva-accent-soft: rgba(10,132,255, 0.1);
   --priva-bg: #ffffff;
   --priva-chrome: #f4f4f6;
   --priva-surface: #ffffff;

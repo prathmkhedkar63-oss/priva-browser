@@ -19,7 +19,7 @@ const CLEAN_THEMES: Array<{ id: ThemeMode; label: string; bg: string; fg: string
   { id: 'safari', label: 'Safari Light', bg: '#f5f5f7', fg: '#007aff' },
   { id: 'dark', label: 'Dark', bg: '#0d0d0f', fg: '#a78bfa' },
   { id: 'amoled', label: 'AMOLED Black', bg: '#000000', fg: '#a78bfa' },
-  { id: 'system', label: 'Match System', bg: 'linear-gradient(90deg,#ffffff 50%,#0d0d0f 50%)', fg: '#7c3aed' },
+  { id: 'system', label: 'Match System', bg: 'linear-gradient(90deg,#ffffff 50%,#0d0d0f 50%)', fg: '#0A84FF' },
 ];
 
 const H: React.FC<{ children: React.ReactNode; hint?: string }> = ({ children, hint }) => (

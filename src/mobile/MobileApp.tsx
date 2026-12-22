@@ -246,7 +246,10 @@ export function MobileApp(): React.ReactElement {
       if (appearance.theme === 'safari') {
         root.style.setProperty('--priva-accent', '#007aff');
       } else if (appearance.accentColor) {
-        root.style.setProperty('--priva-accent', appearance.accentColor);
+        root.style.setProperty(
+          '--priva-accent',
+          appearance.accentColor.toLowerCase() === '#7c3aed' ? '#0A84FF' : appearance.accentColor
+        );
       }
 
       const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -1012,7 +1015,7 @@ const fetchSuggestions = (query: string) => {
                 <button
                   type="button"
                   onClick={() => void handleNavigate('priva://privacy')}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#7C3AED] text-white mobile-touch"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0A84FF] text-white mobile-touch"
                 >
                   Privacy Dashboard
                 </button>
@@ -1116,7 +1119,7 @@ const fetchSuggestions = (query: string) => {
               <button
                 type="button"
                 onClick={() => void openExternalUrl(activeUrl)}
-                className="w-full py-3 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 mobile-touch transition-colors"
+                className="w-full py-3 px-4 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-purple-500/20 mobile-touch transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Open in New Tab</span>
@@ -1367,7 +1370,7 @@ const fetchSuggestions = (query: string) => {
         <div className="flex items-center justify-between px-3 py-1.5">
           <div className="flex items-center gap-2 min-w-0">
             <PrivaMicroLogo className="w-5 h-5 shrink-0" />
-            <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#A855F7] to-[#7C3AED] bg-clip-text text-transparent">
+            <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#5AA9FF] to-[#0A84FF] bg-clip-text text-transparent">
               PRIVA
             </span>
             {isPrivate && (
@@ -1694,7 +1697,7 @@ const fetchSuggestions = (query: string) => {
                     onClick={() => void handleToggleSiteShields()}
                     className={`px-3 py-1 rounded-full text-xs font-semibold mobile-touch transition-colors ${
                       siteSettings.shieldsEnabled
-                        ? 'bg-[#7C3AED] text-white'
+                        ? 'bg-[#0A84FF] text-white'
                         : 'bg-[var(--priva-surface-elevated)] text-[var(--priva-text-muted)]'
                     }`}
                   >
@@ -2425,7 +2428,7 @@ const fetchSuggestions = (query: string) => {
                     }
                     className={`py-2 rounded-xl text-xs font-semibold capitalize border mobile-touch ${
                       settings.appearance.theme === t
-                        ? 'bg-[#7C3AED] border-purple-400 text-white'
+                        ? 'bg-[#0A84FF] border-purple-400 text-white'
                         : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
                     }`}
                   >
@@ -2452,7 +2455,7 @@ const fetchSuggestions = (query: string) => {
                     }
                     className={`py-2 rounded-xl text-xs font-semibold border mobile-touch ${
                       settings.general.searchEngine === id
-                        ? 'bg-[#7C3AED] border-purple-400 text-white'
+                        ? 'bg-[#0A84FF] border-purple-400 text-white'
                         : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
                     }`}
                   >
@@ -2470,7 +2473,7 @@ const fetchSuggestions = (query: string) => {
                   appearance: settings.appearance,
                 })
               }
-              className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#A855F7] text-white text-sm font-semibold shadow-lg shadow-purple-500/25 mobile-touch"
+              className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#0A84FF] to-[#5AA9FF] text-white text-sm font-semibold shadow-lg shadow-purple-500/25 mobile-touch"
             >
               Start Browsing
             </button>
@@ -2524,7 +2527,7 @@ const fetchSuggestions = (query: string) => {
                     onClick={() => setDownloadDir(dir)}
                     className={`py-2 rounded-xl text-xs font-semibold capitalize border mobile-touch ${
                       downloadDir === dir
-                        ? 'bg-[#7C3AED] border-purple-400 text-white'
+                        ? 'bg-[#0A84FF] border-purple-400 text-white'
                         : 'bg-[var(--priva-bg)] border-[var(--priva-border)] text-[var(--priva-text-muted)]'
                     }`}
                   >
@@ -2557,7 +2560,7 @@ const fetchSuggestions = (query: string) => {
                     });
                   }
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-[#0A84FF] text-white text-xs font-semibold"
               >
                 Save File
               </button>
@@ -2580,7 +2583,7 @@ const fetchSuggestions = (query: string) => {
                 void window.priva.tabs.create({ url: targetUrl, active: true });
               }
             }}
-            className="px-2.5 py-1 rounded-full bg-[#7C3AED] text-white font-semibold shrink-0"
+            className="px-2.5 py-1 rounded-full bg-[#0A84FF] text-white font-semibold shrink-0"
           >
             Allow Once
           </button>
@@ -2601,7 +2604,7 @@ const fetchSuggestions = (query: string) => {
           <button
             type="button"
             onClick={() => void handleSavePickedElement()}
-            className="px-2.5 py-1 rounded-full bg-[#7C3AED] text-white font-semibold"
+            className="px-2.5 py-1 rounded-full bg-[#0A84FF] text-white font-semibold"
           >
             Save Rule
           </button>

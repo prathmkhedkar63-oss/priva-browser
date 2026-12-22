@@ -273,7 +273,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ activeTabId }) => {
                         key={name}
                         type="button"
                         onClick={() => void updateSettings({ privacy: { ...settings.privacy, ...patch } })}
-                        className="py-1.5 rounded-lg text-[11px] font-semibold bg-[#7C3AED]/15 text-[#A78BFA] hover:bg-[#7C3AED]/30 transition-colors"
+                        className="py-1.5 rounded-lg text-[11px] font-semibold bg-[#0A84FF]/15 text-[#A78BFA] hover:bg-[#0A84FF]/30 transition-colors"
                       >
                         {name}
                       </button>

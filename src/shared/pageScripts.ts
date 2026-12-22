@@ -283,7 +283,7 @@ export function buildElementPickerScript(): string {
     var t=e.target;
     if(!t||t===document.body||t===document.documentElement)return;
     if(prevEl&&prevEl!==t)prevEl.style.outline=prevOutline;
-    if(prevEl!==t){prevEl=t;prevOutline=t.style.outline||'';t.style.outline='2px solid #A855F7';}
+    if(prevEl!==t){prevEl=t;prevOutline=t.style.outline||'';t.style.outline='2px solid #5AA9FF';}
   };
   var onClick=function(e){
     e.preventDefault();e.stopPropagation();

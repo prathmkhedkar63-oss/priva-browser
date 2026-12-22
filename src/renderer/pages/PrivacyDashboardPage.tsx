@@ -118,7 +118,7 @@ export const PrivacyDashboardPage: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#A855F7] flex items-center justify-center shadow-lg shadow-purple-500/20">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0A84FF] to-[#5AA9FF] flex items-center justify-center shadow-lg shadow-purple-500/20">
               <Shield className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -220,7 +220,7 @@ export const PrivacyDashboardPage: React.FC = () => {
                     onClick={() => void handleToggleFilter(list.id, !list.enabled)}
                     className={`px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 transition-colors ${
                       list.enabled
-                        ? 'bg-[#7C3AED] text-white'
+                        ? 'bg-[#0A84FF] text-white'
                         : 'bg-[var(--priva-surface-elevated)] text-[var(--priva-text-muted)]'
                     }`}
                   >
@@ -251,7 +251,7 @@ export const PrivacyDashboardPage: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#7C3AED] hover:bg-[#A855F7] text-white flex items-center justify-center gap-1 transition-colors"
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0A84FF] hover:bg-[#5AA9FF] text-white flex items-center justify-center gap-1 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add
@@ -275,7 +275,7 @@ export const PrivacyDashboardPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleToggleAllowlist(allowOriginInput)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#7C3AED] hover:bg-[#A855F7] text-white transition-colors"
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0A84FF] hover:bg-[#5AA9FF] text-white transition-colors"
                 >
                   Allow
                 </button>
@@ -325,7 +325,7 @@ export const PrivacyDashboardPage: React.FC = () => {
                       onChange={(e) =>
                         setClearOpts((prev) => ({ ...prev, [key]: e.target.checked }))
                       }
-                      className="accent-[#7C3AED]"
+                      className="accent-[#0A84FF]"
                     />
                     <span className="capitalize">{key}</span>
                   </label>

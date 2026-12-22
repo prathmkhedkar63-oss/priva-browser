@@ -167,7 +167,7 @@ body,
 }
 
 .mobile-private-glow {
-  box-shadow: 0 0 16px rgba(168, 85, 247, 0.48);
+  box-shadow: 0 0 16px rgba(90,169,255, 0.48);
 }
 
 .mobile-progress-track {
@@ -183,9 +183,9 @@ body,
 
 .mobile-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--priva-accent, #7c3aed), #a855f7);
+  background: linear-gradient(90deg, var(--priva-accent, #0A84FF), #5AA9FF);
   transition: width 160ms ease-out;
-  box-shadow: 0 0 8px rgba(168, 85, 247, 0.55);
+  box-shadow: 0 0 8px rgba(90,169,255, 0.55);
 }
 
 .mobile-find-bar {

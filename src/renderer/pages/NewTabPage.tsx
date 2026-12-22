@@ -49,12 +49,12 @@ const WALLPAPER_PRESETS: Record<string, { label: string; className: string }> = 
   aurora: {
     label: 'Aurora Violet',
     className:
-      'bg-[radial-gradient(ellipse_at_top,_rgba(124,58,237,0.28)_0%,_rgba(168,85,247,0.12)_38%,_var(--priva-bg)_75%)]',
+      'bg-[radial-gradient(ellipse_at_top,_rgba(10,132,255,0.28)_0%,_rgba(90,169,255,0.12)_38%,_var(--priva-bg)_75%)]',
   },
   nebula: {
     label: 'Deep Nebula',
     className:
-      'bg-[radial-gradient(circle_at_20%_20%,_rgba(168,85,247,0.25),_transparent_45%),radial-gradient(circle_at_80%_75%,_rgba(124,58,237,0.22),_transparent_50%)]',
+      'bg-[radial-gradient(circle_at_20%_20%,_rgba(90,169,255,0.25),_transparent_45%),radial-gradient(circle_at_80%_75%,_rgba(10,132,255,0.22),_transparent_50%)]',
   },
   obsidian: {
     label: 'Obsidian',
@@ -63,7 +63,7 @@ const WALLPAPER_PRESETS: Record<string, { label: string; className: string }> = 
   minimal: {
     label: 'Minimal Glow',
     className:
-      'bg-[linear-gradient(180deg,_rgba(124,58,237,0.12)_0%,_var(--priva-bg)_55%)]',
+      'bg-[linear-gradient(180deg,_rgba(10,132,255,0.12)_0%,_var(--priva-bg)_55%)]',
   },
   lagoon: {
     label: 'Blue Lagoon',
@@ -225,8 +225,8 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
   const cookiesDeg = Math.round(((adsBlocked + trackersBlocked + cookiesBlocked) / safeTotal) * 360);
   const ringBg =
     totalBlocked > 0
-      ? `conic-gradient(#7C3AED 0deg ${adsDeg}deg, #A855F7 ${adsDeg}deg ${trackersDeg}deg, #F59E0B ${trackersDeg}deg ${cookiesDeg}deg, #10B981 ${cookiesDeg}deg 360deg)`
-      : 'conic-gradient(rgba(124,58,237,0.35) 0deg 360deg)';
+      ? `conic-gradient(#0A84FF 0deg ${adsDeg}deg, #5AA9FF ${adsDeg}deg ${trackersDeg}deg, #F59E0B ${trackersDeg}deg ${cookiesDeg}deg, #10B981 ${cookiesDeg}deg 360deg)`
+      : 'conic-gradient(rgba(10,132,255,0.35) 0deg 360deg)';
 
   return (
     <div
@@ -540,7 +540,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
           <img
             src={privaLogo}
             alt="PRIVA"
-            className="w-14 h-14 mx-auto mb-2 drop-shadow-[0_0_20px_rgba(124,58,237,0.45)]"
+            className="w-14 h-14 mx-auto mb-2 drop-shadow-[0_0_20px_rgba(10,132,255,0.45)]"
           />
           <NewTabClock />
         </div>
@@ -595,7 +595,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
           <div className="flex-1 w-full grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 rounded-xl bg-[var(--priva-bg)]/60 border border-[var(--priva-border)]">
               <div className="flex items-center gap-1.5 text-[11px] text-[var(--priva-text-muted)]">
-                <span className="w-2 h-2 rounded-full bg-[#7C3AED]" />
+                <span className="w-2 h-2 rounded-full bg-[#0A84FF]" />
                 <span>Ads</span>
               </div>
               <div className="text-lg font-bold mt-0.5 text-[var(--priva-text)]">{adsBlocked}</div>
@@ -603,7 +603,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
 
             <div className="p-3 rounded-xl bg-[var(--priva-bg)]/60 border border-[var(--priva-border)]">
               <div className="flex items-center gap-1.5 text-[11px] text-[var(--priva-text-muted)]">
-                <span className="w-2 h-2 rounded-full bg-[#A855F7]" />
+                <span className="w-2 h-2 rounded-full bg-[#5AA9FF]" />
                 <span>Trackers</span>
               </div>
               <div className="text-lg font-bold mt-0.5 text-[var(--priva-text)]">{trackersBlocked}</div>

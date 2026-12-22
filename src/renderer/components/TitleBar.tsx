@@ -63,7 +63,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-1.5">
           <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain" />
-          <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#A855F7] to-[#7C3AED] bg-clip-text text-transparent">
+          <span className="text-xs font-bold tracking-wider bg-gradient-to-r from-[#5AA9FF] to-[#0A84FF] bg-clip-text text-transparent">
             PRIVA
           </span>
         </div>

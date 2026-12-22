@@ -157,7 +157,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             type="button"
             onClick={() => setMode('share')}
             className={`py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-              mode === 'share' ? 'bg-[#7C3AED] text-white' : 'text-[var(--priva-text-muted)]'
+              mode === 'share' ? 'bg-[#0A84FF] text-white' : 'text-[var(--priva-text-muted)]'
             }`}
           >
             Share Link
@@ -166,7 +166,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             type="button"
             onClick={() => setMode('scan')}
             className={`py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-              mode === 'scan' ? 'bg-[#7C3AED] text-white' : 'text-[var(--priva-text-muted)]'
+              mode === 'scan' ? 'bg-[#0A84FF] text-white' : 'text-[var(--priva-text-muted)]'
             }`}
           >
             Scan QR
@@ -199,7 +199,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
                 <a
                   href={qrDataUrl}
                   download="priva-qr.png"
-                  className="flex-1 py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 rounded-xl bg-[#0A84FF] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Save PNG</span>
@@ -226,7 +226,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
                       onNavigate(scanResult);
                       onClose();
                     }}
-                    className="w-full py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold"
+                    className="w-full py-2 rounded-xl bg-[#0A84FF] text-white text-xs font-semibold"
                   >
                     Open in PRIVA
                   </button>

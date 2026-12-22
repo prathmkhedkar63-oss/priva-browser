@@ -163,7 +163,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({
             <button
               type="button"
               onClick={() => setShowAdd((p) => !p)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#7C3AED] hover:bg-[#A855F7] text-white transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0A84FF] hover:bg-[#5AA9FF] text-white transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Bookmark
@@ -199,7 +199,7 @@ export const BookmarksPage: React.FC<BookmarksPageProps> = ({
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#7C3AED] hover:bg-[#A855F7] text-white"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0A84FF] hover:bg-[#5AA9FF] text-white"
             >
               Save Bookmark
             </button>

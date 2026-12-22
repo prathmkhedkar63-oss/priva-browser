@@ -81,7 +81,7 @@ body,
 }
 
 .priva-loading-bar {
-  background: linear-gradient(90deg, transparent, var(--priva-accent), #A855F7, transparent);
+  background: linear-gradient(90deg, transparent, var(--priva-accent), #5AA9FF, transparent);
   animation: priva-progress-indeterminate 1.25s var(--priva-ease-standard) infinite;
 }
 
@@ -218,7 +218,7 @@ a:focus-visible {
 .grid > *:nth-child(4) { animation-delay: 0.12s; }
 .grid > *:nth-child(n+5) { animation-delay: 0.16s; }
 a.rounded-xl:hover, a.rounded-2xl:hover, button.rounded-xl:hover, button.rounded-2xl:hover { transform: translateY(-2px); }
-input:focus { box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.35); }
+input:focus { box-shadow: 0 0 0 2px rgba(90,169,255, 0.35); }
 html { scroll-behavior: smooth; }
 
 /* ---- UI polish + perf (v1.7.2) ---- */
@@ -235,7 +235,7 @@ button, [role='button'], a {
     transform 0.1s ease, opacity 0.15s ease;
 }
 button:focus-visible, a:focus-visible, [role='button']:focus-visible, input:focus-visible {
-  outline: 2px solid rgba(168, 85, 247, 0.7);
+  outline: 2px solid rgba(90,169,255, 0.7);
   outline-offset: 2px;
 }
 /* Cheaper blur on phones: heavy backdrop-filter is the main WebView scroll-lag source */
@@ -254,7 +254,7 @@ html.safari body, html.safari button, html.safari input, html.safari select, htm
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif;
   letter-spacing: -0.01em;
 }
-html.safari .bg-purple-600, html.safari .bg-purple-500, html.safari .bg-\[\#7C3AED\] { background-color: var(--priva-accent); }
+html.safari .bg-purple-600, html.safari .bg-purple-500, html.safari .bg-\[\#0A84FF\] { background-color: var(--priva-accent); }
 html.safari .hover\:bg-purple-500:hover, html.safari .hover\:bg-purple-700:hover { background-color: var(--priva-accent-hover); }
 html.safari .text-purple-300, html.safari .text-purple-400, html.safari .text-purple-500 { color: var(--priva-accent); }
 html.safari .border-purple-400, html.safari .border-purple-500 { border-color: var(--priva-accent); }
@@ -265,3 +265,42 @@ html.safari header, html.safari nav, html.safari [class*='bg-[var(--priva-chrome
 }
 html.safari button:not(:disabled):active { transform: scale(0.97); }
 html.safari ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.25); border-radius: 9999px; }
+
+/* ---- Clean UI: flat, neutral, app-like (Chrome/Safari/Edge feel) ---- */
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: var(--priva-accent-soft); }
+/* no gradient text, glows or decorative blur */
+.bg-clip-text.text-transparent {
+  background: none !important;
+  -webkit-text-fill-color: currentColor;
+  color: var(--priva-text);
+}
+[class*='shadow-purple'], [class*='shadow-[0'], [class*='shadow-blue'] { box-shadow: var(--priva-elevation-1) !important; }
+.backdrop-blur-sm:not(.fixed), .backdrop-blur-md:not(.fixed), .backdrop-blur-lg:not(.fixed),
+.backdrop-blur-xl:not(.fixed), .backdrop-blur-2xl:not(.fixed) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* tighter, consistent corner radii */
+.rounded-3xl { border-radius: 16px; }
+.rounded-2xl { border-radius: 12px; }
+.rounded-xl { border-radius: 10px; }
+/* calmer labels */
+.uppercase { letter-spacing: 0.04em; }
+.tracking-widest, .tracking-wider { letter-spacing: 0.04em; }
+/* buttons: flat, readable, 150ms feedback */
+button { font-weight: 500; }
+button:not(:disabled):hover { box-shadow: none; }
+button.bg-purple-600, button.bg-purple-500, button[class*='bg-[#0A84FF]'] { color: #fff; }
+button.bg-purple-600:hover, button.bg-purple-500:hover { filter: brightness(1.08); }
+/* toolbar icon buttons: square, subtle hover fill, no outline */
+.h-11 > div > button, .h-11 > button {
+  border-radius: 8px;
+}
+.h-11 button:not(:disabled):hover { background: var(--priva-surface-elevated); }
+/* inputs: neutral border, accent focus ring */
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--priva-accent); box-shadow: 0 0 0 3px var(--priva-accent-soft); }
+/* thin neutral scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.55); background-clip: content-box; }

@@ -144,7 +144,7 @@ export const DownloadsPage: React.FC = () => {
                   {(dl.state === 'progressing' || dl.state === 'paused') && (
                     <div className="w-full h-1.5 rounded-full bg-[var(--priva-bg)] overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#7C3AED] to-[#A855F7] transition-all"
+                        className="h-full bg-gradient-to-r from-[#0A84FF] to-[#5AA9FF] transition-all"
                         style={{ width: `${percent}%` }}
                       />
                     </div>

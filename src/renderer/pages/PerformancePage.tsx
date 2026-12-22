@@ -146,7 +146,7 @@ export const PerformancePage: React.FC = () => {
               <svg viewBox="0 0 100 44" className="w-full h-24 overflow-visible">
                 <polyline
                   fill="none"
-                  stroke="#A855F7"
+                  stroke="#5AA9FF"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -173,7 +173,7 @@ export const PerformancePage: React.FC = () => {
               <svg viewBox="0 0 100 44" className="w-full h-24 overflow-visible">
                 <polyline
                   fill="none"
-                  stroke="#7C3AED"
+                  stroke="#0A84FF"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"

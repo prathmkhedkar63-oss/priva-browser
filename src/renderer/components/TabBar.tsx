@@ -23,7 +23,7 @@ import privaLogo from '../../../assets/priva-logo.svg';
 const TAB_GROUPS = [
   { id: 'work', name: 'Work', color: '#3B82F6' },
   { id: 'research', name: 'Research', color: '#10B981' },
-  { id: 'personal', name: 'Personal', color: '#A855F7' },
+  { id: 'personal', name: 'Personal', color: '#5AA9FF' },
   { id: 'media', name: 'Media', color: '#F59E0B' },
 ] as const;
 
@@ -261,7 +261,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                 {tab.active && (
                   <span
                     style={{
-                      backgroundColor: tab.isPrivate ? '#A855F7' : 'var(--priva-accent)',
+                      backgroundColor: tab.isPrivate ? '#5AA9FF' : 'var(--priva-accent)',
                     }}
                     className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full"
                   />
@@ -290,14 +290,14 @@ export const TabBar: React.FC<TabBarProps> = ({
                   <span
                     title={tab.groupName}
                     style={{
-                      backgroundColor: `${tab.groupColor ?? '#7C3AED'}28`,
-                      color: tab.groupColor ?? '#A855F7',
+                      backgroundColor: `${tab.groupColor ?? '#0A84FF'}28`,
+                      color: tab.groupColor ?? '#5AA9FF',
                     }}
                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0"
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: tab.groupColor ?? '#A855F7' }}
+                      style={{ backgroundColor: tab.groupColor ?? '#5AA9FF' }}
                     />
                     {tab.groupName}
                   </span>
@@ -389,7 +389,7 @@ export const TabBar: React.FC<TabBarProps> = ({
       {unified && (
         <div className="flex items-center gap-1.5 pr-2 shrink-0">
           <img src={privaLogo} alt="PRIVA" className="w-4 h-4 object-contain" />
-          <span className="text-[11px] font-bold tracking-wider bg-gradient-to-r from-[#A855F7] to-[#7C3AED] bg-clip-text text-transparent">
+          <span className="text-[11px] font-bold tracking-wider bg-gradient-to-r from-[#5AA9FF] to-[#0A84FF] bg-clip-text text-transparent">
             PRIVA
           </span>
           {isPrivate && (
@@ -441,7 +441,7 @@ export const TabBar: React.FC<TabBarProps> = ({
               {tab.active && (
                 <span
                   style={{
-                    backgroundColor: tab.isPrivate ? '#A855F7' : 'var(--priva-accent)',
+                    backgroundColor: tab.isPrivate ? '#5AA9FF' : 'var(--priva-accent)',
                   }}
                   className="absolute top-0 left-2 right-2 h-[2px] rounded-full"
                 />
@@ -472,14 +472,14 @@ export const TabBar: React.FC<TabBarProps> = ({
                 <span
                   title={tab.groupName}
                   style={{
-                    backgroundColor: `${tab.groupColor ?? '#7C3AED'}26`,
-                    color: tab.groupColor ?? '#A855F7',
+                    backgroundColor: `${tab.groupColor ?? '#0A84FF'}26`,
+                    color: tab.groupColor ?? '#5AA9FF',
                   }}
                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold shrink-0"
                 >
                   <span
                     className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: tab.groupColor ?? '#A855F7' }}
+                    style={{ backgroundColor: tab.groupColor ?? '#5AA9FF' }}
                   />
                   {!compactMode && <span className="max-w-[52px] truncate">{tab.groupName}</span>}
                 </span>

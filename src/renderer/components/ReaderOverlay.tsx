@@ -90,7 +90,7 @@ export const ReaderOverlay: React.FC<ReaderOverlayProps> = ({
                 onClick={() => setTheme(t)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold capitalize transition-colors ${
                   theme === t
-                    ? 'bg-[#7C3AED] text-white'
+                    ? 'bg-[#0A84FF] text-white'
                     : `${styles.muted} hover:opacity-100 opacity-80`
                 }`}
               >
@@ -178,7 +178,7 @@ export const ReaderOverlay: React.FC<ReaderOverlayProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-xl bg-[#7C3AED] hover:bg-[#A855F7] text-white text-xs font-semibold transition-colors"
+              className="px-4 py-1.5 rounded-xl bg-[#0A84FF] hover:bg-[#5AA9FF] text-white text-xs font-semibold transition-colors"
             >
               Return to page
             </button>

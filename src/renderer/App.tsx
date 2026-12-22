@@ -90,7 +90,10 @@ export function App(): React.ReactElement {
       if (appearance.theme === 'safari') {
         root.style.setProperty('--priva-accent', '#007aff');
       } else if (appearance.accentColor) {
-        root.style.setProperty('--priva-accent', appearance.accentColor);
+        root.style.setProperty(
+          '--priva-accent',
+          appearance.accentColor.toLowerCase() === '#7c3aed' ? '#0A84FF' : appearance.accentColor
+        );
       }
     },
     []
