@@ -119,6 +119,7 @@ export const ThemePicker: React.FC<Props> = ({ settings, onChange }) => {
           min={4}
           max={40}
           value={settings.appearance.glassBlur ?? 20}
+          style={{ '--fill': `${(((settings.appearance.glassBlur ?? 20) - 4) / 36) * 100}%` } as React.CSSProperties}
           onChange={(e) =>
             void onChange({ appearance: { ...settings.appearance, glassBlur: Number(e.target.value) } })
           }
@@ -132,6 +133,7 @@ export const ThemePicker: React.FC<Props> = ({ settings, onChange }) => {
           min={15}
           max={95}
           value={settings.appearance.glassTint ?? 60}
+          style={{ '--fill': `${(((settings.appearance.glassTint ?? 60) - 15) / 80) * 100}%` } as React.CSSProperties}
           onChange={(e) =>
             void onChange({ appearance: { ...settings.appearance, glassTint: Number(e.target.value) } })
           }

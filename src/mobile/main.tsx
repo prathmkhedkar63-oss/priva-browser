@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '../shared/motion';
 import { installMobilePrivaBridge } from './mobilePrivaBridge';
 import '../renderer/index.css';
 import './mobile.css';

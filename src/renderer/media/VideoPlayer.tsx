@@ -705,6 +705,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 max={1}
                 step={0.05}
                 value={isMuted ? 0 : volume}
+                style={{ '--fill': `${(isMuted ? 0 : volume) * 100}%` } as React.CSSProperties}
                 onChange={(e) => {
                   const next = Number(e.target.value);
                   if (videoRef.current) {

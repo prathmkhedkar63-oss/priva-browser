@@ -81,11 +81,15 @@ export function Toggle({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-11 w-14 shrink-0 items-center rounded-full p-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--priva-accent)] disabled:opacity-50 ${checked ? 'bg-[var(--priva-accent)]' : 'bg-[var(--priva-surface-elevated)]'}`}
+      className="group inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
     >
       <span
-        className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-6' : 'translate-x-0'}`}
-      />
+        className={`flex h-8 w-14 items-center rounded-full p-1 transition-colors duration-300 ${checked ? 'bg-[var(--priva-accent)]' : 'bg-[var(--priva-border-strong)]'}`}
+      >
+        <span
+          className={`h-6 w-6 rounded-full bg-white shadow-md transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-active:w-7 ${checked ? 'translate-x-6 group-active:translate-x-5' : 'translate-x-0'}`}
+        />
+      </span>
     </button>
   );
 }

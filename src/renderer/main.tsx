@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '../shared/motion';
 import '@shared/privaApi';
 import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
