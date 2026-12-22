@@ -192,6 +192,11 @@ export const StitchMobileApp: React.FC = () => {
 
   const webViewportRef = useRef<HTMLDivElement>(null);
   const isNative = isPrivaNativeAvailable();
+  const isElectronHost =
+    !isNative &&
+    typeof window !== 'undefined' &&
+    Boolean((window.priva as unknown as { view?: { setBounds?: unknown } })?.view?.setBounds);
+  const hasRealWebView = isNative || isElectronHost;
   const activeTab = useMemo(() => tabs.find((t) => t.active) ?? tabs[0], [tabs]);
   const activeUrl = activeTab?.url ?? 'priva://newtab';
   const isExternal = Boolean(activeUrl && !isInternalUrl(activeUrl));
@@ -358,14 +363,18 @@ export const StitchMobileApp: React.FC = () => {
     qrOpen;
 
   useEffect(() => {
-    if (!isNative) return;
+    if (!hasRealWebView) return;
     const showNative = view === 'browser' && isExternal && !hasOverlay && !activeTab?.error;
-    void PrivaNativeBrowser.setVisible({ visible: showNative }).catch(() => {});
-  }, [isNative, view, isExternal, hasOverlay, activeTab?.error]);
+    if (isNative) {
+      void PrivaNativeBrowser.setVisible({ visible: showNative }).catch(() => {});
+    } else if (isElectronHost) {
+      void window.priva.view.setVisible(showNative).catch(() => {});
+    }
+  }, [hasRealWebView, isNative, isElectronHost, view, isExternal, hasOverlay, activeTab?.error]);
 
   useEffect(() => {
     const el = webViewportRef.current;
-    if (!el || !isNative) return;
+    if (!el || !hasRealWebView) return;
     let rafId = 0;
     let last = '';
     const flush = () => {
@@ -380,7 +389,11 @@ export const StitchMobileApp: React.FC = () => {
       const key = `${b.x}:${b.y}:${b.width}:${b.height}`;
       if (key === last) return;
       last = key;
-      void PrivaNativeBrowser.setBounds(b).catch(() => {});
+      if (isNative) {
+        void PrivaNativeBrowser.setBounds(b).catch(() => {});
+      } else if (isElectronHost) {
+        void window.priva.view.setBounds(b).catch(() => {});
+      }
     };
     const schedule = () => {
       if (!rafId) rafId = window.requestAnimationFrame(flush);
@@ -394,7 +407,7 @@ export const StitchMobileApp: React.FC = () => {
       ro.disconnect();
       window.removeEventListener('resize', schedule);
     };
-  }, [isNative, view, showFindBar]);
+  }, [hasRealWebView, isNative, isElectronHost, view, showFindBar]);
 
   // Navigation & actions
   const navigateTo = async (raw: string, forcePrivate = false) => {
@@ -994,11 +1007,11 @@ export const StitchMobileApp: React.FC = () => {
                   Retry
                 </button>
               </div>
-            ) : !isNative ? (
+            ) : !hasRealWebView ? (
               <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2 text-xs text-[var(--st-text-muted)]">
                 <Globe className="w-8 h-8 text-purple-400" />
                 <p className="font-semibold text-[var(--st-text)]">{activeUrl}</p>
-                <p>Live WebView renders natively on Android.</p>
+                <p>Live WebView renders natively on Android or PC Mobile Preview.</p>
               </div>
             ) : null}
           </div>

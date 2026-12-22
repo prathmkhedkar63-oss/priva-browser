@@ -234,13 +234,17 @@ if (!gotLock) {
 
     privacyManager.configureDnsOverHttps(app);
 
+    const isMobilePreview =
+      process.argv.includes('--mobile-preview') || process.env.PRIVA_MOBILE_PREVIEW === '1';
+
     mainWindow = new BrowserWindow({
-      width: 1360,
-      height: 860,
-      minWidth: 900,
-      minHeight: 600,
-      frame: false,
-      titleBarStyle: 'hidden',
+      width: isMobilePreview ? 420 : 1360,
+      height: isMobilePreview ? 880 : 860,
+      minWidth: isMobilePreview ? 360 : 900,
+      minHeight: isMobilePreview ? 640 : 600,
+      frame: isMobilePreview ? true : false,
+      titleBarStyle: isMobilePreview ? 'default' : 'hidden',
+      title: isMobilePreview ? 'PRIVA Mobile Preview' : 'PRIVA',
       backgroundColor: '#09090B',
       icon: path.join(__dirname, '../../assets/priva-logo.png'),
       show: false,
@@ -300,7 +304,9 @@ if (!gotLock) {
     registerPrivacyIpc(privacyManager, permissionManager);
 
     const devServerUrl = process.env.VITE_DEV_SERVER_URL;
-    if (devServerUrl) {
+    if (isMobilePreview) {
+      await mainWindow.loadFile(path.join(__dirname, '../../dist-mobile/index.html'));
+    } else if (devServerUrl) {
       await mainWindow.loadURL(devServerUrl);
     } else {
       await mainWindow.loadFile(path.join(__dirname, '../../dist-renderer/index.html'));

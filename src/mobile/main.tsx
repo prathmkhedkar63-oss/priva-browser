@@ -9,7 +9,9 @@ import './stitchTheme.css';
 import StitchMobileApp from './StitchMobileApp';
 import { AppErrorBoundary } from '../renderer/components/AppErrorBoundary';
 
-installMobilePrivaBridge();
+if (typeof (window as unknown as { priva?: unknown }).priva === 'undefined') {
+  installMobilePrivaBridge();
+}
 installPrivaApiBridge();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
