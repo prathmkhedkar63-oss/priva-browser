@@ -54,6 +54,19 @@ export interface PrivaNativeBrowserPlugin {
   captureTabThumbnail(options: { tabId: string }): Promise<{ dataUrl: string }>;
   evaluateJs(options: { tabId: string; script: string }): Promise<{ result: string }>;
   authenticateBiometric(): Promise<{ authenticated: boolean }>;
+  fetchSiteLogo(options: { url: string }): Promise<{ dataUrl: string }>;
+  openLinkPeek(options: { url: string }): Promise<{ url: string; title: string; description: string; status: number }>;
+  startVoiceSearch(): Promise<{ query: string }>;
+  toggleTiltVeil(options: { enabled: boolean }): Promise<void>;
+  ttsSpeak(options: { text: string; rate?: number }): Promise<void>;
+  ttsPause(): Promise<void>;
+  enterPipMode(): Promise<{ supported: boolean }>;
+  captureFullPageScreenshot(options: { tabId?: string }): Promise<{ saved: boolean; uri?: string }>;
+  addToHomeScreen(options: { title: string; url: string }): Promise<{ requested: boolean }>;
+  buildDarkModePdf(options: { tabId?: string; title?: string }): Promise<{ started: boolean }>;
+  saveOfflineSnapshot(options: { tabId?: string; url: string; title: string }): Promise<{ saved: boolean; id?: string; path?: string }>;
+  listOfflineArchives(): Promise<{ items: Array<{ id: string; url: string; title: string; path: string; savedAt: number }> }>;
+  deleteOfflineArchive(options: { id: string }): Promise<{ deleted: boolean }>;
   addListener(
     eventName: 'tabNavigationState',
     listenerFunc: (data: {
@@ -145,6 +158,10 @@ export interface PrivaNativeBrowserPlugin {
   addListener(
     eventName: 'popupBlocked',
     listenerFunc: (data: { rawJson: string }) => void
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'tiltVeil',
+    listenerFunc: (data: { active: boolean }) => void
   ): Promise<PluginListenerHandle>;
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "priva-browser",
-  "version": "1.8.2",
+  "version": "1.9.0",
   "description": "PRIVA — Privacy-first, open-source desktop web browser built with Electron, React, TypeScript, and Chromium WebContentsView.",
   "main": "dist-main/main/index.js",
   "author": "prathmkhedkar63-oss",

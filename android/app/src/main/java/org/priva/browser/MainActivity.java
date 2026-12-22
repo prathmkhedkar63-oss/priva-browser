@@ -1,6 +1,7 @@
 package org.priva.browser;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -8,6 +9,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.view.View;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -31,8 +33,14 @@ public class MainActivity extends BridgeActivity {
     private View rootView;
     private ValueCallback<Uri[]> pendingFileCallback;
     private ActivityResultLauncher<Intent> webFileChooserLauncher;
+    private ActivityResultLauncher<Intent> voiceSearchLauncher;
+    private VoiceSearchCallback pendingVoiceCallback;
     private String pendingLaunchUrl;
     private String pendingLaunchAction;
+
+    public interface VoiceSearchCallback {
+        void onResult(String query);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +57,22 @@ public class MainActivity extends BridgeActivity {
                 );
                 pendingFileCallback.onReceiveValue(results);
                 pendingFileCallback = null;
+            }
+        );
+
+        voiceSearchLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (pendingVoiceCallback == null) return;
+                String spoken = "";
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    ArrayList<String> matches = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty() && matches.get(0) != null) {
+                        spoken = matches.get(0);
+                    }
+                }
+                pendingVoiceCallback.onResult(spoken);
+                pendingVoiceCallback = null;
             }
         );
 
@@ -144,6 +168,20 @@ public class MainActivity extends BridgeActivity {
         pendingLaunchUrl = null;
         pendingLaunchAction = null;
         return out;
+    }
+
+    public boolean launchVoiceSearch(VoiceSearchCallback callback) {
+        pendingVoiceCallback = callback;
+        try {
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Search privately with PRIVA");
+            voiceSearchLauncher.launch(intent);
+            return true;
+        } catch (Exception e) {
+            pendingVoiceCallback = null;
+            return false;
+        }
     }
 
     public boolean launchWebFileChooser(Intent intent, ValueCallback<Uri[]> callback) {

@@ -1,0 +1,414 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIVA — Biometric Vault &amp; Passwords</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#000000',
+        'on-surface': '#F5F5F7',
+        'surface-container-low': '#0A0A0D',
+        'surface-container': '#111115',
+        'surface-container-high': '#1A1A24',
+        'on-surface-variant': '#A1A1AA',
+        'on-surface-muted': '#8E8E9B',
+        'outline': '#424250',
+        'outline-variant': '#24242B',
+        'primary': '#8B5CF6',
+        'on-primary': '#0A0A0D',
+        'primary-container': '#1E1438',
+        'on-primary-container': '#DDD6FE',
+        'secondary': '#B59EFF',
+        'on-secondary': '#0A0A0D',
+        'private-surface': '#100B1C',
+        'private-container': '#1B1430',
+        'private-border': '#433175',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'error': '#EF4444',
+        'on-error': '#1A0505',
+        'error-container': '#2B0B0E',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    @keyframes biometricScanRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(165, 243, 252, 0.55); transform: scale(1); }
+      65% { box-shadow: 0 0 0 10px rgba(251, 207, 232, 0); transform: scale(1.04); }
+    }
+    @keyframes fluidTrackWave {
+      0% { transform: translateX(-100%) scaleX(0.9); opacity: 0.7; }
+      50% { transform: translateX(0%) scaleX(1.1); opacity: 0.9; }
+      100% { transform: translateX(100%) scaleX(0.9); opacity: 0; }
+    }
+    @keyframes fluidKnobSpring {
+      0% { transform: scaleX(1) scaleY(1); }
+      40% { transform: scaleX(1.26) scaleY(0.86); }
+      100% { transform: scaleX(1) scaleY(1); }
+    }
+    @keyframes cascadeIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .bio-ring {
+      animation: biometricScanRing 2.6s ease-out infinite;
+    }
+    @keyframes rgbToggleFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    /* USAGE: 3D normal-opacity light-RGB vault switch track + elevated 3D thumb */
+    .vault-switch {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #1f1f29, #15151d);
+      border: 1px solid #3f3f4e;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75), inset 0 -1px 1px rgba(255, 255, 255, 0.14);
+      transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+    }
+    .vault-switch[aria-checked="true"] {
+      background: linear-gradient(120deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #a5f3fc);
+      background-size: 200% 100%;
+      animation: rgbToggleFlow 3.2s linear infinite;
+      border-color: #e9d5ff;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), inset 0 -1px 2px rgba(255, 255, 255, 0.55), 0 0 14px -2px rgba(165, 243, 252, 0.65);
+    }
+    .vault-switch > span {
+      background: linear-gradient(145deg, #d4d4d8, #71717a);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+      transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background 200ms ease, box-shadow 200ms ease;
+    }
+    .vault-switch[aria-checked="true"] > span {
+      transform: translateX(20px);
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 1px #ffffff;
+    }
+    .vault-switch::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(165, 243, 252, 0.55), rgba(221, 214, 254, 0.6), rgba(251, 207, 232, 0.55), transparent);
+      transform: translateX(-100%);
+      pointer-events: none;
+    }
+    .vault-switch.is-flowing::after {
+      animation: fluidTrackWave 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .vault-switch.is-flowing > span {
+      animation: fluidKnobSpring 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .cascade-item { animation: cascadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .cascade-d1 { animation-delay: 30ms; }
+    .cascade-d2 { animation-delay: 70ms; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <!--
+  [AI_BACKEND_SPEC]
+  SCREEN_ID: 18_privacy_vault
+  ANDROID_TARGET: PrivacyVaultFragment / BiometricPrompt + AndroidKeyStore
+  JS_BRIDGE: window.PRIVA_API (wire 3D light-RGB vault switches & biometric unlock)
+  DOM_SLOTS:
+    - [role="switch"] : Biometric Lock for Private Tabs, Auto-Lock on Leave, Hidden Bookmarks Lock
+    - Saved credentials list (reveal/copy/delete)
+  REQUIRED_API_METHODS:
+    - PRIVA_API.authenticateBiometric() -> BiometricPrompt.authenticate()
+    - PRIVA_API.getVaultCredentials() / PRIVA_API.setVaultSetting(key, enabled)
+  GENERATE_IF_MISSING:
+    - Native BiometricVaultPlugin (androidx.biometric.BiometricPrompt + EncryptedSharedPreferences / SQLCipher)
+  -->
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-surface-container-low border-b border-outline-variant">
+      <div class="px-gutter-lg pt-gutter-md pb-gutter-xs flex items-center justify-between text-on-surface-variant">
+        <span class="font-label text-label-md tabular-nums text-on-surface" data-design-text-token="label-md">9:41</span>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5G</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+        </div>
+      </div>
+
+      <div class="px-gutter-md py-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../tools-center/ToolsCenter.html" aria-label="Back to tool center" class="inline-flex items-center justify-center w-11 h-11 rounded-md text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+          </a>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Biometric Vault</h1>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Zero-Knowledge Local Store</span>
+          </div>
+        </div>
+        <span class="px-gutter-sm py-1 rounded-full bg-primary-container border border-outline-variant font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">AES-256</span>
+      </div>
+    </header>
+
+    <!-- Main Vault Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-section">
+
+      <!-- Biometric Lock Hero -->
+      <section class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button type="button" id="bio-verify-btn" aria-label="Verify fingerprint" class="w-12 h-12 rounded-full bg-primary-container border border-primary flex items-center justify-center shrink-0 bio-ring">
+            <span id="bio-icon" class="material-symbols-outlined text-[26px] text-primary">fingerprint</span>
+          </button>
+          <div class="flex flex-col min-w-0">
+            <span id="bio-status-title" class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Biometric Lock Active</span>
+            <span id="bio-status-sub" class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Tap fingerprint to test unlock</span>
+          </div>
+        </div>
+        <span id="bio-badge" class="px-gutter-sm py-1 rounded-full bg-surface-container border border-outline-variant font-label text-label-sm text-success shrink-0" data-design-text-token="label-sm">Locked</span>
+      </section>
+
+      <!-- Biometric Lock Controls -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Access Protection</h2>
+        <div class="rounded-lg bg-surface-container-low border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+          <div class="min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col">
+              <span class="font-body text-body-md text-on-surface">Lock Private Tabs</span>
+              <span class="font-label text-label-sm text-on-surface-muted">Require fingerprint or face unlock</span>
+            </div>
+            <!-- USAGE: Biometric lock toggle for Private Tabs -->
+            <button type="button" role="switch" aria-checked="true" aria-label="Lock Private Tabs" class="vault-switch w-11 h-6 rounded-full p-1 flex items-center shrink-0">
+              <span class="w-4 h-4 rounded-full"></span>
+            </button>
+          </div>
+
+          <div class="min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col">
+              <span class="font-body text-body-md text-on-surface">Auto-Lock on App Switch</span>
+              <span class="font-label text-label-sm text-on-surface-muted">Immediate re-lock in recents</span>
+            </div>
+            <!-- USAGE: Auto-lock toggle when leaving PRIVA -->
+            <button type="button" role="switch" aria-checked="true" aria-label="Auto-Lock on App Switch" class="vault-switch w-11 h-6 rounded-full p-1 flex items-center shrink-0">
+              <span class="w-4 h-4 rounded-full"></span>
+            </button>
+          </div>
+
+          <div class="min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col">
+              <span class="font-body text-body-md text-on-surface">Lock Bookmarks Vault</span>
+              <span class="font-label text-label-sm text-on-surface-muted">Protect hidden folders</span>
+            </div>
+            <!-- USAGE: Biometric lock toggle for hidden bookmarks -->
+            <button type="button" role="switch" aria-checked="false" aria-label="Lock Bookmarks Vault" class="vault-switch w-11 h-6 rounded-full p-1 flex items-center shrink-0">
+              <span class="w-4 h-4 rounded-full"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Passwords & Passkeys Vault -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Passwords &amp; Passkeys</h2>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-error-container font-label text-label-sm text-on-error-container" data-design-text-token="label-sm">1 Weak</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <article class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm cascade-item cascade-d1">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">passkey</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">github.com · Passkey</span>
+                <span class="vault-secret font-mono text-mono-sm text-on-surface-variant truncate" data-secret="ghp_9xK4mP2vQ8nL" data-design-text-token="mono-sm">••••••••••••</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" aria-label="Reveal password" class="reveal-btn w-11 h-11 rounded-md text-on-surface-variant hover:text-on-surface flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </button>
+              <button type="button" aria-label="Copy credential" class="copy-btn w-11 h-11 rounded-md text-on-surface-variant hover:text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">content_copy</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm cascade-item cascade-d2">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-surface-container border border-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-warning" aria-hidden="true">key</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">proton.me · Weak</span>
+                <span class="vault-secret font-mono text-mono-sm text-on-surface-variant truncate" data-secret="priva!2026#sec" data-design-text-token="mono-sm">••••••••••••</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" aria-label="Reveal password" class="reveal-btn w-11 h-11 rounded-md text-on-surface-variant hover:text-on-surface flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </button>
+              <button type="button" aria-label="Copy credential" class="copy-btn w-11 h-11 rounded-md text-on-surface-variant hover:text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">content_copy</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Email Alias Masking -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Email Alias Mask</span>
+          <span id="alias-output" class="font-mono text-mono-sm text-secondary truncate" data-design-text-token="mono-sm">shield.74k@priva.relay</span>
+        </div>
+        <button type="button" id="gen-alias-btn" class="min-h-11 px-gutter-md rounded-md bg-primary text-on-primary font-label text-label-md shrink-0">New Alias</button>
+      </section>
+
+    </main>
+
+    <!-- Bottom Gesture Bar -->
+    <footer class="px-gutter-lg py-gutter-sm flex justify-center">
+      <div class="w-28 h-1 rounded-full bg-outline"></div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const bioBtn = document.getElementById('bio-verify-btn');
+      const bioIcon = document.getElementById('bio-icon');
+      const bioTitle = document.getElementById('bio-status-title');
+      const bioBadge = document.getElementById('bio-badge');
+      let unlocked = false;
+
+      if (bioBtn) {
+        bioBtn.addEventListener('click', () => {
+          unlocked = !unlocked;
+          if (bioIcon) bioIcon.textContent = unlocked ? 'lock_open' : 'fingerprint';
+          if (bioTitle) bioTitle.textContent = unlocked ? 'Vault Unlocked' : 'Biometric Lock Active';
+          if (bioBadge) bioBadge.textContent = unlocked ? 'Verified' : 'Locked';
+        });
+      }
+
+      // USAGE: Wire 3D low-opacity light-RGB vault toggles to biometric lock backend
+      document.querySelectorAll('.vault-switch').forEach(sw => {
+        sw.addEventListener('click', () => {
+          const next = sw.getAttribute('aria-checked') !== 'true';
+          sw.setAttribute('aria-checked', String(next));
+          sw.classList.remove('is-flowing');
+          void sw.offsetWidth;
+          sw.classList.add('is-flowing');
+          // BACKEND HOOK: biometricVault.setSetting(sw.getAttribute('aria-label'), next)
+        });
+      });
+
+      document.querySelectorAll('.reveal-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('article');
+          const secretEl = card && card.querySelector('.vault-secret');
+          const icon = btn.querySelector('span');
+          if (!secretEl || !icon) return;
+          const isMasked = secretEl.textContent.includes('•');
+          secretEl.textContent = isMasked ? secretEl.getAttribute('data-secret') : '••••••••••••';
+          icon.textContent = isMasked ? 'visibility_off' : 'visibility';
+        });
+      });
+
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const icon = btn.querySelector('span');
+          if (!icon) return;
+          icon.textContent = 'check';
+          icon.classList.add('text-success');
+          setTimeout(() => {
+            icon.textContent = 'content_copy';
+            icon.classList.remove('text-success');
+          }, 1200);
+        });
+      });
+
+      const aliasBtn = document.getElementById('gen-alias-btn');
+      const aliasOut = document.getElementById('alias-output');
+      const prefixes = ['obsidian.92m', 'vault.31x', 'amber.58q', 'shield.74k'];
+      let idx = 0;
+      if (aliasBtn && aliasOut) {
+        aliasBtn.addEventListener('click', () => {
+          idx = (idx + 1) % prefixes.length;
+          aliasOut.textContent = prefixes[idx] + '@priva.relay';
+        });
+      }
+    })();
+  </script>
+
+
+  <script src="../priva-stitch-runtime.js"></script>
+</body></html>

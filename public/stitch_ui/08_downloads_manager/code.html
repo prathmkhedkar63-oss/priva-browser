@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIVA — Downloads Manager</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#000000',
+        'on-surface': '#F5F5F7',
+        'surface-container-low': '#0A0A0D',
+        'surface-container': '#111115',
+        'surface-container-high': '#1A1A24',
+        'on-surface-variant': '#A1A1AA',
+        'on-surface-muted': '#8E8E9B',
+        'outline': '#424250',
+        'outline-variant': '#24242B',
+        'primary': '#8B5CF6',
+        'on-primary': '#0A0A0D',
+        'primary-container': '#1E1438',
+        'on-primary-container': '#DDD6FE',
+        'secondary': '#B59EFF',
+        'on-secondary': '#0A0A0D',
+        'private-surface': '#100B1C',
+        'private-container': '#1B1430',
+        'private-border': '#433175',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'error': '#EF4444',
+        'on-error': '#1A0505',
+        'error-container': '#2B0B0E',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    @keyframes fluidStream {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+    .fluid-progress-bar {
+      position: relative;
+      overflow: hidden;
+    }
+    .fluid-progress-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 60%;
+      background: linear-gradient(90deg, transparent, rgba(165, 243, 252, 0.65), rgba(221, 214, 254, 0.7), rgba(251, 207, 232, 0.65), transparent);
+      animation: fluidStream 1.4s linear infinite;
+    }
+    @keyframes completeBurst {
+      0% { box-shadow: 0 0 0 0 rgba(187, 247, 208, 0.55); transform: scale(0.95); }
+      70% { box-shadow: 0 0 0 8px rgba(165, 243, 252, 0); transform: scale(1.04); }
+      100% { box-shadow: 0 0 0 0 rgba(187, 247, 208, 0); transform: scale(1); }
+    }
+    .complete-burst {
+      animation: completeBurst 2.4s ease-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <!--
+  [AI_BACKEND_SPEC]
+  SCREEN_ID: 08_downloads
+  ANDROID_TARGET: DownloadsFragment / Android DownloadManager
+  JS_BRIDGE: window.PRIVA_API (implement if missing)
+  DOM_SLOTS:
+    - Active download progress bar & pause/resume/cancel buttons
+    - Completed downloads list (open, share, delete)
+  REQUIRED_API_METHODS:
+    - PRIVA_API.getDownloads() -> Array<{ id, filename, mime, bytesLoaded, bytesTotal, status }>
+    - PRIVA_API.pauseDownload(id) / resumeDownload(id) / cancelDownload(id) / openDownload(id)
+  GENERATE_IF_MISSING:
+    - Native DownloadManagerPlugin (Android DownloadManager + FileProvider URI launcher)
+  -->
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-surface-container-low border-b border-outline-variant">
+      <div class="px-gutter-lg pt-gutter-md pb-gutter-xs flex items-center justify-between text-on-surface-variant">
+        <span class="font-label text-label-md tabular-nums text-on-surface" data-design-text-token="label-md">9:41</span>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5G</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+        </div>
+      </div>
+
+      <div class="px-gutter-md py-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" aria-label="Back" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+          </button>
+          <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Downloads</h1>
+        </div>
+        <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">/Downloads</span>
+      </div>
+    </header>
+
+    <!-- Downloads List -->
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-section">
+
+      <!-- Active Download -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">In Progress</h2>
+
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-primary">downloading</span>
+              </div>
+              <div class="min-w-0 flex flex-col">
+                <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">eff-privacy-handbook-2026.pdf</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">14.2 MB / 21.0 MB · 68%</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Cancel download" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-md text-on-surface-variant hover:text-error shrink-0">
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+
+          <div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden" role="progressbar" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100">
+            <div class="w-[68%] h-full rounded-full bg-primary fluid-progress-bar"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Completed Files -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Completed</h2>
+
+        <div class="flex flex-col gap-gutter-md">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-10 h-10 rounded-md bg-surface-container border border-outline-variant flex items-center justify-center shrink-0 complete-burst">
+                  <span class="material-symbols-outlined text-[20px] text-success">android</span>
+                </div>
+                <div class="min-w-0 flex flex-col">
+                  <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">priva-android-1.8.2.apk</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">APK · 42.8 MB · Completed</span>
+                </div>
+              </div>
+              <button type="button" aria-label="Remove download entry" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-md text-on-surface-variant hover:text-error shrink-0">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </div>
+
+            <footer class="flex items-center gap-gutter-sm">
+              <button type="button" class="flex-1 min-h-[40px] rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-high" data-design-text-token="label-md">Open file</button>
+              <button type="button" class="min-h-[40px] px-gutter-lg rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md hover:text-on-surface" data-design-text-token="label-md">Share</button>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <div class="w-10 h-10 rounded-md bg-surface-container border border-outline-variant flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px] text-on-surface-variant">description</span>
+                </div>
+                <div class="min-w-0 flex flex-col">
+                  <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">easylist-rules-backup.txt</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">TXT · 1.4 MB · Completed</span>
+                </div>
+              </div>
+              <button type="button" aria-label="Remove download entry" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-md text-on-surface-variant hover:text-error shrink-0">
+                <span class="material-symbols-outlined text-[18px]">delete</span>
+              </button>
+            </div>
+
+            <footer class="flex items-center gap-gutter-sm">
+              <button type="button" class="flex-1 min-h-[40px] rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-high" data-design-text-token="label-md">Open file</button>
+              <button type="button" class="min-h-[40px] px-gutter-lg rounded-md bg-surface-container border border-outline-variant text-on-surface-variant font-label text-label-md hover:text-on-surface" data-design-text-token="label-md">Share</button>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Gesture Bar -->
+    <footer class="px-gutter-lg py-gutter-sm flex justify-center">
+      <div class="w-28 h-1 rounded-full bg-outline"></div>
+    </footer>
+
+  </div>
+
+
+  <script src="../priva-stitch-runtime.js"></script>
+</body></html>

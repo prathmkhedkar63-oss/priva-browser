@@ -5,12 +5,18 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.app.KeyguardManager;
+import android.app.PictureInPictureParams;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
 import android.net.http.SslError;
@@ -19,11 +25,18 @@ import android.os.CancellationSignal;
 import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
 import android.util.Base64;
 import android.util.Log;
+import android.util.LruCache;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import androidx.core.content.pm.ShortcutInfoCompat;
+import androidx.core.content.pm.ShortcutManagerCompat;
+import androidx.core.graphics.drawable.IconCompat;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.PermissionRequest;
@@ -55,12 +68,24 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 @CapacitorPlugin(name = "PrivaBrowser")
 public class PrivaBrowserPlugin extends Plugin {
@@ -84,6 +109,11 @@ public class PrivaBrowserPlugin extends Plugin {
     private FrameLayout overlayContainer = null;
     private View customVideoView = null;
     private WebChromeClient.CustomViewCallback customVideoCallback = null;
+    private final LruCache<String, String> faviconMemoryCache = new LruCache<>(128);
+    private final ExecutorService zeroCookiePool = Executors.newFixedThreadPool(3);
+    private SensorManager tiltSensorManager = null;
+    private SensorEventListener tiltListener = null;
+    private TextToSpeech ttsEngine = null;
 
     private volatile boolean shieldsEnabled = true;
     private volatile boolean blockAds = true;
@@ -1300,6 +1330,395 @@ public class PrivaBrowserPlugin extends Plugin {
                 call.resolve(res);
             });
         });
+    }
+
+    @PluginMethod
+    public void fetchSiteLogo(PluginCall call) {
+        final String rawUrl = call.getString("url", "");
+        final String host = extractHost(rawUrl);
+        if (host.isEmpty()) {
+            call.resolve(new JSObject().put("dataUrl", ""));
+            return;
+        }
+        String cached = faviconMemoryCache.get(host);
+        if (cached != null) {
+            call.resolve(new JSObject().put("dataUrl", cached));
+            return;
+        }
+        zeroCookiePool.execute(() -> {
+            String dataUrl = "";
+            try {
+                File dir = new File(getContext().getCacheDir(), "favicons");
+                if (!dir.exists()) dir.mkdirs();
+                File file = new File(dir, host.replaceAll("[^a-zA-Z0-9._-]", "_") + ".png");
+                if (file.exists() && file.length() > 0 && file.length() < 128_000) {
+                    byte[] bytes = new byte[(int) file.length()];
+                    try (java.io.FileInputStream fis = new java.io.FileInputStream(file)) {
+                        int read = fis.read(bytes);
+                        if (read > 0) {
+                            dataUrl = "data:image/png;base64," + Base64.encodeToString(bytes, 0, read, Base64.NO_WRAP);
+                        }
+                    }
+                }
+                if (dataUrl.isEmpty()) {
+                    URL favUrl = new URL("https://" + host + "/favicon.ico");
+                    HttpURLConnection conn = (HttpURLConnection) favUrl.openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(3500);
+                    conn.setReadTimeout(3500);
+                    conn.setUseCaches(false);
+                    conn.setRequestProperty("Cookie", "");
+                    conn.setRequestProperty("Referer", "");
+                    if (conn.getResponseCode() == 200) {
+                        try (InputStream is = conn.getInputStream();
+                             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                            byte[] buf = new byte[4096];
+                            int n;
+                            int total = 0;
+                            while ((n = is.read(buf)) > 0 && total < 128_000) {
+                                baos.write(buf, 0, n);
+                                total += n;
+                            }
+                            byte[] iconBytes = baos.toByteArray();
+                            if (iconBytes.length > 0) {
+                                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(file)) {
+                                    fos.write(iconBytes);
+                                }
+                                String ct = conn.getContentType() != null && conn.getContentType().contains("svg")
+                                    ? "image/svg+xml"
+                                    : "image/png";
+                                dataUrl = "data:" + ct + ";base64," + Base64.encodeToString(iconBytes, Base64.NO_WRAP);
+                            }
+                        }
+                    }
+                    conn.disconnect();
+                }
+            } catch (Exception ignored) {
+            }
+            if (!dataUrl.isEmpty()) {
+                faviconMemoryCache.put(host, dataUrl);
+            }
+            JSObject out = new JSObject();
+            out.put("dataUrl", dataUrl);
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
+    public void openLinkPeek(PluginCall call) {
+        final String rawUrl = call.getString("url", "");
+        if (rawUrl == null || (!rawUrl.startsWith("http://") && !rawUrl.startsWith("https://"))) {
+            call.resolve(new JSObject().put("url", rawUrl).put("title", "").put("description", "").put("status", 0));
+            return;
+        }
+        zeroCookiePool.execute(() -> {
+            String title = "";
+            String desc = "";
+            String finalUrl = rawUrl;
+            int status = 0;
+            try {
+                HttpURLConnection conn = (HttpURLConnection) new URL(rawUrl).openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(4500);
+                conn.setReadTimeout(4500);
+                conn.setUseCaches(false);
+                conn.setRequestProperty("Cookie", "");
+                conn.setRequestProperty("Referer", "");
+                conn.setRequestProperty("DNT", "1");
+                status = conn.getResponseCode();
+                finalUrl = conn.getURL() != null ? conn.getURL().toString() : rawUrl;
+                try (InputStream is = conn.getInputStream();
+                     ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                    byte[] buf = new byte[4096];
+                    int n;
+                    int total = 0;
+                    while ((n = is.read(buf)) > 0 && total < 48_000) {
+                        baos.write(buf, 0, n);
+                        total += n;
+                    }
+                    String html = new String(baos.toByteArray(), StandardCharsets.UTF_8);
+                    Matcher tm = Pattern.compile("<title[^>]*>(.*?)</title>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(html);
+                    if (tm.find()) title = tm.group(1).replaceAll("\\s+", " ").trim();
+                    Matcher dm = Pattern.compile("<meta[^>]+name=[\"']description[\"'][^>]+content=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE).matcher(html);
+                    if (dm.find()) desc = dm.group(1).trim();
+                }
+                conn.disconnect();
+            } catch (Exception ignored) {
+            }
+            JSObject out = new JSObject();
+            out.put("url", finalUrl);
+            out.put("title", title);
+            out.put("description", desc);
+            out.put("status", status);
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
+    public void startVoiceSearch(PluginCall call) {
+        Activity activity = getActivity();
+        if (!(activity instanceof MainActivity)) {
+            call.resolve(new JSObject().put("query", ""));
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            boolean launched = ((MainActivity) activity).launchVoiceSearch(query ->
+                call.resolve(new JSObject().put("query", query != null ? query : ""))
+            );
+            if (!launched) {
+                call.resolve(new JSObject().put("query", ""));
+            }
+        });
+    }
+
+    @PluginMethod
+    public void toggleTiltVeil(PluginCall call) {
+        final boolean enabled = call.getBoolean("enabled", false);
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        if (tiltSensorManager == null) {
+            tiltSensorManager = (SensorManager) activity.getSystemService(Context.SENSOR_SERVICE);
+        }
+        if (tiltSensorManager != null && tiltListener != null) {
+            tiltSensorManager.unregisterListener(tiltListener);
+            tiltListener = null;
+        }
+        if (enabled && tiltSensorManager != null) {
+            Sensor accel = tiltSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (accel != null) {
+                final boolean[] lastVeil = new boolean[]{false};
+                tiltListener = new SensorEventListener() {
+                    @Override
+                    public void onSensorChanged(SensorEvent event) {
+                        float y = event.values[1];
+                        float z = event.values[2];
+                        boolean shouldVeil = z < 1.5f && Math.abs(y) < 3.0f;
+                        if (shouldVeil != lastVeil[0]) {
+                            lastVeil[0] = shouldVeil;
+                            JSObject p = new JSObject();
+                            p.put("active", shouldVeil);
+                            notifyListeners("tiltVeil", p);
+                        }
+                    }
+                    @Override
+                    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+                };
+                tiltSensorManager.registerListener(tiltListener, accel, SensorManager.SENSOR_DELAY_UI);
+            }
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void ttsSpeak(PluginCall call) {
+        final String text = call.getString("text", "");
+        final float rate = call.getFloat("rate", 1.0f);
+        if (text == null || text.trim().isEmpty()) {
+            call.resolve();
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            if (ttsEngine == null) {
+                ttsEngine = new TextToSpeech(getContext(), status -> {
+                    if (status == TextToSpeech.SUCCESS && ttsEngine != null) {
+                        ttsEngine.setLanguage(Locale.getDefault());
+                        ttsEngine.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate)));
+                        ttsEngine.speak(text.substring(0, Math.min(text.length(), 3800)), TextToSpeech.QUEUE_FLUSH, null, "priva_tts");
+                    }
+                });
+            } else {
+                ttsEngine.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate)));
+                ttsEngine.speak(text.substring(0, Math.min(text.length(), 3800)), TextToSpeech.QUEUE_FLUSH, null, "priva_tts");
+            }
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void ttsPause(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (ttsEngine != null) {
+                ttsEngine.stop();
+            }
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void enterPipMode(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            activity.runOnUiThread(() -> {
+                try {
+                    activity.enterPictureInPictureMode(new PictureInPictureParams.Builder().build());
+                } catch (Exception ignored) {
+                }
+            });
+            call.resolve(new JSObject().put("supported", true));
+            return;
+        }
+        call.resolve(new JSObject().put("supported", false));
+    }
+
+    @PluginMethod
+    public void captureFullPageScreenshot(PluginCall call) {
+        final String targetId = call.getString("tabId", activeTabId != null ? activeTabId : "");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(targetId);
+            if (wv == null || wv.getWidth() <= 0 || wv.getHeight() <= 0) {
+                call.resolve(new JSObject().put("saved", false));
+                return;
+            }
+            try {
+                Bitmap bmp = Bitmap.createBitmap(wv.getWidth(), wv.getHeight(), Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                wv.draw(c);
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Images.Media.DISPLAY_NAME, "priva-capture-" + System.currentTimeMillis() + ".png");
+                cv.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/PRIVA");
+                }
+                Uri uri = getContext().getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                if (uri != null) {
+                    try (OutputStream os = getContext().getContentResolver().openOutputStream(uri)) {
+                        if (os != null) bmp.compress(Bitmap.CompressFormat.PNG, 95, os);
+                    }
+                    bmp.recycle();
+                    call.resolve(new JSObject().put("saved", true).put("uri", uri.toString()));
+                    return;
+                }
+                bmp.recycle();
+            } catch (Exception ignored) {
+            }
+            call.resolve(new JSObject().put("saved", false));
+        });
+    }
+
+    @PluginMethod
+    public void addToHomeScreen(PluginCall call) {
+        final String title = call.getString("title", "PRIVA Shortcut");
+        final String url = call.getString("url", "");
+        if (url == null || url.isEmpty()) {
+            call.resolve(new JSObject().put("requested", false));
+            return;
+        }
+        try {
+            if (ShortcutManagerCompat.isRequestPinShortcutSupported(getContext())) {
+                Intent launch = new Intent(Intent.ACTION_VIEW, Uri.parse(url), getContext(), MainActivity.class);
+                ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(getContext(), "pin-" + Math.abs(url.hashCode()))
+                    .setShortLabel(title.length() > 24 ? title.substring(0, 24) : title)
+                    .setIcon(IconCompat.createWithResource(getContext(), R.mipmap.ic_launcher))
+                    .setIntent(launch)
+                    .build();
+                ShortcutManagerCompat.requestPinShortcut(getContext(), info, null);
+                call.resolve(new JSObject().put("requested", true));
+                return;
+            }
+        } catch (Exception ignored) {
+        }
+        call.resolve(new JSObject().put("requested", false));
+    }
+
+    @PluginMethod
+    public void buildDarkModePdf(PluginCall call) {
+        final String targetId = call.getString("tabId", activeTabId != null ? activeTabId : "");
+        final String title = call.getString("title", "PRIVA-Page");
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve(new JSObject().put("started", false));
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            WebView wv = tabViews.get(targetId);
+            if (wv == null) {
+                call.resolve(new JSObject().put("started", false));
+                return;
+            }
+            PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+            if (pm != null) {
+                pm.print(title != null ? title : "PRIVA-Page", wv.createPrintDocumentAdapter(title != null ? title : "PRIVA-Page"), null);
+                call.resolve(new JSObject().put("started", true));
+                return;
+            }
+            call.resolve(new JSObject().put("started", false));
+        });
+    }
+
+    @PluginMethod
+    public void saveOfflineSnapshot(PluginCall call) {
+        final String targetId = call.getString("tabId", activeTabId != null ? activeTabId : "");
+        final String url = call.getString("url", "");
+        final String title = call.getString("title", "Saved Page");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = tabViews.get(targetId);
+            if (wv == null) {
+                call.resolve(new JSObject().put("saved", false));
+                return;
+            }
+            try {
+                File dir = new File(getContext().getFilesDir(), "offline_archives");
+                if (!dir.exists()) dir.mkdirs();
+                String id = "arch-" + System.currentTimeMillis();
+                File out = new File(dir, id + ".mht");
+                wv.saveWebArchive(out.getAbsolutePath(), false, value -> {
+                    try {
+                        String raw = getContext().getSharedPreferences("priva_archives", 0).getString("items", "[]");
+                        JSONArray arr = new JSONArray(raw);
+                        JSONObject item = new JSONObject();
+                        item.put("id", id);
+                        item.put("url", url);
+                        item.put("title", title);
+                        item.put("path", out.getAbsolutePath());
+                        item.put("savedAt", System.currentTimeMillis());
+                        arr.put(item);
+                        getContext().getSharedPreferences("priva_archives", 0).edit().putString("items", arr.toString()).apply();
+                        call.resolve(new JSObject().put("saved", true).put("id", id).put("path", out.getAbsolutePath()));
+                    } catch (Exception e) {
+                        call.resolve(new JSObject().put("saved", false));
+                    }
+                });
+            } catch (Exception e) {
+                call.resolve(new JSObject().put("saved", false));
+            }
+        });
+    }
+
+    @PluginMethod
+    public void listOfflineArchives(PluginCall call) {
+        try {
+            String raw = getContext().getSharedPreferences("priva_archives", 0).getString("items", "[]");
+            JSArray out = new JSArray(raw);
+            call.resolve(new JSObject().put("items", out));
+        } catch (Exception e) {
+            call.resolve(new JSObject().put("items", new JSArray()));
+        }
+    }
+
+    @PluginMethod
+    public void deleteOfflineArchive(PluginCall call) {
+        final String id = call.getString("id", "");
+        try {
+            String raw = getContext().getSharedPreferences("priva_archives", 0).getString("items", "[]");
+            JSONArray arr = new JSONArray(raw);
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                if (id.equals(o.optString("id"))) {
+                    String path = o.optString("path");
+                    if (!path.isEmpty()) new File(path).delete();
+                } else {
+                    next.put(o);
+                }
+            }
+            getContext().getSharedPreferences("priva_archives", 0).edit().putString("items", next.toString()).apply();
+            call.resolve(new JSObject().put("deleted", true));
+        } catch (Exception e) {
+            call.resolve(new JSObject().put("deleted", false));
+        }
     }
 
     @PluginMethod

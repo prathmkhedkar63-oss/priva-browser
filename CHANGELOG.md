@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+- **Stitch Android Redesign UI (Active Frontend)**: Replaced the legacy mobile UI with the 19-screen Stitch Obsidian Glass Android UI (`01_home_new_tab` through `19_offline_reading_page_archive`) via `StitchMobileApp` and `priva-stitch-runtime.js`.
+- **Unified `window.PRIVA_API` & Native Android Modules**: Added zero-cookie `fetchSiteLogo` + `openLinkPeek`, `RecognizerIntent` voice search, `SensorManager` Tilt-to-Veil, `TextToSpeech` reader playback, `PictureInPicture` mode, `MediaStore` full-page screenshots, `ShortcutManagerCompat` home-screen pinning, `PrintManager` dark-mode PDF export, and `.mht` offline web-archive storage.
+
 ## 1.8.2
 - Rebranded desktop and mobile UI with warm neutrals, coral and mint accents, editorial typography, and a new PRIVA mark.
 - Updated the New Tab and shared controls while preserving appearance settings and browser features.

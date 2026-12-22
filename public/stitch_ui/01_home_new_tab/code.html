@@ -1,0 +1,480 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIVA — Home / New Tab</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#000000',
+        'on-surface': '#F5F5F7',
+        'surface-container-low': '#0A0A0D',
+        'surface-container': '#111115',
+        'surface-container-high': '#1A1A24',
+        'on-surface-variant': '#A1A1AA',
+        'on-surface-muted': '#8E8E9B',
+        'outline': '#424250',
+        'outline-variant': '#24242B',
+        'primary': '#8B5CF6',
+        'on-primary': '#0A0A0D',
+        'primary-container': '#1E1438',
+        'on-primary-container': '#DDD6FE',
+        'secondary': '#B59EFF',
+        'on-secondary': '#0A0A0D',
+        'private-surface': '#100B1C',
+        'private-container': '#1B1430',
+        'private-border': '#433175',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'error': '#EF4444',
+        'on-error': '#1A0505',
+        'error-container': '#2B0B0E',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    @keyframes cascadeIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pullRingPulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.5; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .cascade-item { animation: cascadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .cascade-d1 { animation-delay: 30ms; }
+    .cascade-d2 { animation-delay: 65ms; }
+    .cascade-d3 { animation-delay: 100ms; }
+    .cascade-d4 { animation-delay: 135ms; }
+    .pull-ring { animation: pullRingPulse 2.4s ease-in-out infinite; }
+    .search-glow {
+      transition: box-shadow 240ms ease, border-color 240ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .search-glow:focus-within {
+      box-shadow: 0 0 0 3px rgba(165, 243, 252, 0.35), 0 6px 20px -4px rgba(221, 214, 254, 0.4);
+      transform: translateY(-1px);
+    }
+    @keyframes voicePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(165, 243, 252, 0.5); transform: scale(1); }
+      50% { box-shadow: 0 0 0 6px rgba(251, 207, 232, 0); transform: scale(1.06); }
+    }
+    .voice-pulse {
+      animation: voicePulse 2.2s ease-in-out infinite;
+    }
+    @keyframes tabFlip {
+      0% { transform: perspective(200px) rotateX(0deg) scaleY(1); }
+      45% { transform: perspective(200px) rotateX(-75deg) scaleY(0.85); }
+      100% { transform: perspective(200px) rotateX(0deg) scaleY(1); }
+    }
+    .tab-badge-flip {
+      transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    a[aria-label^="Open tab switcher"]:hover .tab-badge-flip,
+    a[aria-label^="Open tab switcher"]:active .tab-badge-flip {
+      animation: tabFlip 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes lightRgbScroll {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .rgb-light-scroller {
+      background: linear-gradient(90deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+      background-size: 200% 100%;
+      animation: lightRgbScroll 1.8s linear infinite;
+    }
+    @keyframes spinOnce {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .is-refreshing { animation: spinOnce 650ms cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <!--
+  [AI_BACKEND_SPEC]
+  SCREEN_ID: 01_home_new_tab
+  ANDROID_TARGET: MainActivity / HomeFragment + WebViewTabController
+  JS_BRIDGE: window.PRIVA_API (already stubbed in <script>)
+  DOM_SLOTS:
+    - [data-blocked-count] : Total blocked tracker/ad counter (numeric string)
+    - [data-site-logo] : Shortcut & recent site favicons (calls fetchSiteLogo(url, imgEl, fallback))
+    - #home-search-input : Omnibox input; updates #search-engine-logo live for typed domains
+    - #search-engine-btn / #search-engine-label : Active search engine selector (DDG/Startpage/Brave)
+    - #home-rgb-scroller : Top 4px loading progress bar (toggle hidden attribute)
+  REQUIRED_API_METHODS:
+    - PRIVA_API.setStats({ blocked: number })
+    - PRIVA_API.setSearchEngine(name, logoUrl)
+    - PRIVA_API.navigateTo(urlOrQuery) -> WebView.loadUrl()
+    - PRIVA_API.startVoiceSearch() -> Android RecognizerIntent -> populate #home-search-input
+    - PRIVA_API.fetchSiteLogo(url, imgEl, fallbackText) -> Local OkHttp/WebView favicon cache
+  GENERATE_IF_MISSING:
+    - Native FaviconCachePlugin (OkHttp + DiskLruCache, zero-cookie, strips Referer)
+    - Native StatsStorePlugin (Room/SharedPreferences for blocked tracker count)
+  -->
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div id="home-rgb-scroller" hidden class="w-full h-1 rgb-light-scroller"></div>
+
+    <!-- Android Status Bar -->
+    <header class="px-gutter-lg pt-gutter-md pb-gutter-sm flex items-center justify-between text-on-surface-variant">
+      <span class="font-label text-label-md tabular-nums text-on-surface" data-design-text-token="label-md">9:41</span>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5G</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-md flex flex-col gap-section">
+
+      <!-- Brand & Top Quick Actions -->
+      <section class="flex items-center justify-between pt-gutter-xs">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-9 h-9 rounded-md bg-primary-container border border-outline-variant flex items-center justify-center">
+            <svg class="w-5 h-5 text-primary" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 19V5h6.2c3.5 0 5.8 1.9 5.8 4.9s-2.3 4.9-5.8 4.9H9.5V19H6Z" fill="currentColor"></path>
+              <circle cx="18" cy="18" r="3" class="fill-success"></circle>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-headline-md text-on-surface tracking-tight" data-design-text-token="headline-md">PRIVA</h1>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Private by default</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" id="home-refresh-btn" aria-label="Sync and refresh" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-primary transition-colors duration-state-change">
+            <span id="home-refresh-icon" class="material-symbols-outlined text-[20px]">refresh</span>
+          </button>
+          <button type="button" aria-label="Open Private Browsing" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">visibility_off</span>
+          </button>
+          <button type="button" aria-label="Open Settings" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">settings</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Privacy Protection Summary -->
+      <section aria-label="Privacy summary">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-gradient-to-br from-surface-container-high via-surface-container to-surface-container-low border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_8px_24px_rgba(0,0,0,0.6)] p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <div class="w-10 h-10 rounded-lg bg-primary-container border border-primary/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px] text-primary">shield_lock</span>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Shields Active</span>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">EasyList &amp; EasyPrivacy enabled</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-end shrink-0">
+            <span data-blocked-count class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">1,284</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Blocked</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Quick-Access Shortcuts (with Live Website Logo Fetch) -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Quick access shortcuts">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Shortcuts</h2>
+          <button type="button" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-primary hover:text-secondary">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-md">Customize</span>
+          </button>
+        </div>
+
+        <!-- USAGE: Add data-site-logo="https://domain.com" on any <img> to auto-fetch the site's favicon/logo with monogram fallback -->
+        <div class="grid grid-cols-4 gap-gutter-md">
+          <a href="../active-browsing/ActiveBrowsing.html" class="flex flex-col items-center gap-gutter-sm group cascade-item cascade-d1">
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-b from-surface-container-high to-surface-container-low border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center group-hover:border-primary/50 transition-all duration-state-change">
+              <img data-site-logo="https://duckduckgo.com" data-fallback="D" alt="DuckDuckGo logo" class="w-7 h-7 rounded-md object-contain">
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant truncate max-w-full" data-design-text-token="label-sm">DuckDuckGo</span>
+          </a>
+
+          <a href="../active-browsing/ActiveBrowsing.html" class="flex flex-col items-center gap-gutter-sm group cascade-item cascade-d2">
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-b from-surface-container-high to-surface-container-low border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center group-hover:border-primary/50 transition-all duration-state-change">
+              <img data-site-logo="https://wikipedia.org" data-fallback="W" alt="Wikipedia logo" class="w-7 h-7 rounded-md object-contain">
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant truncate max-w-full" data-design-text-token="label-sm">Wikipedia</span>
+          </a>
+
+          <a href="../active-browsing/ActiveBrowsing.html" class="flex flex-col items-center gap-gutter-sm group cascade-item cascade-d3">
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-b from-surface-container-high to-surface-container-low border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center group-hover:border-primary/50 transition-all duration-state-change">
+              <img data-site-logo="https://github.com" data-fallback="GH" alt="GitHub logo" class="w-7 h-7 rounded-md object-contain">
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant truncate max-w-full" data-design-text-token="label-sm">GitHub</span>
+          </a>
+
+          <a href="../active-browsing/ActiveBrowsing.html" class="flex flex-col items-center gap-gutter-sm group cascade-item cascade-d4">
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-b from-surface-container-high to-surface-container-low border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center group-hover:border-primary/50 transition-all duration-state-change">
+              <img data-site-logo="https://eff.org" data-fallback="EFF" alt="EFF logo" class="w-7 h-7 rounded-md object-contain">
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant truncate max-w-full" data-design-text-token="label-sm">EFF</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Recently Visited (with Live Website Logo Fetch) -->
+      <section class="flex flex-col gap-gutter-md" aria-label="Recently visited">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Recent</h2>
+          <a href="../history/History.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface" data-design-text-token="label-md">History</a>
+        </div>
+
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="rounded-xl bg-surface-container-low border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] divide-y divide-outline-variant overflow-hidden">
+          <li class="flex items-center gap-gutter-md px-gutter-lg py-gutter-md min-h-[56px]">
+            <div class="w-8 h-8 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center shrink-0 overflow-hidden">
+              <img data-site-logo="https://ssd.eff.org" data-fallback="S" alt="EFF SSD logo" class="w-5 h-5 rounded-sm object-contain">
+            </div>
+            <div class="min-w-0 flex-1 flex flex-col">
+              <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">Surveillance Self-Defense</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant truncate" data-design-text-token="mono-sm">ssd.eff.org</span>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-muted tabular-nums" data-design-text-token="label-sm">12m</span>
+          </li>
+          <li class="flex items-center gap-gutter-md px-gutter-lg py-gutter-md min-h-[56px]">
+            <div class="w-8 h-8 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center shrink-0 overflow-hidden">
+              <img data-site-logo="https://github.com" data-fallback="G" alt="GitHub logo" class="w-5 h-5 rounded-sm object-contain">
+            </div>
+            <div class="min-w-0 flex-1 flex flex-col">
+              <span class="font-title text-title-sm text-on-surface truncate" data-design-text-token="title-sm">PRIVA Browser Repository</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant truncate" data-design-text-token="mono-sm">github.com/priva-browser</span>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-muted tabular-nums" data-design-text-token="label-sm">2h</span>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Thumb-Zone Search + Bottom Bar -->
+    <footer class="bg-surface-container-low border-t border-outline-variant px-gutter-lg pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-md">
+      <!-- Search Engine Selector + Omnibox (with Live Typed Website Logo Fetch) -->
+      <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="search-glow flex items-center gap-gutter-xs min-h-12 px-gutter-md rounded-lg bg-surface-container border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] focus-within:border-primary">
+        <button type="button" id="search-engine-btn" aria-label="Select search engine: DuckDuckGo" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface shrink-0">
+          <img id="search-engine-logo" data-site-logo="https://duckduckgo.com" data-fallback="D" alt="Search site logo" class="w-4 h-4 rounded-sm object-contain">
+          <span id="search-engine-label" class="font-label text-label-sm" data-design-text-token="label-sm">DDG</span>
+          <span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+        </button>
+        <input id="home-search-input" type="search" aria-label="Search or enter URL" placeholder="Search or enter address" class="flex-1 min-w-0 bg-transparent border-0 p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0">
+        <button type="button" aria-label="Voice search" class="voice-pulse inline-flex items-center justify-center w-[36px] h-[36px] rounded-full bg-primary-container text-primary shrink-0">
+          <span class="material-symbols-outlined text-[18px]">mic</span>
+        </button>
+        <button type="submit" aria-label="Submit search" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-md text-primary shrink-0">
+          <span class="material-symbols-outlined text-[20px]">search</span>
+        </button>
+      </form>
+
+      <!-- Bottom Quick Navigation -->
+      <nav aria-label="Browser navigation" class="flex items-center justify-between">
+        <a href="../bookmarks/Bookmarks.html" aria-label="Bookmarks" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">bookmarks</span>
+        </a>
+        <a href="../history/History.html" aria-label="History" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">history</span>
+        </a>
+        <a href="../downloads/Downloads.html" aria-label="Downloads" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">download</span>
+        </a>
+        <a href="../tab-switcher/TabSwitcher.html" aria-label="Open tab switcher, 3 tabs" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface">
+          <span class="tab-badge-flip w-6 h-6 rounded border-2 border-on-surface flex items-center justify-center font-label text-label-sm tabular-nums" data-design-text-token="label-sm">3</span>
+        </a>
+        <a href="../tools-center/ToolsCenter.html" aria-label="Browser menu" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">more_horiz</span>
+        </a>
+      </nav>
+
+      <!-- Android Gesture Bar -->
+      <div class="flex justify-center pt-1">
+        <div class="w-28 h-1 rounded-full bg-outline"></div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const rgbScroller = document.getElementById('home-rgb-scroller');
+      const refreshBtn = document.getElementById('home-refresh-btn');
+      const refreshIcon = document.getElementById('home-refresh-icon');
+      const searchForm = document.querySelector('form[role="search"]');
+      const searchInput = document.getElementById('home-search-input');
+      const voiceBtn = document.querySelector('.voice-pulse');
+      const tabBadge = document.querySelector('.tab-badge-flip');
+
+      function refreshHomeFeed() {
+        if (rgbScroller) rgbScroller.hidden = false;
+        if (refreshIcon) {
+          refreshIcon.classList.remove('is-refreshing');
+          void refreshIcon.offsetWidth;
+          refreshIcon.classList.add('is-refreshing');
+        }
+        // BACKEND HOOK: sync bookmarks, privacy stats, and top sites from native store
+        setTimeout(() => {
+          if (rgbScroller) rgbScroller.hidden = true;
+        }, 1200);
+      }
+
+      function submitSearch(query) {
+        const q = (query || '').trim();
+        if (!q) return;
+        if (rgbScroller) rgbScroller.hidden = false;
+        // BACKEND HOOK: navigate WebView to URL or selected search engine query
+      }
+
+      function startVoiceSearch() {
+        // BACKEND HOOK: invoke native speech-to-text recognizer and populate #home-search-input
+      }
+
+      function updateTabCount(count) {
+        if (tabBadge) tabBadge.textContent = String(count);
+      }
+
+      function updateBlockedCount(count) {
+        const el = document.querySelector('[data-blocked-count]');
+        if (el) el.textContent = String(count);
+      }
+
+      // BACKEND HOOK: Replace with local WebView / OkHttp cached favicon fetcher for zero-leak logo resolution
+      function fetchSiteLogo(url, imgEl, fallbackText) {
+        let host = 'duckduckgo.com';
+        try {
+          const normalized = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+          host = new URL(normalized).hostname || host;
+        } catch (_) {}
+        const logoUrl = 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(host) + '.ico';
+        if (imgEl) {
+          imgEl.onerror = function () {
+            const letter = (fallbackText || host[0] || 'P').toUpperCase();
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2A1D54"/><text x="16" y="21" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#B59EFF">' + letter + '</text></svg>';
+            imgEl.onerror = null;
+            imgEl.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+          };
+          imgEl.src = logoUrl;
+        }
+        return logoUrl;
+      }
+
+      function hydrateSiteLogos() {
+        document.querySelectorAll('img[data-site-logo]').forEach(img => {
+          fetchSiteLogo(img.dataset.siteLogo, img, img.dataset.fallback);
+        });
+      }
+
+      hydrateSiteLogos();
+
+      if (searchInput) {
+        const engineLogo = document.getElementById('search-engine-logo');
+        searchInput.addEventListener('input', () => {
+          const val = searchInput.value.trim();
+          if (val.includes('.') && !val.includes(' ')) {
+            fetchSiteLogo(val, engineLogo, val[0]);
+          } else if (engineLogo) {
+            fetchSiteLogo(engineLogo.dataset.siteLogo, engineLogo, 'D');
+          }
+        });
+      }
+
+      if (refreshBtn) refreshBtn.addEventListener('click', refreshHomeFeed);
+      if (voiceBtn) voiceBtn.addEventListener('click', startVoiceSearch);
+      if (searchForm) {
+        searchForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          submitSearch(searchInput ? searchInput.value : '');
+        });
+      }
+
+      window.PRIVA_API = {
+        refreshHomeFeed,
+        submitSearch,
+        startVoiceSearch,
+        updateTabCount,
+        updateBlockedCount,
+        fetchSiteLogo,
+        hydrateSiteLogos
+      };
+    })();
+  </script>
+
+
+  <script src="../priva-stitch-runtime.js"></script>
+</body></html>

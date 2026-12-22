@@ -1,0 +1,522 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIVA — Bookmarks &amp; Library Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#000000',
+        'on-surface': '#F5F5F7',
+        'surface-container-low': '#0A0A0D',
+        'surface-container': '#111115',
+        'surface-container-high': '#1A1A24',
+        'on-surface-variant': '#A1A1AA',
+        'on-surface-muted': '#8E8E9B',
+        'outline': '#424250',
+        'outline-variant': '#24242B',
+        'primary': '#8B5CF6',
+        'on-primary': '#0A0A0D',
+        'primary-container': '#1E1438',
+        'on-primary-container': '#DDD6FE',
+        'secondary': '#B59EFF',
+        'on-secondary': '#0A0A0D',
+        'private-surface': '#100B1C',
+        'private-container': '#1B1430',
+        'private-border': '#433175',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'error': '#EF4444',
+        'on-error': '#1A0505',
+        'error-container': '#2B0B0E',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    @keyframes liquidSheen {
+      0%, 100% { transform: translateX(-100%); opacity: 0; }
+      50% { transform: translateX(100%); opacity: 0.14; }
+    }
+    .glass-card {
+      position: relative;
+      overflow: hidden;
+      transition: border-color 150ms ease-out;
+    }
+    .glass-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(165, 243, 252, 0.28) 42%, rgba(221, 214, 254, 0.32) 52%, rgba(251, 207, 232, 0.28) 62%, transparent 78%);
+      transform: translateX(-100%);
+      pointer-events: none;
+    }
+    .glass-card:hover::after {
+      animation: liquidSheen 900ms ease-out;
+    }
+    @keyframes fluidStream {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+    @keyframes completeBurst {
+      0% { box-shadow: 0 0 0 0 rgba(187, 247, 208, 0.55); transform: scale(0.95); }
+      70% { box-shadow: 0 0 0 7px rgba(165, 243, 252, 0); transform: scale(1.05); }
+      100% { box-shadow: 0 0 0 0 rgba(187, 247, 208, 0); transform: scale(1); }
+    }
+    .complete-burst {
+      animation: completeBurst 2.4s ease-out infinite;
+    }
+    .fluid-progress-bar {
+      position: relative;
+      overflow: hidden;
+    }
+    .fluid-progress-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 60%;
+      background: linear-gradient(90deg, transparent, rgba(165, 243, 252, 0.65), rgba(221, 214, 254, 0.7), rgba(251, 207, 232, 0.65), transparent);
+      animation: fluidStream 1.6s linear infinite;
+    }
+    .liquid-pill {
+      transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, border-color 180ms ease;
+      will-change: transform;
+    }
+    .liquid-pill:hover { transform: scale(1.03); }
+    .liquid-pill:active { transform: scale(0.92); }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <!--
+  [AI_BACKEND_SPEC]
+  SCREEN_ID: 16_library_hub
+  ANDROID_TARGET: LibraryHubFragment / UnifiedStorageRepository
+  JS_BRIDGE: window.PRIVA_API (wire Bookmarks, History, Downloads tabs, Recently Closed, site logos)
+  DOM_SLOTS:
+    - [data-site-logo] : Bookmark rows & Recently Closed chips via fetchSiteLogo()
+    - .lib-item : Searchable library items
+    - [data-dl-state] : Download filter cards
+  REQUIRED_API_METHODS:
+    - PRIVA_API.getLibrarySnapshot() -> { bookmarks, recentlyClosed, history, downloads }
+    - PRIVA_API.reopenClosedTab(url) / PRIVA_API.hydrateSiteLogos()
+  GENERATE_IF_MISSING:
+    - Native UnifiedLibraryPlugin (combines BookmarkRoomDao, HistoryRoomDao, DownloadManager, ClosedTabStack)
+  -->
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Status Bar & Header -->
+    <header class="bg-surface-container-low border-b border-outline-variant">
+      <div class="px-gutter-lg pt-gutter-md pb-gutter-xs flex items-center justify-between text-on-surface-variant">
+        <span class="font-label text-label-md tabular-nums text-on-surface" data-design-text-token="label-md">9:41</span>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5G</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+        </div>
+      </div>
+
+      <div class="px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" aria-label="Back to browser" class="w-11 h-11 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface hover:border-outline">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </button>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Library Hub</h1>
+            <span class="font-label text-label-sm text-on-surface-variant">Bookmarks, History, Downloads &amp; PDFs</span>
+          </div>
+        </div>
+        <button type="button" aria-label="Library options" class="w-11 h-11 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="px-gutter-lg pb-gutter-sm">
+        <label class="flex items-center gap-gutter-sm h-11 px-gutter-md rounded-full bg-surface-container border border-outline-variant focus-within:border-primary">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">search</span>
+          <input id="library-search" type="search" placeholder="Search library, downloads, PDFs..." class="w-full bg-transparent border-0 p-0 text-body-sm text-on-surface placeholder:text-on-surface-muted focus:ring-0">
+        </label>
+      </div>
+
+      <!-- Category Filter Strip -->
+      <div class="px-gutter-lg pb-gutter-md flex items-center gap-gutter-xs overflow-x-auto">
+        <button type="button" data-cat="all" class="liquid-pill cat-chip min-h-11 px-gutter-md rounded-full bg-primary-container text-on-primary-container border border-outline-variant font-label text-label-md shrink-0">All</button>
+        <button type="button" data-cat="bookmarks" class="liquid-pill cat-chip min-h-11 px-gutter-md rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-md shrink-0">Bookmarks</button>
+        <button type="button" data-cat="downloads" class="liquid-pill cat-chip min-h-11 px-gutter-md rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-md shrink-0">Downloads</button>
+        <button type="button" data-cat="history" class="liquid-pill cat-chip min-h-11 px-gutter-md rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-md shrink-0">History</button>
+        <button type="button" data-cat="pdfs" class="liquid-pill cat-chip min-h-11 px-gutter-md rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-md shrink-0">PDFs</button>
+      </div>
+    </header>
+
+    <!-- Main Library Content -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-xl overflow-y-auto">
+
+      <!-- SECTION: BOOKMARKS & FOLDERS -->
+      <section data-section="bookmarks" class="lib-section flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 class="font-title text-title-sm text-on-surface">Bookmark Folders</h2>
+          <span class="font-label text-label-sm text-on-surface-variant">3 folders</span>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <button type="button" class="glass-card min-h-12 p-gutter-sm rounded-lg bg-surface-container-low border border-outline-variant flex flex-col items-start gap-1 hover:border-outline">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">folder</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full text-left">Privacy</span>
+            <span class="font-label text-label-sm text-on-surface-muted">12 items</span>
+          </button>
+          <button type="button" class="glass-card min-h-12 p-gutter-sm rounded-lg bg-surface-container-low border border-outline-variant flex flex-col items-start gap-1 hover:border-outline">
+            <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">folder</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full text-left">Research</span>
+            <span class="font-label text-label-sm text-on-surface-muted">8 items</span>
+          </button>
+          <button type="button" class="glass-card min-h-12 p-gutter-sm rounded-lg bg-surface-container-low border border-outline-variant flex flex-col items-start gap-1 hover:border-outline">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">bookmark</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full text-left">Saved Pages</span>
+            <span class="font-label text-label-sm text-on-surface-muted">4 offline</span>
+          </button>
+        </div>
+
+        <div class="rounded-xl bg-surface-container-low border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] divide-y divide-outline-variant overflow-hidden">
+          <div class="lib-item min-h-12 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center shrink-0 overflow-hidden">
+                <img data-site-logo="https://privacyguides.org" data-fallback="P" alt="Privacy Guides logo" class="w-5 h-5 rounded-sm object-contain">
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-body text-body-md text-on-surface truncate">Privacy Guides</span>
+                <span class="font-mono text-mono-sm text-on-surface-muted truncate">privacyguides.org</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Open bookmark" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_in_new</span>
+            </button>
+          </div>
+          <div class="lib-item min-h-12 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center shrink-0 overflow-hidden">
+                <img data-site-logo="https://developer.mozilla.org" data-fallback="M" alt="MDN Web Docs logo" class="w-5 h-5 rounded-sm object-contain">
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-body text-body-md text-on-surface truncate">MDN Web Docs (Saved Offline)</span>
+                <span class="font-mono text-mono-sm text-on-surface-muted truncate">1.8 MB · MHTML</span>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-1 rounded-full bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface-variant shrink-0">Offline</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: DOWNLOADS MANAGER -->
+      <section data-section="downloads" class="lib-section flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 class="font-title text-title-sm text-on-surface">Downloads</h2>
+          <div class="flex items-center gap-1">
+            <button type="button" data-dl-filter="all" class="dl-filter px-gutter-sm py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">All</button>
+            <button type="button" data-dl-filter="active" class="dl-filter px-gutter-sm py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Active</button>
+            <button type="button" data-dl-filter="completed" class="dl-filter px-gutter-sm py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Done</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <!-- Active Download -->
+          <div data-dl-state="active" class="dl-card lib-item glass-card p-gutter-md rounded-lg bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">downloading</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-body text-body-md text-on-surface truncate">grapheneos-2026.zip</span>
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums">142 MB of 210 MB · 4.2 MB/s</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" aria-label="Pause download" class="w-11 h-11 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pause</span>
+                </button>
+                <button type="button" aria-label="Cancel download" class="w-11 h-11 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full w-2/3 rounded-full bg-primary fluid-progress-bar"></div>
+            </div>
+          </div>
+
+          <!-- Paused Download -->
+          <div data-dl-state="active" class="dl-card lib-item p-gutter-md rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-warning shrink-0" aria-hidden="true">pause_circle</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-body text-body-md text-on-surface truncate">ubuntu-mobile-arm64.iso</span>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">Paused · 410 MB / 1.2 GB</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Resume download" class="min-h-11 px-gutter-md rounded-lg bg-surface-container border border-outline text-on-surface font-label text-label-sm shrink-0">
+              Resume
+            </button>
+          </div>
+
+          <!-- Failed Download -->
+          <div data-dl-state="active" class="dl-card lib-item p-gutter-md rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-error shrink-0" aria-hidden="true">error</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-body text-body-md text-on-surface truncate">tracker-rules-v4.json</span>
+                <span class="font-label text-label-sm text-on-error-container">Failed · Network interrupted</span>
+              </div>
+            </div>
+            <button type="button" class="min-h-11 px-gutter-md rounded-lg bg-error-container text-on-error-container font-label text-label-sm shrink-0">
+              Retry
+            </button>
+          </div>
+
+          <!-- Completed Download -->
+          <div data-dl-state="completed" class="dl-card lib-item p-gutter-md rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-success shrink-0 rounded-full complete-burst" aria-hidden="true">check_circle</span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-body text-body-md text-on-surface truncate">PRIVA_Security_Whitepaper.pdf</span>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums">3.4 MB · Completed</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" aria-label="Share file" class="w-11 h-11 rounded-full bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
+              </button>
+              <button type="button" class="min-h-11 px-gutter-sm rounded-lg bg-primary-container text-on-primary-container font-label text-label-sm">
+                Open
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: RECENTLY CLOSED TABS & HISTORY -->
+      <section data-section="history" class="lib-section flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 class="font-title text-title-sm text-on-surface">Recently Closed &amp; History</h2>
+          <span class="font-label text-label-sm text-on-surface-variant">Today</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm overflow-x-auto pb-1">
+          <button type="button" class="min-h-11 px-gutter-md rounded-lg bg-surface-container border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] flex items-center gap-gutter-xs shrink-0">
+            <img data-site-logo="https://eff.org" data-fallback="EF" alt class="w-4 h-4 rounded-sm object-contain shrink-0">
+            <span class="font-label text-label-sm text-on-surface">EFF.org</span>
+          </button>
+          <button type="button" class="min-h-11 px-gutter-md rounded-lg bg-surface-container border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] flex items-center gap-gutter-xs shrink-0">
+            <img data-site-logo="https://duckduckgo.com" data-fallback="DD" alt class="w-4 h-4 rounded-sm object-contain shrink-0">
+            <span class="font-label text-label-sm text-on-surface">DuckDuckGo</span>
+          </button>
+          <button type="button" class="min-h-11 px-gutter-md rounded-lg bg-surface-container border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] flex items-center gap-gutter-xs shrink-0">
+            <img data-site-logo="https://signal.org" data-fallback="SG" alt class="w-4 h-4 rounded-sm object-contain shrink-0">
+            <span class="font-label text-label-sm text-on-surface">Signal Blog</span>
+          </button>
+        </div>
+
+        <div class="rounded-lg bg-surface-container-low border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+          <div class="lib-item min-h-12 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md text-on-surface truncate">Android WindowInsets Guide</span>
+              <span class="font-mono text-mono-sm text-on-surface-muted truncate">developer.android.com · 09:18</span>
+            </div>
+            <button type="button" aria-label="Remove history item" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-muted hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <div class="lib-item min-h-12 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span class="font-body text-body-md text-on-surface truncate">pdf-lib Documentation</span>
+              <span class="font-mono text-mono-sm text-on-surface-muted truncate">pdf-lib.js.org · 08:42</span>
+            </div>
+            <button type="button" aria-label="Remove history item" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-muted hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: PDF DOCUMENTS -->
+      <section data-section="pdfs" class="lib-section flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 class="font-title text-title-sm text-on-surface">PDF Documents</h2>
+          <span class="font-label text-label-sm text-primary">pdf-lib ready</span>
+        </div>
+        <div class="rounded-lg bg-surface-container-low border border-outline-variant divide-y divide-outline-variant overflow-hidden">
+          <div class="lib-item min-h-12 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-9 h-9 rounded-md bg-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px] text-on-primary-container" aria-hidden="true">picture_as_pdf</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-body text-body-md text-on-surface truncate">PRIVA_Architecture_v1.8.pdf</span>
+                <span class="font-label text-label-sm text-on-surface-muted">18 pages · 2.1 MB</span>
+              </div>
+            </div>
+            <button type="button" class="min-h-11 px-gutter-sm rounded-lg bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface shrink-0">Tools</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Gesture Bar -->
+    <footer class="bg-surface-container-low border-t border-outline-variant py-gutter-sm flex justify-center">
+      <div class="w-28 h-1 rounded-full bg-outline"></div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const chips = document.querySelectorAll('.cat-chip');
+      const sections = document.querySelectorAll('.lib-section');
+      const searchInput = document.getElementById('library-search');
+      const dlFilters = document.querySelectorAll('.dl-filter');
+      const dlCards = document.querySelectorAll('.dl-card');
+
+      chips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          const cat = chip.dataset.cat;
+          chips.forEach(c => {
+            const active = c === chip;
+            c.classList.toggle('bg-primary-container', active);
+            c.classList.toggle('text-on-primary-container', active);
+            c.classList.toggle('bg-surface-container', !active);
+            c.classList.toggle('text-on-surface-variant', !active);
+          });
+          sections.forEach(sec => {
+            sec.hidden = cat !== 'all' && sec.dataset.section !== cat;
+          });
+        });
+      });
+
+      dlFilters.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = btn.dataset.dlFilter;
+          dlFilters.forEach(b => {
+            const active = b === btn;
+            b.classList.toggle('bg-primary-container', active);
+            b.classList.toggle('text-on-primary-container', active);
+            b.classList.toggle('bg-surface-container', !active);
+            b.classList.toggle('text-on-surface-variant', !active);
+          });
+          dlCards.forEach(card => {
+            card.hidden = f !== 'all' && card.dataset.dlState !== f;
+          });
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', () => {
+          const q = searchInput.value.trim().toLowerCase();
+          document.querySelectorAll('.lib-item').forEach(item => {
+            item.hidden = q.length > 0 && !item.textContent.toLowerCase().includes(q);
+          });
+        });
+      }
+
+      // USAGE: Live website logo fetcher for respected open/bookmarked/closed websites.
+      // BACKEND HOOK: Replace with local WebView / OkHttp cached favicon fetcher for zero-leak logo resolution.
+      function fetchSiteLogo(url, imgEl, fallbackText) {
+        if (!imgEl || !url) return;
+        let host = '';
+        try {
+          host = new URL(url.startsWith('http') ? url : 'https://' + url).hostname;
+        } catch (e) {
+          host = String(url).replace(/^https?:\/\//, '').split('/')[0];
+        }
+        const monogram = (fallbackText || host.replace(/^www\./, '').slice(0, 2) || 'WEB').toUpperCase();
+        const svgFallback = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2A1D54"/><text x="16" y="21" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#B59EFF">${monogram}</text></svg>`
+        );
+        imgEl.onerror = function () {
+          if (this.dataset.fallbackApplied) return;
+          this.dataset.fallbackApplied = '1';
+          this.src = svgFallback;
+        };
+        imgEl.src = `https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`;
+      }
+
+      function hydrateSiteLogos() {
+        document.querySelectorAll('img[data-site-logo]').forEach(img => {
+          fetchSiteLogo(img.dataset.siteLogo, img, img.dataset.fallback);
+        });
+      }
+      hydrateSiteLogos();
+    })();
+  </script>
+
+
+  <script src="../priva-stitch-runtime.js"></script>
+</body></html>

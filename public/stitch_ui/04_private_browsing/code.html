@@ -1,0 +1,226 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIVA — Private Browsing</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#000000',
+        'on-surface': '#F5F5F7',
+        'surface-container-low': '#0A0A0D',
+        'surface-container': '#111115',
+        'surface-container-high': '#1A1A24',
+        'on-surface-variant': '#A1A1AA',
+        'on-surface-muted': '#8E8E9B',
+        'outline': '#424250',
+        'outline-variant': '#24242B',
+        'primary': '#8B5CF6',
+        'on-primary': '#0A0A0D',
+        'primary-container': '#1E1438',
+        'on-primary-container': '#DDD6FE',
+        'secondary': '#B59EFF',
+        'on-secondary': '#0A0A0D',
+        'private-surface': '#100B1C',
+        'private-container': '#1B1430',
+        'private-border': '#433175',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'error': '#EF4444',
+        'on-error': '#1A0505',
+        'error-container': '#2B0B0E',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    @keyframes privateVeilPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(221, 214, 254, 0.35); transform: scale(1); }
+      50% { box-shadow: 0 0 0 8px rgba(165, 243, 252, 0); transform: scale(1.03); }
+    }
+    .veil-pulse {
+      animation: privateVeilPulse 3.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <!--
+  [AI_BACKEND_SPEC]
+  SCREEN_ID: 04_private_browsing
+  ANDROID_TARGET: PrivateSessionFragment / EphemeralWebViewFactory
+  JS_BRIDGE: window.PRIVA_API (implement if missing)
+  DOM_SLOTS:
+    - Search/URL entry & "End Private Session" action
+  REQUIRED_API_METHODS:
+    - PRIVA_API.startPrivateSession(initialUrlOrQuery)
+    - PRIVA_API.endPrivateSession() -> Destroy ephemeral CookieManager & WebStorage
+  GENERATE_IF_MISSING:
+    - Native EphemeralSessionPlugin (Android WebView in-memory profile / clearAllData on exit)
+  -->
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-private-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Android Status Bar -->
+    <header class="px-gutter-lg pt-gutter-md pb-gutter-sm flex items-center justify-between text-on-surface-variant">
+      <span class="font-label text-label-md tabular-nums text-on-surface" data-design-text-token="label-md">9:41</span>
+      <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-private-container border border-private-border text-secondary">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">visibility_off</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Private Mode</span>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+      </div>
+    </header>
+
+    <!-- Main Private Session Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-xl flex flex-col justify-center gap-section">
+      <div class="flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-16 h-16 rounded-xl bg-private-container border border-private-border flex items-center justify-center veil-pulse">
+          <span class="material-symbols-outlined text-[32px] text-secondary" aria-hidden="true">visibility_off</span>
+        </div>
+        <h1 class="font-headline text-display-lg-mobile text-on-surface" data-design-text-token="display-lg-mobile">
+          Private Browsing
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty max-w-xs" data-design-text-token="body-md">
+          This session is isolated from your normal tabs. History, cookies, and site data are cleared when you close all private tabs.
+        </p>
+      </div>
+
+      <!-- Honest Isolation Details -->
+      <article data-component-id="card-private" data-component-type="card" data-component-variant="private" class="rounded-lg bg-private-container border border-private-border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[20px] text-success shrink-0 mt-0.5" aria-hidden="true">delete_sweep</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Not saved on this device</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Visited pages, search queries, cookies, and cached files are removed on exit.</span>
+          </div>
+        </div>
+
+        <div class="h-px bg-private-border"></div>
+
+        <div class="flex items-start gap-gutter-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0 mt-0.5" aria-hidden="true">public</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Still visible on the network</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Websites you visit, your ISP, and network administrators can still see your connection.</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Exit Private Browsing -->
+      <div class="flex justify-center">
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Exit private browsing</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Bottom Private Search & Toolbar -->
+    <footer class="bg-private-container border-t border-private-border px-gutter-lg pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-md">
+      <form data-component-id="searchbar-private" data-component-type="searchbar" data-component-variant="private" role="search" class="flex items-center gap-gutter-sm min-h-12 px-gutter-md rounded-lg bg-private-surface border border-private-border focus-within:border-primary">
+        <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">visibility_off</span>
+        <input type="search" aria-label="Search privately or enter URL" placeholder="Search privately with DuckDuckGo..." class="flex-1 bg-transparent border-0 p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0">
+        <button type="submit" aria-label="Submit private search" class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-md text-secondary">
+          <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+        </button>
+      </form>
+
+      <nav aria-label="Private tab navigation" class="flex items-center justify-between">
+        <button type="button" aria-label="Go back" disabled class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-muted opacity-50">
+          <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+        </button>
+        <button type="button" aria-label="New private tab" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface hover:bg-private-surface">
+          <span class="material-symbols-outlined text-[22px]">add</span>
+        </button>
+        <button type="button" aria-label="Private tab switcher, 1 tab" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-secondary hover:bg-private-surface">
+          <span class="w-6 h-6 rounded border-2 border-secondary flex items-center justify-center font-label text-label-sm tabular-nums" data-design-text-token="label-sm">1</span>
+        </button>
+        <button type="button" aria-label="Private menu" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface hover:bg-private-surface">
+          <span class="material-symbols-outlined text-[22px]">more_horiz</span>
+        </button>
+      </nav>
+
+      <div class="flex justify-center pt-1">
+        <div class="w-28 h-1 rounded-full bg-outline"></div>
+      </div>
+    </footer>
+
+  </div>
+
+
+  <script src="../priva-stitch-runtime.js"></script>
+</body></html>

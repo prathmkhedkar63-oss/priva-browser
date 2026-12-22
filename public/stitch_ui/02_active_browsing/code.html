@@ -1,0 +1,900 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIVA — Active Browsing</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#000000',
+        'on-surface': '#F5F5F7',
+        'surface-container-low': '#0A0A0D',
+        'surface-container': '#111115',
+        'surface-container-high': '#1A1A24',
+        'on-surface-variant': '#A1A1AA',
+        'on-surface-muted': '#8E8E9B',
+        'outline': '#424250',
+        'outline-variant': '#24242B',
+        'primary': '#8B5CF6',
+        'on-primary': '#0A0A0D',
+        'primary-container': '#1E1438',
+        'on-primary-container': '#DDD6FE',
+        'secondary': '#B59EFF',
+        'on-secondary': '#0A0A0D',
+        'private-surface': '#100B1C',
+        'private-container': '#1B1430',
+        'private-border': '#433175',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'error': '#EF4444',
+        'on-error': '#1A0505',
+        'error-container': '#2B0B0E',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    @keyframes fluidStream {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+    .fluid-progress-bar {
+      position: relative;
+      overflow: hidden;
+    }
+    .fluid-progress-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 60%;
+      background: linear-gradient(90deg, transparent, rgba(165, 243, 252, 0.65), rgba(221, 214, 254, 0.7), rgba(251, 207, 232, 0.65), transparent);
+      animation: fluidStream 1.4s linear infinite;
+    }
+    @keyframes shieldRingPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(165, 243, 252, 0.48); }
+      70% { box-shadow: 0 0 0 6px rgba(221, 214, 254, 0); }
+    }
+    a[aria-label^="Site shields"] {
+      animation: shieldRingPulse 2.8s ease-out infinite;
+    }
+    @keyframes tabFlip {
+      0% { transform: perspective(200px) rotateX(0deg) scaleY(1); }
+      45% { transform: perspective(200px) rotateX(-75deg) scaleY(0.85); }
+      100% { transform: perspective(200px) rotateX(0deg) scaleY(1); }
+    }
+    .tab-badge-flip {
+      transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    a[aria-label^="Open tab switcher"]:hover .tab-badge-flip,
+    a[aria-label^="Open tab switcher"]:active .tab-badge-flip {
+      animation: tabFlip 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes lightRgbScroll {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .rgb-light-scroller {
+      background: linear-gradient(90deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+      background-size: 200% 100%;
+      animation: lightRgbScroll 1.8s linear infinite;
+    }
+    @keyframes spinOnce {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .is-refreshing { animation: spinOnce 650ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes fireFlicker {
+      0%, 100% { transform: scale(1) rotate(-2deg) translateY(0); filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.75)); }
+      25% { transform: scale(1.1, 1.18) rotate(3deg) translateY(-1.5px); filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)); }
+      50% { transform: scale(0.96, 1.08) rotate(-3deg) translateY(-0.5px); filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8)); }
+      75% { transform: scale(1.08, 1.14) rotate(2deg) translateY(-1px); filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.85)); }
+    }
+    @keyframes panicEmberPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 16px 2px rgba(249, 115, 22, 0.35); }
+    }
+    @keyframes fireSweepUp {
+      0% { transform: translateY(105%) scaleY(1.1); opacity: 0.95; }
+      45% { transform: translateY(0%) scaleY(1.25); opacity: 1; }
+      80% { transform: translateY(-35%) scaleY(1.1); opacity: 0.95; }
+      100% { transform: translateY(-115%) scaleY(1); opacity: 0; }
+    }
+    .fire-icon-anim {
+      display: inline-block;
+      color: #fb923c;
+      animation: fireFlicker 0.95s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+    .panic-fire-btn { animation: panicEmberPulse 2s ease-in-out infinite; }
+    .fire-sweep-active { animation: fireSweepUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes rgbBorderFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    @keyframes selectionPopIn {
+      0% { opacity: 0; transform: scale(0.97) translateY(2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes pointerBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    .rgb-selection-wrap {
+      position: relative;
+      padding: 1.5px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+      background-size: 200% 100%;
+      animation: rgbBorderFlow 2.6s linear infinite, selectionPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 18px -2px rgba(165, 243, 252, 0.28), 0 0 24px -4px rgba(251, 207, 232, 0.24);
+    }
+    .rgb-selection-inner {
+      background: #1A1A24;
+      border-radius: 10.5px;
+    }
+    .sel-pointer-start {
+      position: absolute;
+      top: -10px;
+      left: 10px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50% 50% 0 50%;
+      transform: rotate(45deg);
+      background: #a5f3fc;
+      border: 2px solid #000000;
+      animation: pointerBob 1.8s ease-in-out infinite;
+    }
+    .sel-pointer-end {
+      position: absolute;
+      bottom: -10px;
+      right: 10px;
+      width: 14px;
+      height: 14px;
+      border-radius: 0 50% 50% 50%;
+      transform: rotate(45deg);
+      background: #fbcfe8;
+      border: 2px solid #000000;
+      animation: pointerBob 1.8s ease-in-out infinite 0.3s;
+    }
+    .rgb-peek-frame {
+      padding: 1.5px;
+      border-radius: 16px;
+      background: linear-gradient(120deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+      background-size: 200% 100%;
+      animation: rgbBorderFlow 2.4s linear infinite, selectionPopIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 28px -4px rgba(165, 243, 252, 0.32), 0 0 32px -6px rgba(251, 207, 232, 0.28);
+    }
+    .zap-mode-active .zappable-el {
+      outline: 1.5px dashed rgba(165, 243, 252, 0.72);
+      outline-offset: 4px;
+      border-radius: 10px;
+      cursor: crosshair;
+      transition: outline-color 160ms ease, transform 160ms ease;
+    }
+    .zap-mode-active .zappable-el:hover {
+      outline-color: #fbcfe8;
+      box-shadow: 0 0 16px -4px rgba(251, 207, 232, 0.35);
+    }
+    @keyframes zapVaporize {
+      0% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 0 rgba(165, 243, 252, 0)); }
+      40% { transform: scale(1.02); opacity: 0.85; filter: drop-shadow(0 0 14px rgba(165, 243, 252, 0.85)); }
+      100% { transform: scale(0.86); opacity: 0; }
+    }
+    .zap-erase-anim {
+      animation: zapVaporize 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .rgb-veil-card {
+      padding: 1.5px;
+      border-radius: 18px;
+      background: linear-gradient(90deg, #a5f3fc, #ddd6fe, #fbcfe8, #bbf7d0, #fde68a, #a5f3fc);
+      background-size: 200% 100%;
+      animation: rgbBorderFlow 3s linear infinite;
+      box-shadow: 0 0 30px -6px rgba(221, 214, 254, 0.32);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <!--
+  [AI_BACKEND_SPEC]
+  SCREEN_ID: 02_active_browsing
+  ANDROID_TARGET: BrowserActivity / WebViewContainer + SensorManager + ElementEraserJS
+  JS_BRIDGE: window.PRIVA_API (already stubbed in <script>)
+  DOM_SLOTS:
+    - #active-site-logo, #page-header-logo, #peek-site-logo : Live site logos via data-site-logo
+    - #active-url-text, #active-page-title : Active tab URL & document title
+    - #shield-blocked-badge : Per-site blocked tracker count
+    - #rgb-scroll-bar : Top progress bar (width 0-100%)
+    - #tilt-veil-toggle, #privacy-veil-overlay : Tilt-to-Veil Privacy Cover state
+    - #zap-eraser-btn, .zappable-el : Tap-to-Zap Element Eraser mode & persisted CSS rules
+    - #link-peek-modal : Zero-Cookie Long-Press Link Peek sandbox preview
+    - #active-panic-btn : Panic Wipe session trigger
+  REQUIRED_API_METHODS:
+    - PRIVA_API.setActiveSite(url, title, blockedCount)
+    - PRIVA_API.setLoadProgress(pct)
+    - PRIVA_API.toggleTiltVeil(enabled) / PRIVA_API.setPrivacyVeil(active)
+    - PRIVA_API.toggleZapMode() / PRIVA_API.zapElement(el) / PRIVA_API.restoreZapped()
+    - PRIVA_API.openLinkPeek(url, title) -> Zero-Cookie OkHttp HEAD/GET preview
+    - PRIVA_API.triggerPanicWipe() -> Clear WebView cookies, cache, storage, history, tabs
+  GENERATE_IF_MISSING:
+    - Native ZeroCookiePeekPlugin (isolated OkHttpClient with CookieJar.NO_COOKIES)
+    - Native ElementEraserStore (SQLite/SharedPreferences host->CSS-selector rules injected onPageFinished)
+    - Native TiltVeilSensorService (TYPE_ACCELEROMETER / TYPE_ROTATION_VECTOR pitch threshold)
+  -->
+  <div class="relative overflow-hidden min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Android Status Bar -->
+    <header class="px-gutter-lg pt-gutter-md pb-gutter-sm flex items-center justify-between text-on-surface-variant border-b border-outline-variant">
+      <span class="font-label text-label-md tabular-nums text-on-surface" data-design-text-token="label-md">9:41</span>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5G</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+      </div>
+    </header>
+
+    <!-- Full-Screen Website Viewing Area (WebView) -->
+    <main id="webview-content" class="flex-1 bg-surface-container-low px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg" aria-label="Webpage content">
+      <div id="gesture-toast" hidden role="status" aria-live="polite" class="px-gutter-md py-1.5 rounded-full bg-primary-container border border-outline text-on-primary-container font-label text-label-sm text-center self-center">
+        Gesture triggered
+      </div>
+
+      <div class="flex items-center justify-between gap-gutter-xs">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <!-- USAGE: Open website logo auto-fetched from data-site-logo URL -->
+          <div class="w-7 h-7 rounded-lg bg-surface-container border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] flex items-center justify-center shrink-0 overflow-hidden">
+            <img id="header-site-logo" data-site-logo="https://eff.org" data-fallback="E" alt="Electronic Frontier Foundation logo" class="w-4 h-4 rounded-sm object-contain">
+          </div>
+          <span id="header-site-title" class="font-label text-label-md text-on-surface-variant truncate" data-design-text-token="label-md">Electronic Frontier Foundation</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="tilt-veil-toggle" aria-pressed="true" aria-label="Toggle Tilt-to-Veil Privacy Cover" class="min-h-8 px-2 rounded-full bg-surface-container border border-outline-variant text-on-surface font-label text-label-sm inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">screen_lock_portrait</span>
+            <span>Tilt Veil</span>
+          </button>
+          <button type="button" id="trigger-veil-btn" aria-label="Activate Privacy Veil now" class="w-8 h-8 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">visibility_off</span>
+          </button>
+        </div>
+      </div>
+
+      <article id="selectable-article" class="flex flex-col gap-gutter-md">
+        <h1 class="font-headline text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">
+          Defending Your Digital Privacy on Mobile
+        </h1>
+
+        <!-- Floating Selection Action Bar + Animated Light-RGB Selected Text Container with Start/End Pointers -->
+        <div id="rgb-selection-container" class="flex flex-col gap-gutter-sm">
+          <div id="selection-action-bar" class="self-start inline-flex items-center gap-1 p-1 rounded-full bg-surface-container border border-outline-variant" role="toolbar" aria-label="Selected text actions">
+            <button type="button" data-sel-action="copy" class="min-h-9 px-2.5 rounded-full text-on-surface hover:bg-surface-container-high font-label text-label-sm inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+              <span>Copy</span>
+            </button>
+            <button type="button" data-sel-action="search" class="min-h-9 px-2.5 rounded-full text-on-surface hover:bg-surface-container-high font-label text-label-sm inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">search</span>
+              <span>Search</span>
+            </button>
+            <button type="button" data-sel-action="translate" class="min-h-9 px-2.5 rounded-full text-on-surface hover:bg-surface-container-high font-label text-label-sm inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">translate</span>
+              <span>Translate</span>
+            </button>
+            <button type="button" data-sel-action="clear" aria-label="Clear selection" class="w-9 h-9 rounded-full text-on-surface-variant hover:text-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <div id="rgb-selection-box" class="rgb-selection-wrap my-1">
+            <span class="sel-pointer-start" aria-hidden="true" title="Selection start pointer"></span>
+            <div class="rgb-selection-inner px-gutter-md py-gutter-sm">
+              <p id="selected-text-preview" class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+                Modern web trackers rely on third-party scripts, cross-site cookies, and URL query parameters to build persistent profiles across apps and websites.
+              </p>
+            </div>
+            <span class="sel-pointer-end" aria-hidden="true" title="Selection end pointer"></span>
+          </div>
+        </div>
+
+        <div class="zappable-el rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Key Protections</span>
+          <ul class="flex flex-col gap-gutter-sm font-body text-body-sm text-on-surface-variant">
+            <li class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[16px] text-success mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
+              <span class="selectable-line cursor-pointer" data-design-text-token="body-sm">Strip tracking query strings before requests leave your device.</span>
+            </li>
+            <li class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[16px] text-success mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
+              <span class="selectable-line cursor-pointer" data-design-text-token="body-sm">Block third-party analytics and ad beacons at the network layer.</span>
+            </li>
+            <li class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[16px] text-success mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
+              <span class="selectable-line cursor-pointer" data-design-text-token="body-sm">Isolate private tab sessions and clear local storage on exit.</span>
+            </li>
+          </ul>
+        </div>
+
+        <p class="zappable-el selectable-line cursor-pointer font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Use encrypted DNS-over-HTTPS resolvers and verify HTTPS certificates when browsing on public networks.
+        </p>
+
+        <!-- Zero-Cookie Long-Press Link Peek Trigger -->
+        <button type="button" data-peek-url="https://ssd.eff.org/module/your-security-plan" data-peek-title="Surveillance Self-Defense Guide" data-peek-trackers="3" data-peek-snippet="Step-by-step local threat modeling for mobile devices. Loaded in a zero-cookie sandbox with all telemetry stripped." class="zappable-el self-start inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-full bg-surface-container border border-outline-variant hover:border-primary text-secondary font-label text-label-sm">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">preview</span>
+          <span>Long-press / Tap to Peek Link</span>
+        </button>
+      </article>
+    </main>
+
+    <!-- Compact Bottom Browser Chrome -->
+    <footer class="bg-surface-container-low border-t border-outline-variant relative">
+      <!-- Thin Light-Pastel RGB Loading Scroller -->
+      <div id="page-progress-track" class="w-full h-1 bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="Page loading progress">
+        <div id="page-progress-bar" class="w-[72%] h-full rgb-light-scroller transition-all duration-300"></div>
+      </div>
+
+      <!-- Gesture Shortcuts Bar -->
+      <div id="gesture-shortcuts-bar" class="px-gutter-sm pt-gutter-xs flex items-center justify-between gap-1 border-b border-outline-variant/60 pb-gutter-xs" aria-label="Gesture shortcuts">
+        <button type="button" data-gesture="prev-tab" class="min-h-9 px-2 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">swipe_left</span>
+          <span>Prev</span>
+        </button>
+        <button type="button" data-gesture="scroll-top" class="min-h-9 px-2 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">vertical_align_top</span>
+          <span>Top</span>
+        </button>
+        <button type="button" data-gesture="select-text" class="min-h-9 px-2 rounded-full bg-primary-container border border-outline text-on-primary-container font-label text-label-sm inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">text_select_start</span>
+          <span>Select</span>
+        </button>
+        <button type="button" id="zap-eraser-btn" data-gesture="zap-mode" aria-pressed="false" class="min-h-9 px-2 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_fix_high</span>
+          <span>Zap</span>
+        </button>
+        <button type="button" data-gesture="next-tab" class="min-h-9 px-2 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm inline-flex items-center gap-1">
+          <span>Next</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">swipe_right</span>
+        </button>
+      </div>
+
+      <div class="px-gutter-md pt-gutter-sm pb-gutter-sm flex flex-col gap-gutter-xs">
+        <!-- Address Bar Row (Swipe left/right enabled, with live fetched site logo) -->
+        <div id="omnibox-swipe-zone" class="flex items-center gap-gutter-xs">
+          <a href="../privacy-dashboard/PrivacyDashboard.html" aria-label="Site shields: 4 blocked" class="relative inline-flex items-center justify-center w-[44px] h-[44px] rounded-xl bg-gradient-to-b from-surface-container-high to-surface-container border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-primary shrink-0">
+            <span class="material-symbols-outlined text-[20px]">shield</span>
+            <span id="shield-blocked-badge" class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" data-design-text-token="label-sm">4</span>
+          </a>
+
+          <div class="flex-1 min-w-0 h-[44px] px-gutter-sm rounded-xl bg-gradient-to-b from-surface-container-high to-surface-container border border-outline-variant shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] flex items-center gap-gutter-xs">
+            <a href="../qr-and-menu/QrAndWebTools.html" aria-label="Address bar: eff.org/issues/privacy, secure connection" class="flex-1 min-w-0 flex items-center gap-gutter-xs text-left">
+              <img id="active-site-logo" data-site-logo="https://eff.org" data-fallback="E" alt="Active site logo" class="w-4 h-4 rounded-sm object-contain shrink-0">
+              <span class="material-symbols-outlined text-[14px] text-success shrink-0" aria-hidden="true">lock</span>
+              <span id="active-url-text" class="font-mono text-mono-sm text-on-surface truncate flex-1" data-design-text-token="mono-sm">eff.org/issues/privacy</span>
+            </a>
+            <button type="button" id="refresh-site-btn" aria-label="Refresh page" class="w-9 h-9 rounded flex items-center justify-center text-on-surface-variant hover:text-primary shrink-0">
+              <span id="refresh-site-icon" class="material-symbols-outlined text-[18px]">refresh</span>
+            </button>
+          </div>
+
+          <button type="button" id="active-panic-btn" aria-label="Panic Wipe Session" class="panic-fire-btn inline-flex items-center justify-center w-[44px] h-[44px] rounded-xl bg-error-container border border-error shrink-0 active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[20px] fire-icon-anim" aria-hidden="true">local_fire_department</span>
+          </button>
+        </div>
+
+        <!-- Compact Navigation Controls Row -->
+        <nav aria-label="Tab navigation" class="flex items-center justify-between pt-1">
+          <a href="../home/HomeNewTab.html" aria-label="Go back" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+          </a>
+          <button type="button" aria-label="Go forward" disabled class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface-muted opacity-50">
+            <span class="material-symbols-outlined text-[22px]">arrow_forward</span>
+          </button>
+          <a href="../home/HomeNewTab.html" aria-label="New tab" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[22px]">add</span>
+          </a>
+          <a href="../tab-switcher/TabSwitcher.html" aria-label="Open tab switcher, 3 tabs" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface hover:bg-surface-container">
+            <span class="tab-badge-flip w-6 h-6 rounded border-2 border-on-surface flex items-center justify-center font-label text-label-sm tabular-nums" data-design-text-token="label-sm">3</span>
+          </a>
+          <a href="../tools-center/ToolsCenter.html" aria-label="Browser menu" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-md text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[22px]">more_horiz</span>
+          </a>
+        </nav>
+
+        <!-- Android Gesture Bar -->
+        <div class="flex justify-center">
+          <div class="w-28 h-1 rounded-full bg-outline"></div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Zero-Cookie Long-Press Link Peek Modal (Animated Light-RGB Frame) -->
+    <div id="link-peek-modal" hidden class="absolute inset-0 z-30 bg-black/75 flex items-center justify-center px-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="peek-title">
+      <div class="rgb-peek-frame w-full">
+        <div class="rounded-[14.5px] bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container border border-outline text-on-primary-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">cookie_off</span>
+              <span>Zero-Cookie Peek</span>
+            </span>
+            <span id="peek-trackers-badge" class="font-label text-label-sm text-success">3 trackers stripped</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center shrink-0 overflow-hidden">
+              <img id="peek-site-logo" data-site-logo="https://ssd.eff.org" data-fallback="S" alt="Peeked site logo" class="w-5 h-5 rounded-sm object-contain">
+            </div>
+            <div class="flex flex-col min-w-0">
+              <h3 id="peek-title" class="font-title text-title-md text-on-surface truncate">Surveillance Self-Defense Guide</h3>
+              <span id="peek-url" class="font-mono text-mono-sm text-on-surface-variant truncate">https://ssd.eff.org/module/your-security-plan</span>
+            </div>
+          </div>
+          <p id="peek-snippet" class="font-body text-body-sm text-on-surface-variant">
+            Step-by-step local threat modeling for mobile devices. Loaded in a zero-cookie sandbox with all telemetry stripped.
+          </p>
+          <div class="flex items-center gap-gutter-xs pt-1">
+            <button type="button" id="peek-open-btn" class="flex-1 min-h-10 rounded-md bg-primary text-on-primary font-label text-label-md">Open Tab</button>
+            <button type="button" id="peek-copy-btn" class="min-h-10 px-gutter-md rounded-md bg-surface-container border border-outline-variant text-on-surface font-label text-label-md">Copy Clean</button>
+            <button type="button" id="peek-close-btn" aria-label="Close link peek" class="w-10 h-10 rounded-md bg-surface-container border border-outline-variant text-on-surface-variant inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tilt-to-Veil Privacy Cover Overlay -->
+    <div id="privacy-veil-overlay" hidden class="absolute inset-0 z-40 bg-surface flex items-center justify-center px-gutter-xl">
+      <div class="rgb-veil-card w-full">
+        <div class="rounded-[16.5px] bg-surface-container-low p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <div class="w-14 h-14 rounded-full bg-primary-container border border-outline flex items-center justify-center">
+            <span class="material-symbols-outlined text-[28px] text-on-primary-container" aria-hidden="true">screen_lock_portrait</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <h2 class="font-headline text-headline-md text-on-surface">Privacy Veil Active</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Tilt-to-Veil hid your active tab and page content locally.</p>
+          </div>
+          <button type="button" id="reveal-veil-btn" class="min-h-11 px-gutter-lg rounded-md bg-primary text-on-primary font-label text-label-lg">Tap to Reveal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Browser Fire Sweep Overlay -->
+    <div id="panic-fire-overlay" hidden class="absolute inset-0 z-50 pointer-events-none flex flex-col justify-end">
+      <div class="w-full h-[140%] bg-gradient-to-t from-red-600 via-orange-500 to-transparent opacity-95"></div>
+    </div>
+
+    <!-- Session Wiped State -->
+    <div id="panic-wiped-screen" hidden class="absolute inset-0 z-40 bg-surface flex flex-col items-center justify-center px-gutter-xl text-center gap-gutter-lg">
+      <div class="w-16 h-16 rounded-full bg-error-container border border-error flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px] fire-icon-anim" aria-hidden="true">local_fire_department</span>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Session Wiped</h2>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">All tabs, cookies, history, and cached traces have been incinerated.</p>
+      </div>
+      <button type="button" id="panic-reset-btn" class="min-h-11 px-gutter-lg rounded-md bg-primary text-on-primary font-label text-label-lg" data-design-text-token="label-lg">New Private Session</button>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const progressTrack = document.getElementById('page-progress-track');
+      const progressBar = document.getElementById('page-progress-bar');
+      const refreshBtn = document.getElementById('refresh-site-btn');
+      const refreshIcon = document.getElementById('refresh-site-icon');
+      const panicBtn = document.getElementById('active-panic-btn');
+      const fireOverlay = document.getElementById('panic-fire-overlay');
+      const wipedScreen = document.getElementById('panic-wiped-screen');
+      const resetBtn = document.getElementById('panic-reset-btn');
+      const shieldBadge = document.getElementById('shield-blocked-badge');
+      const gestureToast = document.getElementById('gesture-toast');
+      const selContainer = document.getElementById('rgb-selection-container');
+      const selPreview = document.getElementById('selected-text-preview');
+      const webviewContent = document.getElementById('webview-content');
+      const omniboxZone = document.getElementById('omnibox-swipe-zone');
+      const zapBtn = document.getElementById('zap-eraser-btn');
+      const peekModal = document.getElementById('link-peek-modal');
+      const peekTitle = document.getElementById('peek-title');
+      const peekUrl = document.getElementById('peek-url');
+      const peekTrackers = document.getElementById('peek-trackers-badge');
+      const peekSnippet = document.getElementById('peek-snippet');
+      const peekCloseBtn = document.getElementById('peek-close-btn');
+      const peekCopyBtn = document.getElementById('peek-copy-btn');
+      const peekOpenBtn = document.getElementById('peek-open-btn');
+      const tiltVeilToggle = document.getElementById('tilt-veil-toggle');
+      const triggerVeilBtn = document.getElementById('trigger-veil-btn');
+      const veilOverlay = document.getElementById('privacy-veil-overlay');
+      const revealVeilBtn = document.getElementById('reveal-veil-btn');
+      let toastTimer = null;
+      let zapMode = false;
+      let tiltVeilEnabled = true;
+
+      function showToast(msg) {
+        if (!gestureToast) return;
+        gestureToast.textContent = msg;
+        gestureToast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { gestureToast.hidden = true; }, 1800);
+      }
+
+      /** Update the light-pastel RGB loading scroller (0-100). */
+      function setLoadProgress(percent) {
+        const clamped = Math.max(0, Math.min(100, percent));
+        if (progressBar) progressBar.style.width = clamped + '%';
+        if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(clamped));
+        // BACKEND HOOK: webView.onProgressChanged(clamped)
+      }
+
+      /** Trigger site refresh with light-pastel RGB scroller sweep. */
+      function refreshSite(url) {
+        if (refreshIcon) {
+          refreshIcon.classList.remove('is-refreshing');
+          void refreshIcon.offsetWidth;
+          refreshIcon.classList.add('is-refreshing');
+        }
+        setLoadProgress(18);
+        setTimeout(() => setLoadProgress(64), 220);
+        setTimeout(() => setLoadProgress(100), 540);
+        // BACKEND HOOK: webView.reload(url || document.getElementById('active-url-text')?.textContent)
+      }
+
+      /** Highlight selected lines inside the animated light-RGB container with start/end pointers. */
+      function selectTextRange(text) {
+        const clean = (text || '').trim();
+        if (!clean || !selContainer || !selPreview) return;
+        selPreview.textContent = clean;
+        selContainer.hidden = false;
+        // BACKEND HOOK: nativeBridge.onTextSelected(clean)
+      }
+
+      /** Hide the animated light-RGB text selection container. */
+      function clearTextSelection() {
+        if (selContainer) selContainer.hidden = true;
+        if (window.getSelection) {
+          const s = window.getSelection();
+          if (s) s.removeAllRanges();
+        }
+      }
+
+      /** Copy selected text to clipboard. */
+      function copySelectedText() {
+        const text = selPreview ? selPreview.textContent.trim() : '';
+        if (navigator.clipboard && text) navigator.clipboard.writeText(text).catch(() => {});
+        showToast('Selection copied');
+        // BACKEND HOOK: clipboardManager.copy(text)
+      }
+
+      /** Search selected text in a new private query. */
+      function searchSelectedText() {
+        const text = selPreview ? selPreview.textContent.trim() : '';
+        showToast('Searching: ' + text.slice(0, 28) + (text.length > 28 ? '...' : ''));
+        // BACKEND HOOK: webView.searchQuery(text)
+      }
+
+      /** Toggle Tap-to-Zap Element Eraser mode. */
+      function toggleZapMode(force) {
+        zapMode = typeof force === 'boolean' ? force : !zapMode;
+        if (webviewContent) webviewContent.classList.toggle('zap-mode-active', zapMode);
+        if (zapBtn) {
+          zapBtn.setAttribute('aria-pressed', String(zapMode));
+          zapBtn.classList.toggle('bg-primary-container', zapMode);
+          zapBtn.classList.toggle('text-on-primary-container', zapMode);
+          zapBtn.classList.toggle('border-outline', zapMode);
+        }
+        showToast(zapMode ? 'Tap any block to Zap it' : 'Zap Eraser off');
+        // BACKEND HOOK: elementEraser.setMode(zapMode)
+      }
+
+      /** Vaporize and hide a page element locally with light-RGB animation. */
+      function zapElement(el) {
+        if (!el || el.hidden) return;
+        el.classList.add('zap-erase-anim');
+        setTimeout(() => { el.hidden = true; el.classList.remove('zap-erase-anim'); }, 320);
+        showToast('Element zapped & saved locally');
+        // BACKEND HOOK: elementEraser.saveRule(location.hostname, el.tagName)
+      }
+
+      /** Restore all zapped elements on the current page. */
+      function resetZappedElements() {
+        document.querySelectorAll('.zappable-el').forEach(el => { el.hidden = false; });
+        showToast('Zapped elements restored');
+        // BACKEND HOOK: elementEraser.clearSiteRules(location.hostname)
+      }
+
+      /** Open Zero-Cookie Long-Press Link Peek modal with animated light-RGB frame. */
+      function openLinkPeek(url, title, trackers, snippet) {
+        if (!peekModal) return;
+        if (peekUrl && url) peekUrl.textContent = url;
+        if (peekTitle && title) peekTitle.textContent = title;
+        if (peekTrackers && trackers !== undefined) peekTrackers.textContent = trackers + ' trackers stripped';
+        if (peekSnippet && snippet) peekSnippet.textContent = snippet;
+        const peekLogo = document.getElementById('peek-site-logo');
+        if (peekLogo && url) fetchSiteLogo(url, peekLogo, (title || 'S')[0]);
+        peekModal.hidden = false;
+        // BACKEND HOOK: sandboxPreview.fetchZeroCookie(url)
+      }
+
+      /** Close Zero-Cookie Link Peek modal. */
+      function closeLinkPeek() {
+        if (peekModal) peekModal.hidden = true;
+      }
+
+      /** Toggle Tilt-to-Veil Privacy Cover sensor listener. */
+      function toggleTiltVeil(force) {
+        tiltVeilEnabled = typeof force === 'boolean' ? force : !tiltVeilEnabled;
+        if (tiltVeilToggle) {
+          tiltVeilToggle.setAttribute('aria-pressed', String(tiltVeilEnabled));
+          tiltVeilToggle.classList.toggle('opacity-50', !tiltVeilEnabled);
+        }
+        showToast(tiltVeilEnabled ? 'Tilt-to-Veil enabled' : 'Tilt-to-Veil paused');
+        // BACKEND HOOK: sensorPrivacy.setTiltVeilEnabled(tiltVeilEnabled)
+      }
+
+      /** Show or hide the Privacy Veil cover overlay. */
+      function setPrivacyVeil(active) {
+        if (!veilOverlay) return;
+        veilOverlay.hidden = !active;
+        // BACKEND HOOK: sensorPrivacy.onVeilStateChanged(active)
+      }
+
+      /** Execute a Gesture Shortcuts Bar or omnibox swipe action. */
+      function triggerGesture(action) {
+        if (action === 'prev-tab') {
+          showToast('Switched to Previous Tab');
+          // BACKEND HOOK: tabManager.switchRelative(-1)
+        } else if (action === 'next-tab') {
+          showToast('Switched to Next Tab');
+          // BACKEND HOOK: tabManager.switchRelative(1)
+        } else if (action === 'scroll-top') {
+          if (webviewContent) webviewContent.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('Scrolled to Top');
+        } else if (action === 'select-text') {
+          if (selContainer) selContainer.hidden = !selContainer.hidden;
+          showToast(selContainer && !selContainer.hidden ? 'Light-RGB Selection Active' : 'Selection Cleared');
+        } else if (action === 'zap-mode') {
+          toggleZapMode();
+        }
+      }
+
+      /** Ignite full-browser fire sweep and wipe current browsing session. */
+      function triggerPanicWipe() {
+        if (!fireOverlay || !wipedScreen) return;
+        fireOverlay.hidden = false;
+        fireOverlay.classList.remove('fire-sweep-active');
+        void fireOverlay.offsetWidth;
+        fireOverlay.classList.add('fire-sweep-active');
+        setTimeout(() => { wipedScreen.hidden = false; }, 520);
+        setTimeout(() => { fireOverlay.hidden = true; }, 1350);
+        // BACKEND HOOK: nativeBridge.panicWipeSession()
+      }
+
+      /** Restore UI to a fresh private session after Panic Wipe. */
+      function resetPrivateSession() {
+        if (wipedScreen) wipedScreen.hidden = true;
+        setLoadProgress(100);
+        // BACKEND HOOK: nativeBridge.createPrivateSession()
+      }
+
+      /** Update blocked tracker counter badge. */
+      function updateBlockedCount(count) {
+        if (shieldBadge) shieldBadge.textContent = String(count);
+        // BACKEND HOOK: adBlocker.getBlockedCount()
+      }
+
+      if (refreshBtn) refreshBtn.addEventListener('click', () => refreshSite());
+      if (panicBtn) panicBtn.addEventListener('click', triggerPanicWipe);
+      if (resetBtn) resetBtn.addEventListener('click', resetPrivateSession);
+      if (peekCloseBtn) peekCloseBtn.addEventListener('click', closeLinkPeek);
+      if (peekCopyBtn) peekCopyBtn.addEventListener('click', () => {
+        if (navigator.clipboard && peekUrl) navigator.clipboard.writeText(peekUrl.textContent).catch(() => {});
+        showToast('Clean URL copied');
+      });
+      if (peekOpenBtn) peekOpenBtn.addEventListener('click', () => {
+        closeLinkPeek();
+        showToast('Opened in isolated tab');
+      });
+      if (tiltVeilToggle) tiltVeilToggle.addEventListener('click', () => toggleTiltVeil());
+      if (triggerVeilBtn) triggerVeilBtn.addEventListener('click', () => setPrivacyVeil(true));
+      if (revealVeilBtn) revealVeilBtn.addEventListener('click', () => setPrivacyVeil(false));
+
+      if (window.DeviceOrientationEvent) {
+        window.addEventListener('deviceorientation', (e) => {
+          if (!tiltVeilEnabled || e.beta === null) return;
+          if (Math.abs(e.beta) > 135) setPrivacyVeil(true);
+        }, { passive: true });
+      }
+
+      document.querySelectorAll('[data-peek-url]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (zapMode) return;
+          e.preventDefault();
+          openLinkPeek(el.dataset.peekUrl, el.dataset.peekTitle, el.dataset.peekTrackers, el.dataset.peekSnippet);
+        });
+      });
+
+      document.querySelectorAll('.zappable-el').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (!zapMode) return;
+          e.preventDefault();
+          e.stopPropagation();
+          zapElement(el);
+        });
+      });
+
+      document.querySelectorAll('[data-gesture]').forEach(btn => {
+        btn.addEventListener('click', () => triggerGesture(btn.dataset.gesture));
+      });
+
+      document.querySelectorAll('[data-sel-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.selAction;
+          if (act === 'copy') copySelectedText();
+          else if (act === 'search') searchSelectedText();
+          else if (act === 'translate') showToast('Translating selection...');
+          else if (act === 'clear') clearTextSelection();
+        });
+      });
+
+      document.querySelectorAll('.selectable-line').forEach(el => {
+        el.addEventListener('click', () => {
+          if (zapMode) return;
+          selectTextRange(el.textContent);
+        });
+      });
+
+      document.addEventListener('mouseup', () => {
+        const sel = window.getSelection ? window.getSelection().toString().trim() : '';
+        if (sel.length > 3) selectTextRange(sel);
+      });
+
+      if (omniboxZone) {
+        let startX = 0;
+        omniboxZone.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+        omniboxZone.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].clientX - startX;
+          if (dx > 48) triggerGesture('prev-tab');
+          else if (dx < -48) triggerGesture('next-tab');
+        }, { passive: true });
+      }
+
+      // BACKEND HOOK: Replace with local WebView / OkHttp cached favicon fetcher for zero-leak logo resolution
+      function fetchSiteLogo(url, imgEl, fallbackText) {
+        let host = 'eff.org';
+        try {
+          const normalized = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+          host = new URL(normalized).hostname || host;
+        } catch (_) {}
+        const logoUrl = 'https://icons.duckduckgo.com/ip3/' + encodeURIComponent(host) + '.ico';
+        if (imgEl) {
+          imgEl.onerror = function () {
+            const letter = (fallbackText || host[0] || 'P').toUpperCase();
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2A1D54"/><text x="16" y="21" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#B59EFF">' + letter + '</text></svg>';
+            imgEl.onerror = null;
+            imgEl.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+          };
+          imgEl.src = logoUrl;
+        }
+        return logoUrl;
+      }
+
+      function hydrateSiteLogos() {
+        document.querySelectorAll('img[data-site-logo]').forEach(img => {
+          fetchSiteLogo(img.dataset.siteLogo, img, img.dataset.fallback);
+        });
+      }
+
+      /** Update open website URL, title, and respected website logo in header & omnibox. */
+      function setActiveSite(url, title) {
+        const urlEl = document.getElementById('active-url-text');
+        const titleEl = document.getElementById('header-site-title');
+        const activeLogo = document.getElementById('active-site-logo');
+        const headerLogo = document.getElementById('header-site-logo');
+        if (urlEl && url) urlEl.textContent = url.replace(/^https?:\/\//i, '');
+        if (titleEl && title) titleEl.textContent = title;
+        if (activeLogo && url) fetchSiteLogo(url, activeLogo, (title || url)[0]);
+        if (headerLogo && url) fetchSiteLogo(url, headerLogo, (title || url)[0]);
+        // BACKEND HOOK: webView.loadUrl(url)
+      }
+
+      hydrateSiteLogos();
+
+      // Expose modular API for Android WebView / backend wiring
+      window.PRIVA_API = {
+        setLoadProgress,
+        refreshSite,
+        selectTextRange,
+        clearTextSelection,
+        copySelectedText,
+        searchSelectedText,
+        toggleZapMode,
+        zapElement,
+        resetZappedElements,
+        openLinkPeek,
+        closeLinkPeek,
+        toggleTiltVeil,
+        setPrivacyVeil,
+        triggerGesture,
+        triggerPanicWipe,
+        resetPrivateSession,
+        updateBlockedCount,
+        fetchSiteLogo,
+        hydrateSiteLogos,
+        setActiveSite
+      };
+    })();
+  </script>
+
+
+  <script src="../priva-stitch-runtime.js"></script>
+</body></html>

@@ -2,12 +2,14 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '../shared/motion';
 import { installMobilePrivaBridge } from './mobilePrivaBridge';
+import { installPrivaApiBridge } from './privaApiBridge';
 import '../renderer/index.css';
 import './mobile.css';
-import MobileApp from './MobileApp';
+import StitchMobileApp from './StitchMobileApp';
 import { AppErrorBoundary } from '../renderer/components/AppErrorBoundary';
 
 installMobilePrivaBridge();
+installPrivaApiBridge();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -15,7 +17,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       onRecover={() => window.location.reload()}
       message="PRIVA encountered a problem. Restart the app to recover."
     >
-      <MobileApp />
+      <StitchMobileApp />
     </AppErrorBoundary>
   </React.StrictMode>
 );

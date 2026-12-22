@@ -1,0 +1,404 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PRIVA — Liquid Glass Tool Center</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#000000',
+        'on-surface': '#F5F5F7',
+        'surface-container-low': '#0A0A0D',
+        'surface-container': '#111115',
+        'surface-container-high': '#1A1A24',
+        'on-surface-variant': '#A1A1AA',
+        'on-surface-muted': '#8E8E9B',
+        'outline': '#424250',
+        'outline-variant': '#24242B',
+        'primary': '#8B5CF6',
+        'on-primary': '#0A0A0D',
+        'primary-container': '#1E1438',
+        'on-primary-container': '#DDD6FE',
+        'secondary': '#B59EFF',
+        'on-secondary': '#0A0A0D',
+        'private-surface': '#100B1C',
+        'private-container': '#1B1430',
+        'private-border': '#433175',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'warning': '#F59E0B',
+        'on-warning': '#1C1917',
+        'error': '#EF4444',
+        'on-error': '#1A0505',
+        'error-container': '#2B0B0E',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    @keyframes liquidSheen {
+      0%, 100% { transform: translateX(-100%); opacity: 0; }
+      50% { transform: translateX(100%); opacity: 0.14; }
+    }
+    .glass-tile {
+      position: relative;
+      overflow: hidden;
+      transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms ease-out;
+    }
+    .glass-tile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(165, 243, 252, 0.32) 42%, rgba(221, 214, 254, 0.36) 52%, rgba(251, 207, 232, 0.3) 62%, transparent 78%);
+      transform: translateX(-100%);
+      pointer-events: none;
+    }
+    .glass-tile:hover::after, .glass-tile:active::after {
+      animation: liquidSheen 900ms ease-out;
+    }
+    .glass-tile:active {
+      transform: scale(0.97);
+    }
+    @keyframes fireFlicker {
+      0%, 100% { transform: scale(1) rotate(-2deg) translateY(0); filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.75)); }
+      25% { transform: scale(1.1, 1.18) rotate(3deg) translateY(-1.5px); filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)); }
+      50% { transform: scale(0.96, 1.08) rotate(-3deg) translateY(-0.5px); filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8)); }
+      75% { transform: scale(1.08, 1.14) rotate(2deg) translateY(-1px); filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.85)); }
+    }
+    @keyframes panicEmberPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 16px 2px rgba(249, 115, 22, 0.35); }
+    }
+    @keyframes fireSweepUp {
+      0% { transform: translateY(105%) scaleY(1.1); opacity: 0.95; }
+      45% { transform: translateY(0%) scaleY(1.25); opacity: 1; }
+      80% { transform: translateY(-35%) scaleY(1.1); opacity: 0.95; }
+      100% { transform: translateY(-115%) scaleY(1); opacity: 0; }
+    }
+    .fire-icon-anim {
+      display: inline-block;
+      color: #fb923c;
+      animation: fireFlicker 0.95s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+    .panic-fire-btn {
+      animation: panicEmberPulse 2s ease-in-out infinite;
+    }
+    .fire-sweep-active {
+      animation: fireSweepUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <!--
+  [AI_BACKEND_SPEC]
+  SCREEN_ID: 11_tools_center
+  ANDROID_TARGET: ToolsCenterBottomSheet / LocalUtilitiesService
+  JS_BRIDGE: window.PRIVA_API (implement if missing)
+  DOM_SLOTS:
+    - Quick tool grid (QR Scan, PDF Tools, Reader Mode, Page Capture, Ad Shield, Panic Wipe)
+  REQUIRED_API_METHODS:
+    - PRIVA_API.launchTool(toolId)
+    - PRIVA_API.captureFullPageScreenshot() / PRIVA_API.triggerPanicWipe()
+  GENERATE_IF_MISSING:
+    - Native LocalUtilitiesPlugin (WebView full-page bitmap capture + MediaStore save)
+  -->
+  <div class="relative overflow-hidden min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Status Bar & Sheet Header -->
+    <header class="bg-surface-container-low border-b border-outline-variant">
+      <div class="px-gutter-lg pt-gutter-md pb-gutter-xs flex items-center justify-between text-on-surface-variant">
+        <span class="font-label text-label-md tabular-nums text-on-surface" data-design-text-token="label-md">9:41</span>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5G</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+        </div>
+      </div>
+
+      <div class="px-gutter-lg py-gutter-sm flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded-md bg-primary-container border border-outline-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px] text-on-primary-container" aria-hidden="true">widgets</span>
+          </div>
+          <div class="flex flex-col">
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Tool Center</h1>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">AMOLED Liquid Glass Suite</span>
+          </div>
+        </div>
+        <a href="../active-browsing/ActiveBrowsing.html" aria-label="Close tool center" class="inline-flex items-center justify-center w-11 h-11 rounded-md bg-surface-container border border-outline-variant text-on-surface hover:border-primary">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Categorized Floating Glass Tiles -->
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-section">
+
+      <!-- DOCUMENTS -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-label text-label-md text-on-surface-variant tracking-wider" data-design-text-token="label-md">DOCUMENTS</h2>
+          <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">7 tools</span>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <a href="../pdf-viewer/PdfViewer.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">picture_as_pdf</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">PDF Viewer</span>
+          </a>
+          <a href="../pdf-tools/PdfToolsCenter.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">merge</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Merge PDF</span>
+          </a>
+          <a href="../pdf-tools/PdfToolsCenter.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">content_cut</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Split PDF</span>
+          </a>
+          <a href="../pdf-tools/PdfToolsCenter.html" class="glass-tile rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col items-start gap-gutter-xs text-left">
+            <div class="w-full flex items-center justify-between">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">compress</span>
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Plan</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Compress</span>
+          </a>
+          <a href="../pdf-tools/PdfToolsCenter.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">image</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Img to PDF</span>
+          </a>
+          <a href="../pdf-tools/PdfToolsCenter.html" class="glass-tile rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col items-start gap-gutter-xs text-left">
+            <div class="w-full flex items-center justify-between">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">collections</span>
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Plan</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">PDF to Img</span>
+          </a>
+          <a href="../qr-and-menu/QrAndWebTools.html" class="glass-tile rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col items-start gap-gutter-xs text-left">
+            <div class="w-full flex items-center justify-between">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">print</span>
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Plan</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Print</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- BROWSING -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-md text-on-surface-variant tracking-wider" data-design-text-token="label-md">BROWSING</h2>
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <a href="../media-reader/MediaAndReader.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">article</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Reader</span>
+          </a>
+          <a href="../media-reader/MediaAndReader.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">find_in_page</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Find</span>
+          </a>
+          <a href="../qr-and-menu/QrAndWebTools.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">desktop_windows</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Desktop</span>
+          </a>
+          <a href="../qr-and-menu/QrAndWebTools.html" class="glass-tile rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col items-start gap-gutter-xs text-left">
+            <div class="w-full flex items-center justify-between">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">translate</span>
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Plan</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Translate</span>
+          </a>
+          <a href="../qr-and-menu/QrAndWebTools.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">info</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Page Info</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- MEDIA & SHARING -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-md text-on-surface-variant tracking-wider" data-design-text-token="label-md">MEDIA &amp; SHARING</h2>
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <a href="../media-reader/MediaAndReader.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">play_circle</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Video</span>
+          </a>
+          <a href="../media-reader/MediaAndReader.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">picture_in_picture_alt</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">PiP Mode</span>
+          </a>
+          <a href="../media-reader/MediaAndReader.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Controls</span>
+          </a>
+          <a href="../qr-and-menu/QrAndWebTools.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">share</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Share</span>
+          </a>
+          <a href="../qr-and-menu/QrAndWebTools.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex flex-col items-start gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">qr_code_2</span>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">QR Code</span>
+          </a>
+          <a href="../qr-and-menu/QrAndWebTools.html" class="glass-tile rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col items-start gap-gutter-xs text-left">
+            <div class="w-full flex items-center justify-between">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">qr_code_scanner</span>
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Plan</span>
+            </div>
+            <span class="font-label text-label-md text-on-surface truncate w-full" data-design-text-token="label-md">Scanner</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- PRIVACY & VAULT -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-label text-label-md text-on-surface-variant tracking-wider" data-design-text-token="label-md">PRIVACY &amp; VAULT</h2>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <a href="../privacy-dashboard/PrivacyDashboard.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex items-center gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">verified_user</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Privacy Center</span>
+          </a>
+          <a href="../privacy-vault/PrivacyVault.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex items-center gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">fingerprint</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Biometric Vault</span>
+          </a>
+          <a href="../offline-reader/OfflineReadingList.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex items-center gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">offline_pin</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Offline Archive</span>
+          </a>
+          <a href="../advanced-settings/AdvancedSettings.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex items-center gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">tune</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Gestures &amp; Shield</span>
+          </a>
+          <a href="../privacy-dashboard/PrivacyDashboard.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex items-center gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">shield</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Site Protection</span>
+          </a>
+          <a href="../advanced-settings/AdvancedSettings.html" class="glass-tile rounded-lg bg-surface-container border border-outline-variant hover:border-primary p-gutter-md flex items-center gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">delete_sweep</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Clear Data</span>
+          </a>
+          <button type="button" id="tools-panic-btn" class="panic-fire-btn glass-tile rounded-lg bg-error-container border border-error p-gutter-md flex items-center gap-gutter-sm text-left">
+            <span class="material-symbols-outlined text-[20px] fire-icon-anim" aria-hidden="true">local_fire_department</span>
+            <span class="font-label text-label-md text-on-error-container" data-design-text-token="label-md">Panic Wipe</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Full-Browser Fire Sweep Overlay -->
+    <div id="panic-fire-overlay" hidden class="absolute inset-0 z-50 pointer-events-none flex flex-col justify-end">
+      <div class="w-full h-[140%] bg-gradient-to-t from-red-600 via-orange-500 to-transparent opacity-95"></div>
+    </div>
+
+    <!-- Session Wiped State -->
+    <div id="panic-wiped-screen" hidden class="absolute inset-0 z-40 bg-surface flex flex-col items-center justify-center px-gutter-xl text-center gap-gutter-lg">
+      <div class="w-16 h-16 rounded-full bg-error-container border border-error flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px] fire-icon-anim" aria-hidden="true">local_fire_department</span>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Session Wiped</h2>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">All tabs, cookies, history, and cached traces have been incinerated.</p>
+      </div>
+      <button type="button" id="panic-reset-btn" class="min-h-11 px-gutter-lg rounded-md bg-primary text-on-primary font-label text-label-lg" data-design-text-token="label-lg">New Private Session</button>
+    </div>
+
+    <!-- Bottom Gesture Bar -->
+    <footer class="px-gutter-lg py-gutter-sm flex justify-center">
+      <div class="w-28 h-1 rounded-full bg-outline"></div>
+    </footer>
+
+  </div>
+  <script>
+    (function () {
+      const btn = document.getElementById('tools-panic-btn');
+      const fireOverlay = document.getElementById('panic-fire-overlay');
+      const wipedScreen = document.getElementById('panic-wiped-screen');
+      const resetBtn = document.getElementById('panic-reset-btn');
+      if (btn && fireOverlay && wipedScreen) {
+        btn.addEventListener('click', () => {
+          fireOverlay.hidden = false;
+          fireOverlay.classList.remove('fire-sweep-active');
+          void fireOverlay.offsetWidth;
+          fireOverlay.classList.add('fire-sweep-active');
+          setTimeout(() => { wipedScreen.hidden = false; }, 520);
+          setTimeout(() => { fireOverlay.hidden = true; }, 1350);
+        });
+      }
+      if (resetBtn && wipedScreen) {
+        resetBtn.addEventListener('click', () => { wipedScreen.hidden = true; });
+      }
+    })();
+  </script>
+
+
+  <script src="../priva-stitch-runtime.js"></script>
+</body></html>
