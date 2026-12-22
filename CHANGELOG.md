@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.9.1
+- **Full Interactive Stitch Wiring**: Fixed `priva-stitch-runtime.js` to override inline screen stubs with the live parent `window.PRIVA_API`, wired search forms, search engine cycling, voice search, recent site rows, active URL editing, reload/back/forward/new-tab actions, tab cards, customize/clear-history/share/PiP/screenshot buttons, and live blocked/tab counters.
+
 ## 1.9.0
 - **Stitch Android Redesign UI (Active Frontend)**: Replaced the legacy mobile UI with the 19-screen Stitch Obsidian Glass Android UI (`01_home_new_tab` through `19_offline_reading_page_archive`) via `StitchMobileApp` and `priva-stitch-runtime.js`.
 - **Unified `window.PRIVA_API` & Native Android Modules**: Added zero-cookie `fetchSiteLogo` + `openLinkPeek`, `RecognizerIntent` voice search, `SensorManager` Tilt-to-Veil, `TextToSpeech` reader playback, `PictureInPicture` mode, `MediaStore` full-page screenshots, `ShortcutManagerCompat` home-screen pinning, `PrintManager` dark-mode PDF export, and `.mht` offline web-archive storage.

@@ -98,6 +98,7 @@ export const StitchMobileApp: React.FC = () => {
       const data = ev.data as
         | { type: 'priva:screen'; screen?: StitchScreenId }
         | { type: 'priva:navigate'; url?: string; isPrivate?: boolean }
+        | { type: 'priva:action'; action?: 'reload' | 'back' | 'forward' | 'newTab' | 'newPrivateTab' }
         | { type: 'priva:bounds'; rect?: { x: number; y: number; width: number; height: number } }
         | { type: 'priva:webviewVisible'; visible?: boolean }
         | undefined;
@@ -106,6 +107,23 @@ export const StitchMobileApp: React.FC = () => {
       if (data.type === 'priva:screen' && data.screen) {
         setModalBlockingWebView(false);
         setActiveScreen(data.screen);
+      } else if (data.type === 'priva:action' && data.action) {
+        const cur = stateRef.current.activeTab;
+        if (data.action === 'reload' && cur) {
+          void window.priva.tabs.reload(cur.id);
+        } else if (data.action === 'back' && cur) {
+          void window.priva.tabs.back(cur.id);
+        } else if (data.action === 'forward' && cur) {
+          void window.priva.tabs.forward(cur.id);
+        } else if (data.action === 'newTab') {
+          setModalBlockingWebView(false);
+          setActiveScreen('01_home_new_tab');
+          void window.priva.tabs.create({ url: 'priva://newtab', isPrivate: false, active: true });
+        } else if (data.action === 'newPrivateTab') {
+          setModalBlockingWebView(false);
+          setActiveScreen('04_private_browsing');
+          void window.priva.tabs.create({ url: 'priva://newtab', isPrivate: true, active: true });
+        }
       } else if (data.type === 'priva:navigate' && data.url) {
         setModalBlockingWebView(false);
         setActiveScreen('02_active_browsing');
