@@ -56,6 +56,35 @@ var prune=function(obj){
   return obj;
 };
 try{
+  var sp=window.Screen&&window.Screen.prototype;
+  if(sp){
+    var dw=Object.getOwnPropertyDescriptor(sp,'width');
+    var dh=Object.getOwnPropertyDescriptor(sp,'height');
+    var daw=Object.getOwnPropertyDescriptor(sp,'availWidth');
+    var dah=Object.getOwnPropertyDescriptor(sp,'availHeight');
+    var isSmallWindow=function(){
+      if(!dw||!dh||!dw.get||!dh.get)return false;
+      var rw=dw.get.call(window.screen);
+      var rh=dh.get.call(window.screen);
+      var ow=window.outerWidth||window.innerWidth||0;
+      var oh=window.outerHeight||window.innerHeight||0;
+      return ow>0&&oh>0&&(ow*oh)<(rw*rh*0.55);
+    };
+    if(dw&&dw.configurable&&dw.get){
+      Object.defineProperty(sp,'width',{configurable:true,enumerable:true,get:function(){return isSmallWindow()?(window.outerWidth||window.innerWidth):dw.get.call(this);}});
+    }
+    if(dh&&dh.configurable&&dh.get){
+      Object.defineProperty(sp,'height',{configurable:true,enumerable:true,get:function(){return isSmallWindow()?(window.outerHeight||window.innerHeight):dh.get.call(this);}});
+    }
+    if(daw&&daw.configurable&&daw.get){
+      Object.defineProperty(sp,'availWidth',{configurable:true,enumerable:true,get:function(){return isSmallWindow()?(window.outerWidth||window.innerWidth):daw.get.call(this);}});
+    }
+    if(dah&&dah.configurable&&dah.get){
+      Object.defineProperty(sp,'availHeight',{configurable:true,enumerable:true,get:function(){return isSmallWindow()?(window.outerHeight||window.innerHeight):dah.get.call(this);}});
+    }
+  }
+}catch(e){}
+try{
   var _ytIPR=window.ytInitialPlayerResponse?prune(window.ytInitialPlayerResponse):undefined;
   Object.defineProperty(window,'ytInitialPlayerResponse',{
     configurable:true,
