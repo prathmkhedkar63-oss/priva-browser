@@ -270,6 +270,13 @@ export function registerBrowserIpcHandlers(deps: BrowserIpcDeps): void {
     return tabManager.setDesktopMode(tabId, enabled);
   });
 
+  ipcMain.handle(IPC_CHANNELS.TAB_SET_BACKGROUND_PLAY, (_event, tabId: unknown, enabled: unknown) => {
+    if (!isNonEmptyString(tabId, 128) || typeof enabled !== 'boolean') {
+      return tabManager.list();
+    }
+    return tabManager.setBackgroundPlay(tabId, enabled);
+  });
+
   // Search suggestions (local bookmarks + history + DuckDuckGo autocomplete)
   ipcMain.handle(IPC_CHANNELS.SEARCH_SUGGESTIONS, async (_event, query: unknown) => {
     if (typeof query !== 'string') return [];

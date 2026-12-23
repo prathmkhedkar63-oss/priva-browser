@@ -55,6 +55,8 @@ const privaApi = {
     extractReader: (tabId: string) => ipcRenderer.invoke('priva:tab:readerExtract', tabId),
     setDesktopMode: (tabId: string, enabled: boolean) =>
       ipcRenderer.invoke('priva:tab:setDesktopMode', tabId, enabled),
+    setBackgroundPlay: (tabId: string, enabled: boolean) =>
+      ipcRenderer.invoke('priva:tab:setBackgroundPlay', tabId, enabled),
     onStateChanged: (cb: (tabs: unknown) => void) => subscribe('priva:tab:stateChanged', cb),
   },
   search: {

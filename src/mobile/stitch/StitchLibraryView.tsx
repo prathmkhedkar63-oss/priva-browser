@@ -7,12 +7,11 @@ import {
   History,
   Plus,
   Search,
-  Shield,
   ShieldCheck,
   Trash2,
   X,
 } from 'lucide-react';
-import type { BookmarkItem, DownloadItemInfo, HistoryEntry, PrivacyStats, PrivaSettings } from '../../shared/types';
+import type { BookmarkItem, DownloadItemInfo, FilterListInfo, HistoryEntry, PrivacyStats, PrivaSettings } from '../../shared/types';
 import { getHostnameSafe } from '../../shared/url';
 import { SiteFavicon } from '../../renderer/components/SiteFavicon';
 import { StitchHeader, StitchSwitch } from './StitchControls';
@@ -45,16 +44,26 @@ export function StitchPrivacyView({
 }) {
   const totalAds = stats.adsBlocked;
   const totalTrackers = stats.trackersBlocked;
+  const [filterLists, setFilterLists] = useState<FilterListInfo[]>([]);
+  const [updatingLists, setUpdatingLists] = useState(false);
+
+  useEffect(() => {
+    void window.priva.privacy.getFilterLists().then(setFilterLists).catch(() => {});
+  }, []);
+
+  const latestUpdate = Math.max(0, ...filterLists.map((l) => l.lastUpdated || 0));
+  const enabledLists = filterLists.filter((l) => l.enabled);
+  const ytShield = stats.youtubeShield;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col st-fade-in">
       <StitchHeader title="Privacy Dashboard" onBack={onBack} onHome={onHome} />
-      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4">
+      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4 max-w-3xl mx-auto w-full">
         {/* Hero Protection Card */}
         <div className="st-card rounded-2xl p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border st-shield-pulse"
               style={{
                 backgroundColor: 'var(--st-primary-container)',
                 borderColor: 'var(--st-private-border)',
@@ -86,17 +95,107 @@ export function StitchPrivacyView({
         <div className="grid grid-cols-2 gap-3">
           <div className="st-card rounded-2xl p-4 space-y-1">
             <div className="text-xs text-[var(--st-text-muted)]">Ads Blocked</div>
-            <div className="text-2xl font-bold tabular-nums">{totalAds.toLocaleString()}</div>
+            <div className="text-2xl font-bold tabular-nums st-digit-roll">{totalAds.toLocaleString()}</div>
             <div className="text-[11px] font-medium" style={{ color: 'var(--st-primary)' }}>
               EasyList
             </div>
           </div>
           <div className="st-card rounded-2xl p-4 space-y-1">
             <div className="text-xs text-[var(--st-text-muted)]">Trackers Blocked</div>
-            <div className="text-2xl font-bold tabular-nums">{totalTrackers.toLocaleString()}</div>
+            <div className="text-2xl font-bold tabular-nums st-digit-roll">{totalTrackers.toLocaleString()}</div>
             <div className="text-[11px] font-medium" style={{ color: 'var(--st-primary)' }}>
               EasyPrivacy
             </div>
+          </div>
+        </div>
+
+        {/* Per-Site Shield Presets */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-xs font-semibold text-[var(--st-text-muted)]">Shield Preset</span>
+            <span className="text-[11px] st-mono text-[var(--st-text-subtle)] truncate max-w-[160px]">
+              {currentHost || 'Global'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                {
+                  id: 'strict',
+                  label: 'Strict',
+                  active:
+                    settings.privacy.adBlocking &&
+                    settings.privacy.trackerBlocking &&
+                    settings.privacy.thirdPartyCookieBlocking &&
+                    settings.privacy.fingerprintingReduction,
+                  patch: {
+                    privacy: {
+                      ...settings.privacy,
+                      adBlocking: true,
+                      trackerBlocking: true,
+                      thirdPartyCookieBlocking: true,
+                      fingerprintingReduction: true,
+                    },
+                    security: { ...settings.security, blockPopups: true },
+                  },
+                },
+                {
+                  id: 'balanced',
+                  label: 'Balanced',
+                  active:
+                    settings.privacy.adBlocking &&
+                    settings.privacy.trackerBlocking &&
+                    !settings.privacy.fingerprintingReduction,
+                  patch: {
+                    privacy: {
+                      ...settings.privacy,
+                      adBlocking: true,
+                      trackerBlocking: true,
+                      thirdPartyCookieBlocking: true,
+                      fingerprintingReduction: false,
+                    },
+                    security: { ...settings.security, blockPopups: true },
+                  },
+                },
+                {
+                  id: 'safe',
+                  label: 'Safe Mode',
+                  active: !settings.privacy.adBlocking && !settings.privacy.trackerBlocking,
+                  patch: {
+                    privacy: {
+                      ...settings.privacy,
+                      adBlocking: false,
+                      trackerBlocking: false,
+                      thirdPartyCookieBlocking: false,
+                      fingerprintingReduction: false,
+                    },
+                    security: { ...settings.security, blockPopups: false },
+                  },
+                },
+              ] as const
+            ).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => void onUpdateSettings(preset.patch)}
+                className="h-9 rounded-xl text-xs font-semibold border transition-colors mobile-touch"
+                style={
+                  preset.active
+                    ? {
+                        backgroundColor: 'var(--st-primary)',
+                        borderColor: 'var(--st-primary)',
+                        color: '#0A0A0D',
+                      }
+                    : {
+                        backgroundColor: 'var(--st-surface-low)',
+                        borderColor: 'var(--st-border)',
+                        color: 'var(--st-text-muted)',
+                      }
+                }
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -182,6 +281,69 @@ export function StitchPrivacyView({
             </div>
           </div>
         </div>
+
+        {/* YouTube Shield — Native Mode Diagnostics */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-xs font-semibold text-[var(--st-text-muted)]">
+              YouTube Shield Diagnostics
+            </span>
+            <button
+              type="button"
+              disabled={updatingLists}
+              onClick={async () => {
+                setUpdatingLists(true);
+                try {
+                  setFilterLists(await window.priva.privacy.updateFilterLists());
+                } finally {
+                  setUpdatingLists(false);
+                }
+              }}
+              className="text-[11px] font-semibold"
+              style={{ color: 'var(--st-primary)' }}
+            >
+              {updatingLists ? 'Updating...' : 'Update Lists'}
+            </button>
+          </div>
+          <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] text-xs">
+            <div className="flex items-center justify-between px-4 py-2.5">
+              <span className="text-[var(--st-text-muted)]">Active Subscriptions</span>
+              <span className="font-semibold tabular-nums">
+                {enabledLists.length} / {filterLists.length || 4}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-4 py-2.5">
+              <span className="text-[var(--st-text-muted)]">Last Filter Update</span>
+              <span className="st-mono text-[11px]">
+                {latestUpdate > 0 ? new Date(latestUpdate).toLocaleDateString() : 'Built-in'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-4 py-2.5">
+              <span className="text-[var(--st-text-muted)]">YT Ad Requests Blocked</span>
+              <span className="font-semibold tabular-nums">{ytShield?.adsBlocked ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between px-4 py-2.5">
+              <span className="text-[var(--st-text-muted)]">Filter Errors</span>
+              <span className="font-semibold tabular-nums">{ytShield?.filterErrors?.length ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between px-4 py-2.5">
+              <span className="text-[var(--st-text-muted)]">Player Compatibility</span>
+              <span
+                className="font-semibold capitalize"
+                style={{
+                  color:
+                    ytShield?.playerStatus === 'safe-mode'
+                      ? 'var(--st-warning)'
+                      : ytShield?.playerStatus === 'healthy'
+                      ? 'var(--st-success)'
+                      : 'var(--st-text-muted)',
+                }}
+              >
+                {ytShield?.playerStatus ?? 'idle'}
+              </span>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   );
@@ -257,7 +419,7 @@ export function StitchBookmarksView({
         }
       />
 
-      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4">
+      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4 max-w-3xl mx-auto w-full">
         <div className="flex items-center gap-2.5 px-3.5 h-11 rounded-full st-card">
           <Search className="w-4 h-4 text-[var(--st-text-muted)] shrink-0" />
           <input
@@ -474,7 +636,7 @@ export function StitchHistoryView({
         }
       />
 
-      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4">
+      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4 max-w-3xl mx-auto w-full">
         <div className="flex items-center gap-2.5 px-3.5 h-11 rounded-full st-card">
           <Search className="w-4 h-4 text-[var(--st-text-muted)] shrink-0" />
           <input
@@ -545,7 +707,7 @@ export function StitchDownloadsView({
         }
       />
 
-      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4">
+      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4 max-w-3xl mx-auto w-full">
         {items.length === 0 ? (
           <div className="st-card rounded-2xl p-6 text-center text-xs text-[var(--st-text-muted)]">
             <Download className="w-6 h-6 mx-auto mb-2" style={{ color: 'var(--st-primary)' }} />
@@ -586,7 +748,7 @@ export function StitchDownloadsView({
                         </button>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-[var(--st-surface)] overflow-hidden">
-                        <div className="h-full st-rgb-bar rounded-full" style={{ width: `${pct}%` }} />
+                        <div className="h-full bg-[var(--st-primary)] st-fluid-progress rounded-full" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );

@@ -122,7 +122,7 @@ export function StitchSettingsView({
   return (
     <div className="flex-1 min-h-0 flex flex-col st-fade-in">
       <StitchHeader title="Settings" onBack={onBack} onHome={onHome} />
-      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-8 space-y-5">
+      <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-8 space-y-5 max-w-3xl mx-auto w-full">
         {/* Appearance & Themes */}
         <section className="space-y-2.5">
           <div className="flex items-center justify-between px-0.5">
@@ -136,7 +136,7 @@ export function StitchSettingsView({
             {/* Live Preview */}
             <div className="p-3.5">
               <div
-                className="relative h-24 rounded-xl border border-[var(--st-border)] overflow-hidden flex items-end p-2.5 bg-cover bg-center"
+                className={`relative h-24 rounded-xl border border-[var(--st-border)] overflow-hidden flex items-end p-2.5 bg-cover bg-center ${activeBg.type === 'gradient' ? 'st-gradient-drift' : ''}`}
                 style={
                   activeBg.type === 'wallpaper'
                     ? { backgroundImage: `url(${activeBg.value})` }
@@ -218,7 +218,7 @@ export function StitchSettingsView({
             {/* Gradient Themes */}
             <div className="p-3.5 space-y-2">
               <div className="text-xs font-semibold">Gradient Themes</div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {GRADIENT_THEMES.map((g) => {
                   const active = bgPresetId === g.id;
                   return (
@@ -226,7 +226,7 @@ export function StitchSettingsView({
                       key={g.id}
                       type="button"
                       onClick={() => onChangeBgPreset(g.id)}
-                      className="h-12 rounded-xl px-3 flex items-end pb-2 text-left text-[11px] font-semibold text-white border transition-transform active:scale-95"
+                      className="st-gradient-drift h-12 rounded-xl px-3 flex items-end pb-2 text-left text-[11px] font-semibold text-white border transition-transform active:scale-95"
                       style={{
                         background: g.value,
                         borderColor: active ? 'var(--st-primary)' : 'var(--st-border)',
@@ -245,7 +245,7 @@ export function StitchSettingsView({
                 <span className="text-xs font-semibold">4K Stock Wallpapers</span>
                 <span className="text-[11px] text-[var(--st-text-muted)]">Landscapes</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {STOCK_WALLPAPERS.map((wp) => {
                   const active = bgPresetId === wp.id;
                   return (

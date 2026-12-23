@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { EyeOff, Flame, Plus, RotateCcw, Search, Shield, X } from 'lucide-react';
+import { Check, EyeOff, Flame, Link2, Plus, RotateCcw, Search, Share2, Shield, X } from 'lucide-react';
 import type { TabInfo } from '../../shared/types';
 import { getHostnameSafe, isInternalUrl } from '../../shared/url';
 import { SiteFavicon } from '../../renderer/components/SiteFavicon';
@@ -26,6 +26,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
 }) => {
   const [tabSearch, setTabSearch] = useState('');
   const [tabFilter, setTabFilter] = useState<'all' | 'normal' | 'private'>('all');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const visibleTabs = useMemo(() => {
     const q = tabSearch.trim().toLowerCase();
@@ -43,7 +44,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
       style={{ backgroundColor: 'var(--st-surface)', color: 'var(--st-text)' }}
     >
       {/* Header */}
-      <header className="shrink-0 flex items-center justify-between px-4 pt-3 pb-2">
+      <header className="shrink-0 flex items-center justify-between px-4 pt-3 pb-2 max-w-4xl mx-auto w-full">
         <div>
           <h2 className="text-[20px] font-semibold tracking-tight">
             {tabs.length} {tabs.length === 1 ? 'Tab' : 'Tabs'}
@@ -61,7 +62,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
       </header>
 
       {/* Search */}
-      <div className="shrink-0 px-4 pb-3">
+      <div className="shrink-0 px-4 pb-3 max-w-4xl mx-auto w-full">
         <div className="flex items-center gap-2.5 px-3.5 h-10 rounded-full st-card">
           <Search className="w-4 h-4 text-[var(--st-text-muted)] shrink-0" />
           <input
@@ -84,9 +85,9 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
         </div>
       </div>
 
-      {/* 2-Column Tab Grid */}
+      {/* Responsive Tab Grid */}
       <div className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 min-[340px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-w-4xl mx-auto w-full">
           {visibleTabs.length === 0 && (
             <p className="col-span-2 py-12 text-center text-xs text-[var(--st-text-muted)]">
               No matching tabs
@@ -114,11 +115,11 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                     onSwitchTab(tab.id);
                   }
                 }}
-                className="flex flex-col rounded-2xl border overflow-hidden text-left min-h-[144px] transition-transform active:scale-[0.98]"
+                className="st-safari-card flex flex-col rounded-2xl border overflow-hidden text-left min-h-[156px]"
                 style={{
                   backgroundColor: cardBg,
                   borderColor: cardBorder,
-                  boxShadow: tab.active ? '0 0 0 1px var(--st-primary)' : undefined,
+                  boxShadow: tab.active ? '0 0 0 1px var(--st-primary), 0 10px 24px rgba(0,0,0,0.65)' : '0 8px 18px rgba(0,0,0,0.55)',
                 }}
               >
                 {/* Card Header */}
@@ -175,6 +176,48 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                     {tabHost || 'priva://newtab'}
                   </div>
                 </div>
+
+                {/* Stitch Tab Quick Actions */}
+                <div
+                  className="px-2 py-1 border-t flex items-center justify-around"
+                  style={{
+                    borderColor: tab.isPrivate ? 'var(--st-private-border)' : 'var(--st-border)',
+                    backgroundColor: tab.isPrivate ? 'var(--st-private-container)' : 'var(--st-surface-card)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-label="Copy link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (navigator.clipboard?.writeText) {
+                        void navigator.clipboard.writeText(tab.url).catch(() => {});
+                      }
+                      setCopiedId(tab.id);
+                      window.setTimeout(() => setCopiedId((prev) => (prev === tab.id ? null : prev)), 1400);
+                    }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-primary)]"
+                  >
+                    {copiedId === tab.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link2 className="w-3.5 h-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Share link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (navigator.share) {
+                        void navigator.share({ title: tab.title, url: tab.url }).catch(() => {});
+                      } else if (navigator.clipboard?.writeText) {
+                        void navigator.clipboard.writeText(tab.url).catch(() => {});
+                        setCopiedId(tab.id);
+                        window.setTimeout(() => setCopiedId((prev) => (prev === tab.id ? null : prev)), 1400);
+                      }
+                    }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-primary)]"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             );
           })}
@@ -183,9 +226,10 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
 
       {/* Stitch Bottom Bar */}
       <footer
-        className="shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-t mobile-safe-bottom"
+        className="shrink-0 border-t mobile-safe-bottom"
         style={{ backgroundColor: 'var(--st-surface)', borderColor: 'var(--st-border)' }}
       >
+        <div className="flex items-center justify-between gap-2 px-3 py-2.5 max-w-4xl mx-auto w-full">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -240,6 +284,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
         >
           Done
         </button>
+        </div>
       </footer>
     </div>
   );

@@ -13,6 +13,7 @@
     "build:main": "tsc -p tsconfig.main.json",
     "build": "npm run build:main && npm run build:renderer",
     "preview:mobile": "npm run build:main && npm run build:mobile && electron . --mobile-preview",
+    "manage": "node scripts/priva-manage.mjs",
     "mobile:sync": "npm run build:mobile && npx cap sync",
     "build:apk": "npm run mobile:sync && cd android && gradlew.bat assembleDebug --no-daemon",
     "start": "npm run build && electron .",

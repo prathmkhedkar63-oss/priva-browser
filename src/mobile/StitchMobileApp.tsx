@@ -21,6 +21,7 @@ import {
   Lock,
   Mic,
   Minimize2,
+  Minus,
   Monitor,
   MoreHorizontal,
   PenTool,
@@ -39,6 +40,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
+  Square,
   Stamp,
   Star,
   Trash2,
@@ -58,7 +60,6 @@ import type {
   ThemeMode,
 } from '../shared/types';
 import { DEFAULT_SETTINGS, SEARCH_ENGINES } from '../shared/defaults';
-import { getEngineColor, getEngineShortLabel } from '../shared/favicons';
 import { getHostnameSafe, getOriginSafe, isInternalUrl } from '../shared/url';
 import { buildElementPickerScript, buildReaderExtractScript } from '../shared/pageScripts';
 import { SiteFavicon } from '../renderer/components/SiteFavicon';
@@ -78,6 +79,7 @@ import {
   StitchPrivacyView,
 } from './stitch/StitchLibraryView';
 import { ALL_BG_PRESETS, StitchSettingsView } from './stitch/StitchSettingsView';
+import privaLogoImg from './assets/priva-logo.jpg';
 
 const DocsPage = lazy(() =>
   import('../renderer/pages/DocsPage').then((m) => ({ default: m.DocsPage }))
@@ -99,7 +101,8 @@ type StitchView =
   | 'player'
   | 'settings'
   | 'vault'
-  | 'offline';
+  | 'offline'
+  | 'library';
 
 interface VaultCred {
   id: string;
@@ -148,6 +151,9 @@ export const StitchMobileApp: React.FC = () => {
   const [zapActive, setZapActive] = useState(false);
   const [showFindBar, setShowFindBar] = useState(false);
   const [findQuery, setFindQuery] = useState('');
+  const [libraryFilter, setLibraryFilter] = useState<'all' | 'bookmarks' | 'history' | 'downloads' | 'pdfs'>('all');
+  const [libraryQuery, setLibraryQuery] = useState('');
+  const [libraryDownloads, setLibraryDownloads] = useState<Array<{ id: string; filename: string; state: string; totalBytes: number }>>([]);
   const [findMatch, setFindMatch] = useState({ active: 0, total: 0 });
   const [readerOpen, setReaderOpen] = useState(false);
   const [readerArticle, setReaderArticle] = useState<ReaderArticle | null>(null);
@@ -282,7 +288,18 @@ export const StitchMobileApp: React.FC = () => {
     }).catch(() => {});
     void window.priva.privacy.getStats().then(setStats).catch(() => {});
     void window.priva.settings.get().then(setSettings).catch(() => {});
-    void window.priva.shortcuts.get().then(setShortcuts).catch(() => {});
+    void window.priva.shortcuts.get().then((list) => {
+      const cleaned = list.filter((s) => !/youtube\.com/i.test(s.url));
+      if (cleaned.length !== list.length) {
+        void window.priva.shortcuts.save(cleaned).catch(() => {});
+      }
+      setShortcuts(cleaned.length > 0 ? cleaned : [
+        { id: 'sc-google', title: 'Google', url: 'https://www.google.com' },
+        { id: 'sc-ddg', title: 'DuckDuckGo', url: 'https://duckduckgo.com' },
+        { id: 'sc-github', title: 'GitHub', url: 'https://github.com' },
+        { id: 'sc-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org' },
+      ]);
+    }).catch(() => {});
     void window.priva.history.list(6).then(setRecentHistory).catch(() => {});
     void window.priva.bookmarks.list().then(setBookmarks).catch(() => {});
 
@@ -634,15 +651,75 @@ export const StitchMobileApp: React.FC = () => {
     }
   };
 
+  const isMobilePreviewWindow = useMemo(() => {
+    try {
+      return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mobilePreview') === '1';
+    } catch {
+      return false;
+    }
+  }, []);
+
   return (
     <div
       className="flex flex-col h-full w-full overflow-hidden select-none"
       style={{ backgroundColor: 'var(--st-surface)', color: 'var(--st-text)' }}
     >
+      {isMobilePreviewWindow && (
+        <div
+          className="shrink-0 h-8 px-2.5 flex items-center justify-between border-b border-[var(--st-border)] bg-[#0A0A0D]"
+          style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={privaLogoImg} alt="PRIVA" className="w-4 h-4 rounded object-cover shrink-0" />
+            <span className="text-[11px] font-medium text-[var(--st-text)] truncate">
+              PRIVA Mobile Browser
+            </span>
+          </div>
+          <div
+            className="flex items-center gap-0.5 shrink-0"
+            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+          >
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              title="Refresh latest UI build"
+              aria-label="Refresh latest UI build"
+              className="h-6 px-2 rounded flex items-center gap-1 text-[11px] text-[#B59EFF] hover:bg-white/10 transition-colors"
+            >
+              <RotateCw className="w-3 h-3" />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void window.priva.window.minimize()}
+              aria-label="Minimize"
+              className="w-7 h-6 rounded flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 transition-colors"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void window.priva.window.maximize()}
+              aria-label="Maximize"
+              className="w-7 h-6 rounded flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 transition-colors"
+            >
+              <Square className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void window.priva.window.close()}
+              aria-label="Close"
+              className="w-7 h-6 rounded flex items-center justify-center text-[var(--st-text-muted)] hover:bg-red-500/80 hover:text-white transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
       {/* 1. HOME / NEW TAB & PRIVATE START VIEW */}
       {view === 'home' && (
         <div
-          className="flex-1 min-h-0 flex flex-col st-fade-in bg-cover bg-center relative"
+          className={`flex-1 min-h-0 flex flex-col st-fade-in bg-cover bg-center relative ${!isPrivate && activeBgPreset.type === 'gradient' ? 'st-gradient-drift' : ''}`}
           style={
             isPrivate
               ? { backgroundColor: 'var(--st-private-surface)' }
@@ -738,19 +815,10 @@ export const StitchMobileApp: React.FC = () => {
           ) : (
             <>
               {/* Stitch 01 Clean Floating Header */}
-              <header className="relative z-10 shrink-0 flex items-center justify-between px-4 pt-3 pb-2">
+              <header className="relative z-10 shrink-0 flex items-center justify-between px-4 pt-3 pb-2 max-w-2xl mx-auto w-full">
                 <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center border"
-                    style={{
-                      backgroundColor: 'var(--st-primary-container)',
-                      borderColor: 'var(--st-private-border)',
-                    }}
-                  >
-                    <svg className="w-5 h-5" style={{ color: 'var(--st-primary)' }} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M6 19V5h6.2c3.5 0 5.8 1.9 5.8 4.9s-2.3 4.9-5.8 4.9H9.5V19H6Z" fill="currentColor" />
-                      <circle cx="18" cy="18" r="3" fill="#22C55E" />
-                    </svg>
+                  <div className="w-10 h-10 rounded-xl overflow-hidden border border-[var(--st-border)] shrink-0 bg-black">
+                    <img src={privaLogoImg} alt="PRIVA" className="w-full h-full object-cover" />
                   </div>
                   <div>
                     <div className="text-base font-bold tracking-tight leading-tight">PRIVA</div>
@@ -766,7 +834,7 @@ export const StitchMobileApp: React.FC = () => {
                       showToast('Refreshed');
                     }}
                     aria-label="Refresh"
-                    className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 mobile-touch"
+                    className="w-11 h-11 rounded-xl st-card flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-primary)] mobile-touch"
                   >
                     <RotateCw className="w-4 h-4" />
                   </button>
@@ -780,7 +848,7 @@ export const StitchMobileApp: React.FC = () => {
                       })
                     }
                     aria-label="New Private Tab"
-                    className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 mobile-touch"
+                    className="w-11 h-11 rounded-xl st-card flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-text)] mobile-touch"
                   >
                     <EyeOff className="w-4 h-4" />
                   </button>
@@ -788,14 +856,14 @@ export const StitchMobileApp: React.FC = () => {
                     type="button"
                     onClick={() => setView('settings')}
                     aria-label="Settings"
-                    className="w-10 h-10 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md flex items-center justify-center text-[var(--st-text-muted)] hover:bg-white/10 mobile-touch"
+                    className="w-11 h-11 rounded-xl st-card flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-text)] mobile-touch"
                   >
                     <Settings className="w-4 h-4" />
                   </button>
                 </div>
               </header>
 
-              <main className="relative z-10 flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 py-3 space-y-5">
+              <main className="relative z-10 flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 py-3 space-y-5 max-w-2xl mx-auto w-full">
                 {/* Shields Live Summary Card */}
                 <button
                   type="button"
@@ -804,7 +872,7 @@ export const StitchMobileApp: React.FC = () => {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                      className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 st-shield-pulse"
                       style={{
                         backgroundColor: 'var(--st-primary-container)',
                         borderColor: 'var(--st-private-border)',
@@ -826,6 +894,41 @@ export const StitchMobileApp: React.FC = () => {
                     <div className="text-lg font-bold tabular-nums">{totalBlocked.toLocaleString()}</div>
                     <div className="text-[11px] text-[var(--st-text-muted)]">Blocked</div>
                   </div>
+                </button>
+
+                {/* Dedicated Persistent YouTube Block (Separate from Shortcuts, Preserved Across Panic Wipe) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const existingYt = tabs.find((t) => /youtube\.com/i.test(t.url) && !t.isPrivate);
+                    if (existingYt) {
+                      void window.priva.tabs.switch(existingYt.id).then(() => setView('browser'));
+                    } else {
+                      void navigateTo('https://www.youtube.com');
+                    }
+                  }}
+                  className="w-full rounded-2xl st-card p-3.5 flex items-center justify-between gap-3 text-left mobile-touch hover:border-[var(--st-primary)] transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#1A1A24] border border-[var(--st-border)] flex items-center justify-center shrink-0">
+                      <SiteFavicon url="https://www.youtube.com" title="YouTube" size={22} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold">YouTube</div>
+                      <p className="text-[11px] text-[var(--st-text-muted)] truncate">
+                        Native Mode · Ad-free &amp; persistent session
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0"
+                    style={{
+                      backgroundColor: 'var(--st-primary-container)',
+                      color: 'var(--st-on-primary-container)',
+                    }}
+                  >
+                    {tabs.some((t) => /youtube\.com/i.test(t.url) && !t.isPrivate) ? 'Resume' : 'Open'}
+                  </span>
                 </button>
 
                 {/* Shortcuts Grid */}
@@ -869,7 +972,7 @@ export const StitchMobileApp: React.FC = () => {
                     </form>
                   )}
 
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5 sm:gap-3">
                     {shortcuts.map((sc, idx) => (
                       <div key={sc.id} className={`relative st-cascade-${(idx % 4) + 1}`}>
                         <button
@@ -877,7 +980,7 @@ export const StitchMobileApp: React.FC = () => {
                           onClick={() => void navigateTo(sc.url)}
                           className="w-full flex flex-col items-center gap-2 mobile-touch"
                         >
-                          <div className="w-14 h-14 rounded-xl bg-gradient-to-b from-[#1A1A24] to-[#0A0A0D] border border-[#24242B] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_6px_14px_rgba(0,0,0,0.5)] flex items-center justify-center transition-transform active:scale-95">
+                          <div className="w-14 h-14 rounded-xl bg-[var(--st-surface-low)] border border-[var(--st-border)] flex items-center justify-center transition-all group-hover:border-[var(--st-primary)] active:scale-95">
                             <SiteFavicon
                               url={sc.url}
                               title={sc.title}
@@ -958,7 +1061,7 @@ export const StitchMobileApp: React.FC = () => {
 
           {/* Bottom Omnibox + Transparent Navigation */}
           <footer
-            className="relative z-10 shrink-0 px-3 pt-2 pb-2 space-y-2 mobile-safe-bottom"
+            className="relative z-10 shrink-0 px-3 pt-2 pb-2 space-y-2 mobile-safe-bottom max-w-2xl mx-auto w-full"
             style={{ backgroundColor: 'transparent' }}
           >
             <form
@@ -976,12 +1079,7 @@ export const StitchMobileApp: React.FC = () => {
                   onClick={() => setShowEngineMenu((p) => !p)}
                   className="flex items-center gap-1 px-2 py-1 rounded-full bg-[var(--st-surface-card)] border border-[var(--st-border)] text-[11px] font-semibold shrink-0"
                 >
-                  <span
-                    className="w-4 h-4 rounded-full text-[9px] font-bold text-white flex items-center justify-center"
-                    style={{ backgroundColor: getEngineColor(engine.id) }}
-                  >
-                    {getEngineShortLabel(engine.id)}
-                  </span>
+                  <SiteFavicon url={engine.searchUrl.replace('{query}', '')} title={engine.name} size={15} />
                   <ChevronDown className="w-3 h-3 opacity-70" />
                 </button>
               )}
@@ -1036,12 +1134,7 @@ export const StitchMobileApp: React.FC = () => {
                       }}
                       className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs hover:bg-[var(--st-surface-high)]"
                     >
-                      <span
-                        className="w-5 h-5 rounded-full text-[10px] font-bold text-white flex items-center justify-center"
-                        style={{ backgroundColor: getEngineColor(id) }}
-                      >
-                        {getEngineShortLabel(id)}
-                      </span>
+                      <SiteFavicon url={SEARCH_ENGINES[id].searchUrl.replace('{query}', '')} title={SEARCH_ENGINES[id].name} size={16} />
                       <span>{SEARCH_ENGINES[id].name}</span>
                     </button>
                   ))}
@@ -1076,7 +1169,7 @@ export const StitchMobileApp: React.FC = () => {
                 <Download className="w-5 h-5" />
               </button>
               <button type="button" onClick={() => setView('tabs')} aria-label="Tabs" className="w-11 h-11 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors mobile-touch">
-                <span className="min-w-[24px] h-6 px-1 rounded-md border-2 border-current text-[11px] font-bold flex items-center justify-center">
+                <span className="st-tab-badge min-w-[24px] h-6 px-1 rounded-md border-2 border-current text-[11px] font-bold flex items-center justify-center">
                   {tabs.length}
                 </span>
               </button>
@@ -1153,144 +1246,168 @@ export const StitchMobileApp: React.FC = () => {
             ) : null}
           </div>
 
-          {/* Auto-Fading Translucent Bottom Search Bar & Plenty of Transparent Buttons */}
+          {/* Auto-Fading / Collapsible Translucent Bottom Bar (Stitch v2) */}
           {browserControlsVisible ? (
             <footer
-              className="shrink-0 px-2.5 pt-1.5 pb-2 space-y-1.5 mobile-safe-bottom bg-black/45 backdrop-blur-xl border-t border-white/10 transition-opacity duration-300"
+              className="shrink-0 px-2.5 pt-1 pb-2 mobile-safe-bottom bg-transparent transition-opacity duration-300 max-w-2xl mx-auto w-full"
               onMouseMove={() => bumpBrowserControls()}
               onTouchStart={() => bumpBrowserControls()}
             >
-              <div className="h-10 px-1.5 rounded-full bg-white/[0.06] border border-white/12 flex items-center gap-1">
+              <div className="flex justify-center pb-1.5">
                 <button
                   type="button"
-                  onClick={() => setView('privacy')}
-                  aria-label="Shields"
-                  className="relative w-8 h-8 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
-                >
-                  <Shield className="w-4 h-4 text-[#8B5CF6]" />
-                  {siteBlockedCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#8B5CF6] text-[#0A0A0D] text-[9px] font-bold flex items-center justify-center">
-                      {siteBlockedCount}
-                    </span>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery(activeUrl);
-                    setOmniboxOpen(true);
-                  }}
-                  className="flex-1 min-w-0 h-8 px-2.5 rounded-full bg-transparent flex items-center gap-2 text-left"
-                >
-                  <Lock className={`w-3 h-3 shrink-0 ${activeTab?.securityState === 'insecure' ? 'text-red-400' : 'text-emerald-400'}`} />
-                  <span className="text-xs font-medium truncate flex-1 text-white/90">
-                    {currentHost || activeUrl}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    bumpBrowserControls();
-                    void handleToggleBookmark();
-                  }}
-                  aria-label="Bookmark"
-                  className="w-8 h-8 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
-                >
-                  <Star className={`w-3.5 h-3.5 ${existingBookmark ? 'text-[#8B5CF6] fill-[#8B5CF6]' : 'text-white/75'}`} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    bumpBrowserControls();
-                    if (activeTab) {
-                      void (activeTab.isLoading ? window.priva.tabs.stop(activeTab.id) : window.priva.tabs.reload(activeTab.id));
-                    }
-                  }}
-                  aria-label="Reload"
-                  className="w-8 h-8 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
-                >
-                  <RotateCw className={`w-3.5 h-3.5 ${activeTab?.isLoading ? 'animate-spin text-[#8B5CF6]' : 'text-white/80'}`} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handlePanicWipe()}
-                  aria-label="Panic Wipe"
-                  className="w-8 h-8 rounded-full bg-transparent hover:bg-red-500/20 text-orange-400 flex items-center justify-center shrink-0 transition-colors"
-                >
-                  <Flame className="w-3.5 h-3.5 st-fire-icon" />
-                </button>
+                  onClick={() => setBrowserControlsVisible(false)}
+                  aria-label="Collapse browser bar for distraction-free reading"
+                  className="w-10 h-1.5 rounded-full bg-white/25 hover:bg-[#8B5CF6] transition-colors"
+                />
               </div>
 
-              <nav className="flex items-center justify-between px-2">
-                <button
-                  type="button"
-                  disabled={!activeTab?.canGoBack}
-                  onClick={() => {
-                    bumpBrowserControls();
-                    if (activeTab) void window.priva.tabs.back(activeTab.id);
-                  }}
-                  aria-label="Back"
-                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center disabled:opacity-25 transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  disabled={!activeTab?.canGoForward}
-                  onClick={() => {
-                    bumpBrowserControls();
-                    if (activeTab) void window.priva.tabs.forward(activeTab.id);
-                  }}
-                  aria-label="Forward"
-                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center disabled:opacity-25 transition-colors"
-                >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void window.priva.tabs.create({ url: 'priva://newtab', active: true });
-                    setView('home');
-                  }}
-                  aria-label="New Tab"
-                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView('tabs')}
-                  aria-label="Tabs"
-                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
-                >
-                  <span className="min-w-[20px] h-5 px-1 rounded border border-white/65 text-[10px] font-bold flex items-center justify-center">
-                    {tabs.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView('tools')}
-                  aria-label="Tools"
-                  className="w-9 h-9 rounded-full bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
-                >
-                  <MoreHorizontal className="w-4 h-4" />
-                </button>
-              </nav>
+              <div className="rounded-2xl bg-[#111115]/90 backdrop-blur-xl border border-white/10 overflow-hidden p-2 space-y-1.5">
+                <div className="h-10 px-1.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setView('privacy')}
+                    aria-label="Shields"
+                    className="relative w-8 h-8 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors st-shield-pulse"
+                  >
+                    <Shield className="w-4 h-4 text-[#8B5CF6]" />
+                    {siteBlockedCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#8B5CF6] text-[#0A0A0D] text-[9px] font-bold flex items-center justify-center tabular-nums">
+                        {siteBlockedCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery(activeUrl);
+                      setOmniboxOpen(true);
+                    }}
+                    className="flex-1 min-w-0 h-8 px-2 rounded-lg bg-transparent flex items-center gap-1.5 text-left"
+                  >
+                    {activeTab && !isInternalUrl(activeUrl) && (
+                      <SiteFavicon
+                        url={activeUrl}
+                        favicon={activeTab.favicon}
+                        title={activeTab.title}
+                        size={14}
+                        fallbackClassName="w-3.5 h-3.5 rounded-sm bg-[#1E1438] text-[#B59EFF] text-[8px] font-bold flex items-center justify-center shrink-0"
+                      />
+                    )}
+                    <Lock className={`w-3 h-3 shrink-0 ${activeTab?.securityState === 'insecure' ? 'text-red-400' : 'text-emerald-400'}`} />
+                    <span className="text-xs st-mono font-medium truncate flex-1 text-white/90">
+                      {currentHost || activeUrl}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      bumpBrowserControls();
+                      void handleToggleBookmark();
+                    }}
+                    aria-label="Bookmark"
+                    className="w-8 h-8 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <Star className={`w-3.5 h-3.5 ${existingBookmark ? 'text-[#8B5CF6] fill-[#8B5CF6]' : 'text-white/75'}`} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      bumpBrowserControls();
+                      if (activeTab) {
+                        void (activeTab.isLoading ? window.priva.tabs.stop(activeTab.id) : window.priva.tabs.reload(activeTab.id));
+                      }
+                    }}
+                    aria-label="Reload"
+                    className="w-8 h-8 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <RotateCw className={`w-3.5 h-3.5 ${activeTab?.isLoading ? 'animate-spin text-[#8B5CF6]' : 'text-white/80'}`} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handlePanicWipe()}
+                    aria-label="Panic Wipe"
+                    className="w-8 h-8 rounded-lg bg-transparent hover:bg-red-500/20 text-orange-400 flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <Flame className="w-3.5 h-3.5 st-fire-icon" />
+                  </button>
+                </div>
+
+                <nav className="flex items-center justify-between px-2">
+                  <button
+                    type="button"
+                    disabled={!activeTab?.canGoBack}
+                    onClick={() => {
+                      bumpBrowserControls();
+                      if (activeTab) void window.priva.tabs.back(activeTab.id);
+                    }}
+                    aria-label="Back"
+                    className="w-9 h-9 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center disabled:opacity-25 transition-colors"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!activeTab?.canGoForward}
+                    onClick={() => {
+                      bumpBrowserControls();
+                      if (activeTab) void window.priva.tabs.forward(activeTab.id);
+                    }}
+                    aria-label="Forward"
+                    className="w-9 h-9 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center disabled:opacity-25 transition-colors"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void window.priva.tabs.create({ url: 'priva://newtab', active: true });
+                      setView('home');
+                    }}
+                    aria-label="New Tab"
+                    className="w-9 h-9 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setView('tabs')}
+                    aria-label="Tabs"
+                    className="w-9 h-9 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
+                  >
+                    <span className="st-tab-badge min-w-[20px] h-5 px-1 rounded border border-white/65 text-[10px] font-bold flex items-center justify-center tabular-nums">
+                      {tabs.length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setView('tools')}
+                    aria-label="Tools"
+                    className="w-9 h-9 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center transition-colors"
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                  </button>
+                </nav>
+              </div>
             </footer>
           ) : (
-            <button
-              type="button"
-              onClick={() => bumpBrowserControls()}
-              onMouseEnter={() => bumpBrowserControls()}
-              aria-label="Show navigation bar"
-              className="shrink-0 h-5 w-full flex items-center justify-center bg-transparent"
-            >
-              <span className="w-12 h-1 rounded-full bg-white/30" />
-            </button>
+            <div className="shrink-0 py-1.5 flex justify-center bg-transparent mobile-safe-bottom">
+              <button
+                type="button"
+                onClick={() => bumpBrowserControls()}
+                onMouseEnter={() => bumpBrowserControls()}
+                aria-label="Expand browser toolbar"
+                className="min-h-8 px-3 rounded-full bg-[#111115]/85 backdrop-blur-md border border-white/12 text-[var(--st-text-muted)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span className="text-[11px] st-mono truncate max-w-[140px]">{currentHost || 'priva'}</span>
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -1328,10 +1445,10 @@ export const StitchMobileApp: React.FC = () => {
       {view === 'tools' && (
         <div className="flex-1 min-h-0 flex flex-col st-fade-in">
           <StitchHeader title="Tool Center" subtitle="Obsidian Glass Suite • Offline-first" onBack={() => setView(isExternal ? 'browser' : 'home')} onHome={() => setView('home')} />
-          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll p-4 space-y-5">
+          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll p-4 space-y-5 max-w-3xl mx-auto w-full">
             <section className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">Documents &amp; PDF Studio</h2>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 min-[340px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
                 {(
                   [
                     { id: 'scan', label: 'PDF Scanner', icon: <ScanLine className="w-4 h-4 text-[#8B5CF6]" /> },
@@ -1357,18 +1474,28 @@ export const StitchMobileApp: React.FC = () => {
                 ))}
                 <button
                   type="button"
-                  onClick={() => isNative ? void PrivaNativeBrowser.buildDarkModePdf({ tabId: activeTab?.id, title: activeTab?.title }) : window.print()}
-                  className="st-card rounded-2xl p-3 flex flex-col items-start gap-2 text-left mobile-touch"
+                  onClick={() => {
+                    if (isNative) {
+                      void PrivaNativeBrowser.buildDarkModePdf({ tabId: activeTab?.id, title: activeTab?.title });
+                    } else if (activeTab && !isInternalUrl(activeTab.url)) {
+                      void window.priva.tabs.saveAsPdf(activeTab.id).then((res) => {
+                        if (res?.saved) showToast('Saved Dark PDF');
+                      });
+                    } else {
+                      window.print();
+                    }
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 text-left mobile-touch"
                 >
                   <Printer className="w-4 h-4 text-[#8B5CF6]" />
-                  <span className="text-xs font-medium">Print / PDF</span>
+                  <span className="text-xs font-medium">Dark PDF</span>
                 </button>
               </div>
             </section>
 
             <section className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">Browsing &amp; Media</h2>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 min-[340px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
                 <button type="button" onClick={() => void handleOpenReader()} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
                   <FileText className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Reader</span>
@@ -1397,6 +1524,31 @@ export const StitchMobileApp: React.FC = () => {
                   <Play className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Video Player</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!activeTab) return;
+                    const nextBg = !activeTab.backgroundPlay;
+                    await window.priva.tabs.setBackgroundPlay?.(activeTab.id, nextBg);
+                    showToast(nextBg ? 'Background Play On' : 'Background Play Off');
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch"
+                  style={activeTab?.backgroundPlay ? { borderColor: 'var(--st-primary)' } : undefined}
+                >
+                  <Play className="w-4 h-4 text-[#22C55E]" />
+                  <span className="text-xs font-medium">{activeTab?.backgroundPlay ? 'Bg Play: On' : 'Bg Play'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void window.priva.downloads.list().then((d) => setLibraryDownloads(d)).catch(() => {});
+                    setView('library');
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch"
+                >
+                  <Archive className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">Library Hub</span>
+                </button>
                 <button type="button" onClick={() => isNative && void PrivaNativeBrowser.enterPipMode()} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
                   <PictureInPicture2 className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">PiP Mode</span>
@@ -1422,7 +1574,7 @@ export const StitchMobileApp: React.FC = () => {
 
             <section className="space-y-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--st-text-muted)]">Privacy, Vault &amp; Archive</h2>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <button type="button" onClick={() => setView('privacy')} className="st-card rounded-2xl p-3.5 flex items-center gap-2.5 mobile-touch">
                   <Shield className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-semibold">Privacy Center</span>
@@ -1454,6 +1606,108 @@ export const StitchMobileApp: React.FC = () => {
                 <span className="text-xs font-semibold">Panic Wipe</span>
               </button>
             </section>
+          </main>
+        </div>
+      )}
+
+      {view === 'library' && (
+        <div className="flex-1 min-h-0 flex flex-col st-fade-in">
+          <StitchHeader title="Library Hub" subtitle="Bookmarks, History, Downloads & PDFs" onBack={() => setView(isExternal ? 'browser' : 'home')} onHome={() => setView('home')} />
+          <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-4 max-w-3xl mx-auto w-full">
+            <div className="h-10 px-3.5 rounded-full st-card flex items-center gap-2">
+              <Search className="w-4 h-4 text-[var(--st-text-muted)]" />
+              <input
+                type="search"
+                value={libraryQuery}
+                onChange={(e) => setLibraryQuery(e.target.value)}
+                placeholder="Search library, downloads, PDFs..."
+                className="flex-1 bg-transparent text-sm focus:outline-none text-[var(--st-text)]"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {(['all', 'bookmarks', 'downloads', 'history', 'pdfs'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setLibraryFilter(cat)}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium capitalize shrink-0 border"
+                  style={
+                    libraryFilter === cat
+                      ? { backgroundColor: 'var(--st-primary-container)', borderColor: 'var(--st-primary)', color: 'var(--st-on-primary-container)' }
+                      : { backgroundColor: 'var(--st-surface-low)', borderColor: 'var(--st-border)', color: 'var(--st-text-muted)' }
+                  }
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {(libraryFilter === 'all' || libraryFilter === 'bookmarks') && (
+              <section className="space-y-2">
+                <div className="text-xs font-semibold text-[var(--st-text-muted)]">Bookmarks ({bookmarks.length})</div>
+                <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
+                  {bookmarks
+                    .filter((b) => !libraryQuery || `${b.title} ${b.url}`.toLowerCase().includes(libraryQuery.toLowerCase()))
+                    .slice(0, 8)
+                    .map((b) => (
+                      <button key={b.id} type="button" onClick={() => void navigateTo(b.url)} className="w-full flex items-center gap-3 px-4 py-3 text-left mobile-touch">
+                        <SiteFavicon url={b.url} favicon={b.favicon} title={b.title} size={18} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold truncate">{b.title}</div>
+                          <div className="text-[11px] st-mono text-[var(--st-text-muted)] truncate">{getHostnameSafe(b.url) || b.url}</div>
+                        </div>
+                      </button>
+                    ))}
+                  {bookmarks.length === 0 && <div className="p-4 text-xs text-[var(--st-text-muted)] text-center">No bookmarks yet.</div>}
+                </div>
+              </section>
+            )}
+
+            {(libraryFilter === 'all' || libraryFilter === 'downloads' || libraryFilter === 'pdfs') && (
+              <section className="space-y-2">
+                <div className="text-xs font-semibold text-[var(--st-text-muted)]">
+                  {libraryFilter === 'pdfs' ? 'Saved PDFs' : 'Downloads'}
+                </div>
+                <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
+                  {libraryDownloads
+                    .filter((d) => (libraryFilter === 'pdfs' ? /\.pdf$/i.test(d.filename) : true))
+                    .filter((d) => !libraryQuery || d.filename.toLowerCase().includes(libraryQuery.toLowerCase()))
+                    .slice(0, 8)
+                    .map((d) => (
+                      <button key={d.id} type="button" onClick={() => void window.priva.downloads.openFile(d.id)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left mobile-touch">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold truncate">{d.filename}</div>
+                          <div className="text-[11px] st-mono text-[var(--st-text-muted)]">{d.state}</div>
+                        </div>
+                        <span className="text-[11px] text-[var(--st-primary)] shrink-0">Open</span>
+                      </button>
+                    ))}
+                  {libraryDownloads.length === 0 && <div className="p-4 text-xs text-[var(--st-text-muted)] text-center">No files yet.</div>}
+                </div>
+              </section>
+            )}
+
+            {(libraryFilter === 'all' || libraryFilter === 'history') && (
+              <section className="space-y-2">
+                <div className="text-xs font-semibold text-[var(--st-text-muted)]">Recent History</div>
+                <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
+                  {recentHistory
+                    .filter((h) => !libraryQuery || `${h.title} ${h.url}`.toLowerCase().includes(libraryQuery.toLowerCase()))
+                    .slice(0, 8)
+                    .map((h) => (
+                      <button key={h.id} type="button" onClick={() => void navigateTo(h.url)} className="w-full flex items-center gap-3 px-4 py-3 text-left mobile-touch">
+                        <SiteFavicon url={h.url} favicon={h.favicon} title={h.title} size={16} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold truncate">{h.title || h.url}</div>
+                          <div className="text-[11px] st-mono text-[var(--st-text-muted)] truncate">{getHostnameSafe(h.url) || h.url}</div>
+                        </div>
+                      </button>
+                    ))}
+                  {recentHistory.length === 0 && <div className="p-4 text-xs text-[var(--st-text-muted)] text-center">No history yet.</div>}
+                </div>
+              </section>
+            )}
           </main>
         </div>
       )}

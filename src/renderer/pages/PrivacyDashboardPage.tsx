@@ -182,6 +182,70 @@ export const PrivacyDashboardPage: React.FC = () => {
           </div>
         </div>
 
+        {/* YouTube Shield — Native Mode Diagnostics */}
+        <section className="p-5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold">YouTube Shield — Native Mode Diagnostics</h2>
+              <p className="text-[11px] text-[var(--priva-text-muted)]">
+                Preserves youtube.com player, Google sign-in, captions, playlists &amp; video streams.
+              </p>
+            </div>
+            <span
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                stats?.youtubeShield?.playerStatus === 'safe-mode'
+                  ? 'bg-amber-500/15 text-amber-400'
+                  : stats?.youtubeShield?.playerStatus === 'healthy'
+                  ? 'bg-emerald-500/15 text-emerald-400'
+                  : 'bg-white/10 text-[var(--priva-text-muted)]'
+              }`}
+            >
+              Player: {stats?.youtubeShield?.playerStatus ?? 'idle'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/60">
+              <div className="text-[11px] text-[var(--priva-text-muted)]">Active Subscriptions</div>
+              <div className="text-base font-bold mt-1">
+                {filterLists.filter((l) => l.enabled).length} / {filterLists.length}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/60">
+              <div className="text-[11px] text-[var(--priva-text-muted)]">Last Filter Update</div>
+              <div className="text-xs font-semibold mt-1">
+                {(() => {
+                  const latest = Math.max(0, ...filterLists.map((l) => l.lastUpdated || 0));
+                  return latest > 0 ? new Date(latest).toLocaleString() : 'Built-in active';
+                })()}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/60">
+              <div className="text-[11px] text-[var(--priva-text-muted)]">YT Ad Requests Blocked</div>
+              <div className="text-base font-bold mt-1">
+                {(stats?.youtubeShield?.adsBlocked ?? 0).toLocaleString()}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl border border-[var(--priva-border)] bg-[var(--priva-bg)]/60">
+              <div className="text-[11px] text-[var(--priva-text-muted)]">Filter Errors</div>
+              <div className="text-base font-bold mt-1">
+                {stats?.youtubeShield?.filterErrors?.length ?? 0}
+              </div>
+            </div>
+          </div>
+
+          {(stats?.youtubeShield?.filterErrors?.length ?? 0) > 0 && (
+            <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-1">
+              <div className="text-xs font-semibold text-amber-300">Recent Filter / Recovery Events</div>
+              {stats!.youtubeShield!.filterErrors.slice(0, 3).map((err, idx) => (
+                <div key={`${err.listId}-${idx}`} className="text-[11px] text-amber-200/90">
+                  [{err.listId}] {err.message}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Filter Lists Manager */}
           <section className="p-5 rounded-2xl border border-[var(--priva-border)] bg-[var(--priva-surface)] space-y-4">

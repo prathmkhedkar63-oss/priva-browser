@@ -59,6 +59,7 @@ export interface PrivaAPI {
     setGroup: (tabId: string, group?: { id: string; name: string; color: string } | null) => Promise<void>;
     extractReader: (tabId: string) => Promise<ReaderArticle | null>;
     setDesktopMode: (tabId: string, enabled: boolean) => Promise<void>;
+    setBackgroundPlay?: (tabId: string, enabled: boolean) => Promise<TabInfo[]>;
     onStateChanged: (cb: (tabs: TabInfo[]) => void) => () => void;
   };
   search: {

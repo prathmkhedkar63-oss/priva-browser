@@ -48,11 +48,15 @@ const INTERNAL_PAGE_TITLES: Record<string, string> = {
   'priva://performance': 'Performance',
 };
 
+const MOBILE_USER_AGENT =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36';
+
 export interface TabManagerOptions {
   mainWindow: BrowserWindow;
   historyService: HistoryService;
   settingsService: SettingsService;
   downloadManager: DownloadManager;
+  mobileMode?: boolean;
   onSessionCreated?: (sess: Session, isPrivate: boolean) => void;
   shouldAllowPopup?: (origin: string, tabId: string) => boolean;
 }
@@ -66,6 +70,7 @@ export class TabManager {
   private readonly historyService: HistoryService;
   private readonly settingsService: SettingsService;
   private readonly downloadManager: DownloadManager;
+  private readonly mobileMode: boolean;
   private readonly onSessionCreated?: (sess: Session, isPrivate: boolean) => void;
   private readonly shouldAllowPopup?: (origin: string, tabId: string) => boolean;
 
@@ -76,12 +81,14 @@ export class TabManager {
   private userVisible = true;
   private privatePartition: string | null = null;
   private normalSessionInitialized = false;
+  private defaultUserAgent = '';
 
   constructor(options: TabManagerOptions) {
     this.mainWindow = options.mainWindow;
     this.historyService = options.historyService;
     this.settingsService = options.settingsService;
     this.downloadManager = options.downloadManager;
+    this.mobileMode = Boolean(options.mobileMode);
     this.onSessionCreated = options.onSessionCreated;
     this.shouldAllowPopup = options.shouldAllowPopup;
   }
@@ -315,9 +322,11 @@ export class TabManager {
 
     if (parsed.kind === 'internal') {
       const normalized = normalizeInternalUrl(parsed.url);
+      this.destroyView(tabId);
       tab.url = parsed.url;
       tab.title = INTERNAL_PAGE_TITLES[normalized] ?? 'PRIVA';
       tab.isLoading = false;
+      tab.isAudible = false;
       tab.progress = 1;
       tab.error = undefined;
       tab.securityState = 'internal';
@@ -424,13 +433,26 @@ export class TabManager {
     }
   }
 
-  public applyPageScriptToAllTabs(): void {
+  private cachedPageScriptKey = '';
+  private cachedPageScript = '';
+
+  private getCompiledPageScript(): string {
     const s = this.settingsService.get();
-    const code = buildPageScript({
-      ...s.privacy,
-      forceDarkSites: s.appearance.forceDarkSites,
-      skipOrigins: this.getAllowlist(),
-    });
+    const skipOrigins = this.getAllowlist();
+    const key = JSON.stringify([s.privacy, s.appearance.forceDarkSites, skipOrigins]);
+    if (key !== this.cachedPageScriptKey) {
+      this.cachedPageScriptKey = key;
+      this.cachedPageScript = buildPageScript({
+        ...s.privacy,
+        forceDarkSites: s.appearance.forceDarkSites,
+        skipOrigins,
+      });
+    }
+    return this.cachedPageScript;
+  }
+
+  public applyPageScriptToAllTabs(): void {
+    const code = this.getCompiledPageScript();
     if (!code) return;
     for (const [id, view] of this.views.entries()) {
       if (view.webContents.isDestroyed()) continue;
@@ -503,6 +525,24 @@ export class TabManager {
     const tab = this.tabs.find((t) => t.id === tabId);
     if (!tab) return this.list();
     tab.desktopMode = Boolean(enabled);
+    const view = this.views.get(tabId);
+    if (view && !view.webContents.isDestroyed() && typeof view.webContents.setUserAgent === 'function') {
+      const targetUa =
+        this.mobileMode && !tab.desktopMode
+          ? MOBILE_USER_AGENT
+          : this.defaultUserAgent || view.webContents.getUserAgent?.() || '';
+      if (targetUa) view.webContents.setUserAgent(targetUa);
+      if (!isInternalUrl(tab.url)) view.webContents.reload();
+    }
+    this.emitStateChanged();
+    return this.list();
+  }
+
+  public setBackgroundPlay(tabId: string, enabled: boolean): TabInfo[] {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    if (!tab) return this.list();
+    tab.backgroundPlay = Boolean(enabled);
+    this.syncViewVisibility();
     this.emitStateChanged();
     return this.list();
   }
@@ -683,6 +723,10 @@ export class TabManager {
 
   public onPageEvent: (kind: 'ad' | 'cmp') => void = () => {};
   public getAllowlist: () => string[] = () => [];
+  public onYouTubeStatus: (
+    status: 'idle' | 'healthy' | 'recovering' | 'safe-mode',
+    message?: string
+  ) => void = () => {};
 
   public async cleanup(): Promise<void> {
     for (const tabId of Array.from(this.views.keys())) {
@@ -712,9 +756,12 @@ export class TabManager {
     }
 
     const sess = tab.isPrivate ? this.getPrivateSession() : this.getNormalSession();
+    const privacy = this.settingsService.get().privacy;
+    const useTabPreload = privacy.adBlocking || privacy.youtubeAdRemoval;
     const view = new WebContentsView({
       webPreferences: {
         session: sess,
+        preload: useTabPreload ? path.join(__dirname, '../tabPreload.js') : undefined,
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
@@ -724,6 +771,12 @@ export class TabManager {
     });
 
     view.setVisible(false);
+    if (typeof view.webContents.getUserAgent === 'function' && !this.defaultUserAgent) {
+      this.defaultUserAgent = view.webContents.getUserAgent();
+    }
+    if (this.mobileMode && !tab.desktopMode && typeof view.webContents.setUserAgent === 'function') {
+      view.webContents.setUserAgent(MOBILE_USER_AGENT);
+    }
     this.mainWindow.contentView.addChildView(view);
     this.views.set(tab.id, view);
     this.wireViewEvents(tab, view);
@@ -747,6 +800,8 @@ export class TabManager {
         this.mainWindow.contentView.removeChildView(view);
       }
       if (!view.webContents.isDestroyed()) {
+        view.webContents.setAudioMuted(true);
+        view.webContents.stop();
         view.webContents.close();
       }
     } catch {
@@ -761,11 +816,23 @@ export class TabManager {
 
     for (const [id, view] of this.views.entries()) {
       if (view.webContents.isDestroyed()) continue;
+      const tab = this.tabs.find((t) => t.id === id);
       if (shouldShowActiveView && activeTab && id === activeTab.id) {
         view.setBounds(this.latestBounds);
         view.setVisible(true);
+        view.webContents.setAudioMuted(Boolean(tab?.isMuted));
       } else {
         view.setVisible(false);
+        if (!tab?.backgroundPlay) {
+          view.webContents.setAudioMuted(true);
+          if (typeof view.webContents.executeJavaScript === 'function') {
+            void view.webContents
+              .executeJavaScript(
+                "try{document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused)m.pause();});}catch(e){}"
+              )
+              .catch(() => {});
+          }
+        }
       }
     }
   }
@@ -822,12 +889,7 @@ export class TabManager {
 
     const injectPageScript = () => {
       if (wc.isDestroyed() || isInternalUrl(wc.getURL())) return;
-      const s = this.settingsService.get();
-      const code = buildPageScript({
-        ...s.privacy,
-        forceDarkSites: s.appearance.forceDarkSites,
-        skipOrigins: this.getAllowlist(),
-      });
+      const code = this.getCompiledPageScript();
       if (code) void wc.executeJavaScript(code).catch(() => {});
     };
     wc.on('console-message', (...a: unknown[]) => {
@@ -835,12 +897,32 @@ export class TabManager {
       const msg = typeof first?.message === 'string' ? first.message : String(a[2] ?? '');
       if (msg === '__priva:ad') this.onPageEvent('ad');
       else if (msg === '__priva:cmp') this.onPageEvent('cmp');
-      else if (msg.startsWith('__priva:filter:')) {
+      else if (msg.startsWith('__priva:yt-status:')) {
         try {
-          console.info('[PRIVA Filter]', JSON.parse(msg.slice('__priva:filter:'.length)));
+          const parsed = JSON.parse(msg.slice('__priva:yt-status:'.length)) as {
+            status?: 'idle' | 'healthy' | 'recovering' | 'safe-mode';
+            message?: string;
+          };
+          if (parsed.status) {
+            this.onYouTubeStatus(parsed.status, parsed.message || undefined);
+          }
         } catch {
-          console.warn('[PRIVA Filter] Received malformed page diagnostic');
+          // Ignore malformed player status
         }
+      } else if (msg.startsWith('__priva:filter:')) {
+        this.onPageEvent('ad');
+        if (process.env.PRIVA_DEBUG_FILTER === '1') {
+          try {
+            console.info('[PRIVA Filter]', JSON.parse(msg.slice('__priva:filter:'.length)));
+          } catch {
+            console.warn('[PRIVA Filter] Received malformed page diagnostic');
+          }
+        }
+      }
+    });
+    wc.on('did-navigate', (_event, url) => {
+      if (!isInternalUrl(url)) {
+        injectPageScript();
       }
     });
     wc.on('dom-ready', () => {

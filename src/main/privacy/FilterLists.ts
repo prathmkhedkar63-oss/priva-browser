@@ -273,9 +273,10 @@ export const BUILTIN_AD_RULES_TEXT = `
 ||jwpltx.com^
 ||prd.jwpltx.com^
 ||video-ad-stats.googlesyndication.com^
-||youtube.com/pagead/^
+||youtube.com/pagead/
 ||youtube.com/api/stats/ads^
 ||youtube.com/ptracking^
+||youtube.com/get_midroll_info^
 ||dai.google.com/linear/hls/event/
 ||amazon-adsystem.com^
 ||aax.amazon-adsystem.com^
@@ -699,6 +700,22 @@ export function parseFilterListText(
   return rules;
 }
 
+export const BUILTIN_YOUTUBE_RULES_TEXT = `
+! PRIVA YouTube Shield (Native Mode) — Preserves video streams, captions, playlists, and Google Auth
+||ads.youtube.com^
+||youtube.com/pagead/
+||youtube.com/api/stats/ads^
+||youtube.com/ptracking^
+||youtube.com/get_midroll_info^
+||youtube.com/youtubei/v1/player/ad_break^
+||s.youtube.com/api/stats/qoe?adformat=
+@@||googlevideo.com^
+@@||youtube.com/youtubei/v1/player?
+@@||youtube.com/youtubei/v1/next^
+@@||youtube.com/api/timedtext^
+@@||accounts.google.com^
+`;
+
 export function getBuiltinRulesForList(listId: string): ParsedFilterRule[] {
   if (listId === 'easylist') {
     return parseFilterListText(BUILTIN_AD_RULES_TEXT, 'easylist', 'ad');
@@ -708,6 +725,9 @@ export function getBuiltinRulesForList(listId: string): ParsedFilterRule[] {
   }
   if (listId === 'priva-core') {
     return parseFilterListText(BUILTIN_CORE_RULES_TEXT, 'priva-core', 'tracker');
+  }
+  if (listId === 'priva-youtube') {
+    return parseFilterListText(BUILTIN_YOUTUBE_RULES_TEXT, 'priva-youtube', 'ad');
   }
   return [];
 }

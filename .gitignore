@@ -3,6 +3,7 @@ dist-main/
 dist-renderer/
 dist-mobile/
 release/
+release-artifacts/
 android/app/build/
 android/build/
 android/.gradle/

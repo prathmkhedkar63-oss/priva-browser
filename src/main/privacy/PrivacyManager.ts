@@ -48,6 +48,21 @@ const CLIENT_HINT_HEADERS = new Set([
   'sec-ch-ua-wow64',
 ]);
 
+function isYouTubeSessionCookie(c: Electron.Cookie): boolean {
+  const dom = (c.domain ?? '').toLowerCase();
+  if (dom === 'youtube.com' || dom === '.youtube.com' || dom.endsWith('.youtube.com')) {
+    return true;
+  }
+  // Preserve Google consent/session cookies used by YouTube signed-out feed
+  if (
+    (dom === 'google.com' || dom === '.google.com' || dom.endsWith('.google.com')) &&
+    (c.name === 'SOCS' || c.name === 'CONSENT')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 const MAX_RECENT_BLOCKED = 100;
 const STATS_EMIT_THROTTLE_MS = 500;
 const CERT_NOTIFY_COOLDOWN_MS = 10_000;
@@ -104,6 +119,11 @@ export class PrivacyManager {
     sessionStart: Date.now(),
     perSite: {},
     recentBlocked: [],
+    youtubeShield: {
+      adsBlocked: 0,
+      playerStatus: 'idle',
+      filterErrors: [],
+    },
   };
 
   private statsEmitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -126,16 +146,23 @@ export class PrivacyManager {
     }
 
     const savedLists = this.storage.getFilterLists?.();
-    this.filterLists =
-      savedLists && savedLists.length > 0
-        ? savedLists.map((item) => ({ ...item }))
-        : DEFAULT_FILTER_LISTS.map((item) => ({ ...item }));
+    if (savedLists && savedLists.length > 0) {
+      const merged = savedLists.map((item) => ({ ...item }));
+      for (const def of DEFAULT_FILTER_LISTS) {
+        if (!merged.some((m) => m.id === def.id)) {
+          merged.push({ ...def });
+        }
+      }
+      this.filterLists = merged;
+    } else {
+      this.filterLists = DEFAULT_FILTER_LISTS.map((item) => ({ ...item }));
+    }
 
     this.reloadEnabledFilterLists();
   }
 
   private getCategoryForList(list: FilterListInfo): RuleCategory {
-    if (list.id === 'easylist' || list.name.toLowerCase().includes('ad')) {
+    if (list.id === 'easylist' || list.id === 'priva-youtube' || list.name.toLowerCase().includes('ad')) {
       return 'ad';
     }
     return 'tracker';
@@ -295,7 +322,19 @@ export class PrivacyManager {
         list.lastUpdated = Date.now();
         this.storage.saveFilterListContent?.(list.id, text);
       } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
         console.warn(`[PRIVA Privacy] Failed to update filter list "${list.name}":`, err);
+        if (this.stats.youtubeShield) {
+          this.stats.youtubeShield.filterErrors.unshift({
+            listId: list.id,
+            message: msg,
+            timestamp: Date.now(),
+          });
+          if (this.stats.youtubeShield.filterErrors.length > 10) {
+            this.stats.youtubeShield.filterErrors.length = 10;
+          }
+          this.scheduleStatsEmit();
+        }
       }
     }
     this.storage.saveFilterLists?.(this.filterLists);
@@ -327,6 +366,7 @@ export class PrivacyManager {
     this.activeSessions.add(ses);
     if (!opts?.isPrivate && !this.normalSession) {
       this.normalSession = ses;
+      void this.clearStaleYouTubeRejectCookie(ses);
     }
 
     ses.setPermissionRequestHandler((wc, permission, callback, details) => {
@@ -438,7 +478,8 @@ export class PrivacyManager {
         shieldsActive &&
         this.settings.privacy.thirdPartyCookieBlocking &&
         this.isSiteThirdPartyCookieBlocked(siteOrigin) &&
-        isThirdPartyRequest(url, pageUrl)
+        isThirdPartyRequest(url, pageUrl) &&
+        !this.isGoogleAuthCookieException(url, pageUrl)
       ) {
         if (deleteHeaderCaseInsensitive(headers, 'cookie')) {
           this.recordBlockedEvent(url, 'cookie', siteOrigin || 'unknown');
@@ -509,7 +550,8 @@ export class PrivacyManager {
         shieldsActive &&
         this.settings.privacy.thirdPartyCookieBlocking &&
         this.isSiteThirdPartyCookieBlocked(siteOrigin) &&
-        isThirdPartyRequest(url, pageUrl)
+        isThirdPartyRequest(url, pageUrl) &&
+        !this.isGoogleAuthCookieException(url, pageUrl)
       ) {
         if (deleteHeaderCaseInsensitive(responseHeaders, 'set-cookie')) {
           this.recordBlockedEvent(url, 'cookie', siteOrigin || 'unknown');
@@ -531,6 +573,29 @@ export class PrivacyManager {
     if (this.normalSession) return this.normalSession;
     const first = this.activeSessions.values().next();
     return first.done ? null : first.value;
+  }
+
+  private async clearStaleYouTubeRejectCookie(ses: Session): Promise<void> {
+    if (!ses.cookies) return;
+    try {
+      const cookies = await ses.cookies.get({ name: 'SOCS' });
+      for (const c of cookies) {
+        const dom = (c.domain ?? '').toLowerCase();
+        const isGoogleOrYt =
+          dom === 'youtube.com' ||
+          dom.endsWith('.youtube.com') ||
+          dom === 'google.com' ||
+          dom.endsWith('.google.com');
+        if (isGoogleOrYt && c.value.startsWith('CAES')) {
+          const cleanDom = (c.domain ?? '').replace(/^\./, '');
+          const url = `${c.secure ? 'https' : 'http'}://${cleanDom}${c.path || '/'}`;
+          await ses.cookies.remove(url, c.name).catch(() => {});
+        }
+      }
+      await ses.cookies.flushStore?.().catch(() => {});
+    } catch {
+      // Ignore cookie cleanup errors
+    }
   }
 
   async listCookies(filterDomain?: string): Promise<CookieItem[]> {
@@ -688,9 +753,38 @@ export class PrivacyManager {
       }
       if (opts.cookies) {
         tasks.push(
-          ses.clearStorageData({
-            storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage'],
-          })
+          (async () => {
+            const nonYtOrigins = new Set<string>();
+            if (ses.cookies) {
+              try {
+                const allCookies = await ses.cookies.get({});
+                for (const c of allCookies) {
+                  const cleanDom = (c.domain ?? '').replace(/^\./, '').toLowerCase();
+                  if (!cleanDom) continue;
+                  if (isYouTubeSessionCookie(c)) {
+                    continue;
+                  }
+                  nonYtOrigins.add(`${c.secure ? 'https' : 'http'}://${cleanDom}`);
+                  const url = `${c.secure ? 'https' : 'http'}://${cleanDom}${c.path || '/'}`;
+                  await ses.cookies.remove(url, c.name).catch(() => {});
+                }
+                await ses.cookies.flushStore?.().catch(() => {});
+              } catch {
+                // Ignore cookie enumeration errors
+              }
+            }
+
+            // Clear localstorage, indexdb, serviceworkers & cachestorage per non-YouTube origin
+            // so YouTube session, recommendations & preferences stay intact across Panic Wipe.
+            for (const origin of nonYtOrigins) {
+              await ses
+                .clearStorageData({
+                  origin,
+                  storages: ['localstorage', 'indexdb', 'serviceworkers', 'cachestorage'],
+                })
+                .catch(() => {});
+            }
+          })()
         );
       }
     }
@@ -740,6 +834,48 @@ export class PrivacyManager {
     return siteSettings ? siteSettings.blockThirdPartyCookies : true;
   }
 
+  private isGoogleAuthCookieException(requestUrl: string, pageUrl: string): boolean {
+    const reqHost = getHostnameSafe(requestUrl);
+    const pageHost = getHostnameSafe(pageUrl);
+    if (!reqHost || !pageHost) return false;
+    const isYouTubePage = pageHost === 'youtube.com' || pageHost.endsWith('.youtube.com');
+    const isGoogleAuthHost =
+      reqHost === 'accounts.google.com' ||
+      reqHost === 'accounts.youtube.com' ||
+      reqHost === 'apis.google.com' ||
+      reqHost === 'ogs.google.com' ||
+      reqHost === 'myaccount.google.com';
+    const isGoogleAuthPage =
+      pageHost === 'accounts.google.com' || pageHost === 'accounts.youtube.com';
+    const isYouTubeReq = reqHost === 'youtube.com' || reqHost.endsWith('.youtube.com');
+    return (isYouTubePage && isGoogleAuthHost) || (isGoogleAuthPage && isYouTubeReq);
+  }
+
+  recordYouTubePlayerStatus(
+    playerStatus: 'idle' | 'healthy' | 'recovering' | 'safe-mode',
+    message?: string
+  ): void {
+    if (!this.stats.youtubeShield) {
+      this.stats.youtubeShield = { adsBlocked: 0, playerStatus, filterErrors: [] };
+    }
+    this.stats.youtubeShield.playerStatus = playerStatus;
+    this.stats.youtubeShield.lastCheckedAt = Date.now();
+    if (message) {
+      this.stats.youtubeShield.lastError = message;
+      if (playerStatus === 'recovering' || playerStatus === 'safe-mode') {
+        this.stats.youtubeShield.filterErrors.unshift({
+          listId: 'priva-youtube',
+          message,
+          timestamp: Date.now(),
+        });
+        if (this.stats.youtubeShield.filterErrors.length > 10) {
+          this.stats.youtubeShield.filterErrors.length = 10;
+        }
+      }
+    }
+    this.scheduleStatsEmit();
+  }
+
   private recordBlockedEvent(
     url: string,
     category: 'ad' | 'tracker' | 'cookie',
@@ -749,6 +885,12 @@ export class PrivacyManager {
     if (category === 'ad') {
       this.stats.adsBlocked += 1;
       this.stats.requestsBlocked += 1;
+      const pageHost = getHostnameSafe(siteOrigin);
+      if (pageHost === 'youtube.com' || pageHost.endsWith('.youtube.com')) {
+        if (this.stats.youtubeShield) {
+          this.stats.youtubeShield.adsBlocked += 1;
+        }
+      }
     } else if (category === 'tracker') {
       this.stats.trackersBlocked += 1;
       this.stats.requestsBlocked += 1;

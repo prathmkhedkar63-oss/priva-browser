@@ -42,7 +42,7 @@ try{
   }
 }catch(e){}
 if(!${hasAny})return;
-if(window.__privaPS)return;
+if(window.__privaPS){if(typeof window.__privaRescan==='function')window.__privaRescan();return;}
 window.__privaPS=1;
 var AD=${o.adBlocking},YT=${o.youtubeAdRemoval},SK=${o.youtubeAutoSkip},CK=${o.cookieBannerReject};
 var cosmeticDisabled=${cosmeticDisabledJson}.indexOf(location.origin.toLowerCase())>=0;
@@ -56,7 +56,7 @@ if((AD||YT)&&!cosmeticDisabled){
     var customSels=customMap[location.origin]||customMap[location.hostname]||[];
     var allHide=baseCosmetic.concat(customSels);
     if(allHide.length){
-      adStyle.textContent=allHide.join(',')+'{display:none!important;visibility:hidden!important;height:0!important;pointer-events:none!important}';
+      adStyle.textContent=allHide.join(',')+'{display:none!important;visibility:hidden!important;height:0!important;pointer-events:none!important}'+(isYouTubeHost?' .ytp-ad-module,.video-ads{opacity:0!important;pointer-events:none!important} .html5-video-player.ad-showing video,.html5-video-player.ad-interrupting video{opacity:0!important}':'');
       (document.head||document.documentElement).appendChild(adStyle);
     }
   }catch(e){}
@@ -102,8 +102,10 @@ if(AD&&!cosmeticDisabled){
     }
   };
   scanAds(document);
+  window.__privaRescan=function(){scanAds(document);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){scanAds(document);},{once:true});
   window.addEventListener('load',function(){scanAds(document);},{once:true});
+  window.addEventListener('yt-navigate-finish',function(){scanAds(document);});
   if(typeof MutationObserver==='function'&&!isYouTubeHost){
     var pendingNodes=[];var pendingSet=typeof Set==='function'?new Set():null;var scanScheduled=false;
     var flushScan=function(){
@@ -151,18 +153,22 @@ if(AD||YT){
       }catch(e){}
       return _origOpen.apply(this,arguments);
     };
-    // Neutralize transparent full-screen click-hijack overlays on every site
+    // Neutralize transparent full-screen click-hijack overlays on every site (zero-reflow fast path for normal UI)
     document.addEventListener('click',function(e){
       try{
         var el=e.target;
         if(!el||el.nodeType!==1)return;
+        var tag=el.tagName;
+        if(tag==='A'||tag==='BUTTON'||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||tag==='LABEL'||tag==='VIDEO'||tag==='IMG'||tag==='SVG'||tag==='PATH')return;
+        if((el.textContent||'').trim().length>0)return;
         var st=window.getComputedStyle(el);
         var z=parseInt(st.zIndex,10)||0;
+        if(z<999||(st.position!=='fixed'&&st.position!=='absolute'))return;
         var op=parseFloat(st.opacity);
+        var isInvisible=op<0.05||st.backgroundColor==='rgba(0, 0, 0, 0)';
+        if(!isInvisible)return;
         var rect=el.getBoundingClientRect();
-        var isFull=(st.position==='fixed'||st.position==='absolute')&&rect.width>=window.innerWidth*0.8&&rect.height>=window.innerHeight*0.8;
-        var isInvisible=op<0.05||(st.backgroundColor==='rgba(0, 0, 0, 0)'&&!(el.innerText||'').trim()&&el.tagName!=='VIDEO'&&el.tagName!=='CANVAS');
-        if(isFull&&z>=999&&isInvisible){
+        if(rect.width>=window.innerWidth*0.8&&rect.height>=window.innerHeight*0.8){
           e.preventDefault();e.stopPropagation();
           el.style.setProperty('pointer-events','none','important');
           el.style.setProperty('display','none','important');
@@ -175,18 +181,56 @@ if(AD||YT){
 if(YT||SK){
   var isYT=/(^|\\.)youtube\\.com$/.test(location.hostname);
   var skipSel=${J(YT_SKIP.join(','))};
-  setInterval(function(){
+  var lastYTStatus='';
+  var emitYTStatus=function(st,msg){
+    if(st===lastYTStatus&&!msg)return;
+    lastYTStatus=st;
+    try{console.info('__priva:yt-status:'+JSON.stringify({status:st,message:msg||''}));}catch(e){}
+  };
+  var checkYT=function(){
     if(document.hidden)return;
     try{
       if(isYT){
+        if(window.__privaYTSafeMode)return;
         var enf=document.querySelector('ytd-enforcement-message-view-model');
         if(enf){var dlg=enf.closest('tp-yt-paper-dialog')||enf;dlg.remove();console.debug('__priva:ad');}
         var p=document.querySelector('.html5-video-player');
         var v=p?p.querySelector('video'):document.querySelector('video');
+        if(v&&v.error){
+          window.__privaYTSafeMode=1;
+          var s1=document.getElementById('__priva_ad_hide');if(s1)s1.remove();
+          var s2=document.getElementById('__priva_yt_early_hide');if(s2)s2.remove();
+          emitYTStatus('safe-mode','Video element error detected; switched to safe mode.');
+          return;
+        }
         var adShowing=Boolean(p&&(p.classList.contains('ad-showing')||p.classList.contains('ad-interrupting')));
         if(!adShowing){
+          if(v&&v.readyState>=1){
+            emitYTStatus('healthy');
+            try{
+              v.preservesPitch=true;
+              if(typeof navigator!=='undefined'&&navigator.mediaSession){
+                var ms=navigator.mediaSession;
+                var titleEl=document.querySelector('h1.ytd-watch-metadata,h2.slim-video-information-title,.slim-video-information-title');
+                var chanEl=document.querySelector('#channel-name a,.slim-owner-icon-and-title .yt-core-attributed-string');
+                var tTxt=(titleEl&&titleEl.textContent?titleEl.textContent.trim():'')||document.title.replace(/ - YouTube$/i,'');
+                var cTxt=(chanEl&&chanEl.textContent?chanEl.textContent.trim():'')||'YouTube';
+                if(typeof MediaMetadata==='function'&&(!ms.metadata||ms.metadata.title!==tTxt)){
+                  ms.metadata=new MediaMetadata({title:tTxt,artist:cTxt,album:'PRIVA Native YouTube'});
+                }
+                if(!v.__privaMS){
+                  v.__privaMS=1;
+                  try{ms.setActionHandler('play',function(){void v.play();});}catch(e){}
+                  try{ms.setActionHandler('pause',function(){v.pause();});}catch(e){}
+                  try{ms.setActionHandler('seekbackward',function(d){v.currentTime=Math.max(0,v.currentTime-((d&&d.seekOffset)||10));});}catch(e){}
+                  try{ms.setActionHandler('seekforward',function(d){v.currentTime=Math.min(v.duration||v.currentTime+10,v.currentTime+((d&&d.seekOffset)||10));});}catch(e){}
+                }
+              }
+            }catch(e){}
+          }
           if(v&&v.__pa){
             v.__pa=0;
+            v.__paSeeked=0;
             if(typeof v.__pm==='boolean')v.muted=v.__pm;
             if(typeof v.__pr==='number')v.playbackRate=v.__pr;
           }
@@ -194,18 +238,35 @@ if(YT||SK){
         }
         if(SK){
           var sb=document.querySelector(skipSel);
-          if(sb&&sb.tagName==='BUTTON'&&(sb.offsetParent!==null||(sb.getBoundingClientRect&&sb.getBoundingClientRect().width>0))){sb.click();console.debug('__priva:ad');return;}
+          var btn=sb?(sb.tagName==='BUTTON'?sb:(sb.closest?sb.closest('button'):null)):null;
+          if(btn){btn.click();console.debug('__priva:ad');}
         }
-        if(SK&&v&&!v.paused&&v.readyState>=2&&isFinite(v.duration)&&v.duration>0.5&&v.currentTime<v.duration-0.5){
+        if(SK&&v){
           if(!v.__pa){v.__pm=v.muted;v.__pr=v.playbackRate||1;v.__pa=1;console.debug('__priva:ad');}
           v.muted=true;v.playbackRate=16;
-          try{v.currentTime=v.duration-0.1;}catch(e){}
+          if(v.readyState>=1&&isFinite(v.duration)&&v.duration>0.1&&v.duration<=300&&v.currentTime<v.duration-0.05&&!v.__paSeeked){
+            v.__paSeeked=1;
+            try{v.currentTime=Math.max(0,v.duration-0.01);}catch(e){}
+          }
+          if(!v.__paRaf&&typeof requestAnimationFrame==='function'){
+            v.__paRaf=1;
+            var step=function(){
+              var pl=document.querySelector('.html5-video-player');
+              if(!pl||!(pl.classList.contains('ad-showing')||pl.classList.contains('ad-interrupting'))){v.__paRaf=0;checkYT();return;}
+              var b=document.querySelector(skipSel);
+              var bt=b?(b.tagName==='BUTTON'?b:(b.closest?b.closest('button'):null)):null;
+              if(bt)bt.click();
+              requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+          }
         }
       }else if(SK){
         var adWrap=document.querySelector('.vjs-ad-playing,.ima-ad-container,.jw-flag-ads,[data-a-target="video-ad-label"],.ad-showing');
         if(adWrap){
           var sb2=document.querySelector(skipSel);
-          if(sb2&&sb2.tagName==='BUTTON'&&(sb2.offsetParent!==null||(sb2.getBoundingClientRect&&sb2.getBoundingClientRect().width>0))){sb2.click();console.debug('__priva:ad');return;}
+          var btn2=sb2?(sb2.tagName==='BUTTON'?sb2:(sb2.closest?sb2.closest('button'):null)):null;
+          if(btn2&&(btn2.offsetParent!==null||(btn2.getBoundingClientRect&&btn2.getBoundingClientRect().width>0))){btn2.click();console.debug('__priva:ad');return;}
           var av=adWrap.tagName==='VIDEO'?adWrap:(adWrap.querySelector('video')||document.querySelector('video'));
           if(av&&isFinite(av.duration)&&av.duration>0&&av.duration<=180){
             if(!av.__pa){av.__pm=av.muted;av.__pr=av.playbackRate||1;av.__pa=1;console.debug('__priva:ad');}
@@ -215,9 +276,22 @@ if(YT||SK){
         }
       }
     }catch(e){}
-  },250);
+  };
+  checkYT();
+  setInterval(checkYT,250);
+  if(isYT){
+    window.addEventListener('yt-navigate-finish',checkYT);
+    window.addEventListener('yt-page-data-updated',checkYT);
+    if(typeof MutationObserver==='function'){
+      var ytObs=new MutationObserver(function(){
+        var p=document.querySelector('.html5-video-player');
+        if(p&&(p.classList.contains('ad-showing')||p.classList.contains('ad-interrupting')))checkYT();
+      });
+      ytObs.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    }
+  }
 }
-if(CK){
+if(CK&&!isYouTubeHost){
 var sel=${J(CMP_REJECT)},rx=new RegExp(${J(CMP_TEXT)},'i'),iv=0;
 var tick=function(){try{
 for(var i=0;i<sel.length;i++){var e=document.querySelector(sel[i]);if(e&&e.offsetParent!==null){e.click();console.debug('__priva:cmp');return true;}}

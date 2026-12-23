@@ -90,13 +90,22 @@ export const DEFAULT_FILTER_LISTS: FilterListInfo[] = [
     ruleCount: 0,
     lastUpdated: 0,
   },
+  {
+    id: 'priva-youtube',
+    name: 'PRIVA YouTube Shield (Native Mode)',
+    description: 'YouTube-specific ad & telemetry rules that preserve playback, captions, and Google sign-in.',
+    url: 'builtin://priva-youtube',
+    enabled: true,
+    ruleCount: 0,
+    lastUpdated: 0,
+  },
 ];
 
 export const DEFAULT_SHORTCUTS: ShortcutItem[] = [
+  { id: 'sc-google', title: 'Google', url: 'https://www.google.com' },
   { id: 'sc-ddg', title: 'DuckDuckGo', url: 'https://duckduckgo.com' },
-  { id: 'sc-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org' },
   { id: 'sc-github', title: 'GitHub', url: 'https://github.com' },
-  { id: 'sc-eff', title: 'EFF', url: 'https://www.eff.org' },
+  { id: 'sc-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org' },
 ];
 
 export const DEFAULT_SETTINGS: PrivaSettings = {

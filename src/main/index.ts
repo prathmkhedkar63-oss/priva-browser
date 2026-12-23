@@ -242,12 +242,12 @@ if (!gotLock) {
       height: isMobilePreview ? 880 : 860,
       minWidth: isMobilePreview ? 360 : 900,
       minHeight: isMobilePreview ? 640 : 600,
-      frame: isMobilePreview ? true : false,
-      titleBarStyle: isMobilePreview ? 'default' : 'hidden',
+      frame: false,
+      titleBarStyle: 'hidden',
       autoHideMenuBar: isMobilePreview ? true : false,
-      title: isMobilePreview ? 'PRIVA Mobile Preview' : 'PRIVA',
+      title: isMobilePreview ? 'PRIVA Mobile Browser' : 'PRIVA',
       backgroundColor: '#000000',
-      icon: path.join(__dirname, '../../assets/priva-logo.png'),
+      icon: path.join(__dirname, '../../assets/priva-logo.jpg'),
       show: false,
       webPreferences: {
         preload: path.join(__dirname, 'preload.js'),
@@ -273,6 +273,7 @@ if (!gotLock) {
       historyService,
       settingsService,
       downloadManager,
+      mobileMode: isMobilePreview,
       onSessionCreated: (sess, isPrivate) => {
         privacyManager.attachToSession(sess, { isPrivate });
       },
@@ -304,11 +305,22 @@ if (!gotLock) {
 
     registerPrivacyIpc(privacyManager, permissionManager);
 
+    // Auto-update enabled HTTPS filter lists if older than 7 days
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const needsFilterRefresh = privacyManager
+      .getFilterLists()
+      .some((l) => l.enabled && l.url.startsWith('https://') && Date.now() - (l.lastUpdated || 0) > sevenDaysMs);
+    if (needsFilterRefresh) {
+      void privacyManager.updateFilterLists().catch(() => {});
+    }
+
     const devServerUrl = process.env.VITE_DEV_SERVER_URL;
     if (isMobilePreview) {
       mainWindow.setMenuBarVisibility(false);
       mainWindow.setMenu(null);
-      await mainWindow.loadFile(path.join(__dirname, '../../dist-mobile/index.html'));
+      await mainWindow.loadFile(path.join(__dirname, '../../dist-mobile/index.html'), {
+        query: { mobilePreview: '1' },
+      });
     } else if (devServerUrl) {
       await mainWindow.loadURL(devServerUrl);
     } else {
@@ -325,16 +337,20 @@ if (!gotLock) {
         ? initialSettings.general.homepage || 'priva://newtab'
         : 'priva://newtab';
     tabManager.getAllowlist = () => privacyManager.getAllowlist().map((o) => o.toLowerCase());
+    tabManager.onYouTubeStatus = (status, message) => {
+      privacyManager.recordYouTubePlayerStatus(status, message);
+    };
     const lastToast: Record<string, number> = {};
     tabManager.onPageEvent = (kind) => {
+      if (kind === 'ad') return;
       const now = Date.now();
       if (now - (lastToast[kind] ?? 0) < 8000) return;
       lastToast[kind] = now;
       emitToRenderer(IPC_CHANNELS.APP_NOTIFICATION, {
         id: `pg-${now}`,
         type: 'success',
-        title: kind === 'ad' ? 'Ad skipped' : 'Cookie banner rejected',
-        message: kind === 'ad' ? 'YouTube ad removed.' : 'Consent prompt declined.',
+        title: 'Cookie banner rejected',
+        message: 'Consent prompt declined.',
         timestamp: now,
       });
     };

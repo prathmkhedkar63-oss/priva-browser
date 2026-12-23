@@ -1350,6 +1350,15 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         emitTabsChanged();
       },
 
+      setBackgroundPlay: async (tabId, enabled) => {
+        const target = tabs.find((t) => t.id === tabId);
+        if (target) {
+          target.backgroundPlay = Boolean(enabled);
+          emitTabsChanged();
+        }
+        return [...tabs];
+      },
+
       onStateChanged: (cb) => {
         tabListeners.add(cb);
         return () => {

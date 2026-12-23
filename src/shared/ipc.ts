@@ -37,6 +37,7 @@ export const IPC_CHANNELS = {
   TAB_SET_GROUP: 'priva:tab:setGroup',
   TAB_READER_EXTRACT: 'priva:tab:readerExtract',
   TAB_SET_DESKTOP_MODE: 'priva:tab:setDesktopMode',
+  TAB_SET_BACKGROUND_PLAY: 'priva:tab:setBackgroundPlay',
 
   // Search suggestions
   SEARCH_SUGGESTIONS: 'priva:search:suggestions',

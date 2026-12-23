@@ -1,16 +1,22 @@
 /** Selector data for page cleanup; edit here when YouTube / CMP markup changes. */
 export const YT_HIDE = [
   '#player-ads', '#masthead-ad', '.ytp-ad-overlay-container', '.ytp-ad-image-overlay',
-  '.ytp-ad-module', '.ytp-ad-overlay-slot', '.ytp-ad-text-overlay',
+  '.ytp-ad-overlay-slot', '.ytp-ad-text-overlay',
+  '.ytp-ad-player-overlay-instream-info', '.ytp-ad-visit-advertiser-button',
+  '.ytp-ad-badge', '.ytp-ad-info-dialog-container', '.ytp-ad-action-interstitial',
+  '.ytp-ad-feedback-dialog-container',
   'ytd-ad-slot-renderer', 'ytd-in-feed-ad-layout-renderer', 'ytd-display-ad-renderer',
   'ytd-rich-item-renderer:has(ytd-ad-slot-renderer)',
   'ytd-reel-video-renderer:has(ytd-ad-slot-renderer)',
   'ytd-promoted-sparkles-web-renderer', 'ytd-promoted-video-renderer', 'ytd-banner-promo-renderer',
   'ytd-statement-banner-renderer', 'ytd-enforcement-message-view-model',
   'tp-yt-paper-dialog:has(ytd-enforcement-message-view-model)',
+  'ytd-consent-bump-v2-lightbox', 'tp-yt-paper-dialog:has(ytd-consent-bump-v2-lightbox)',
+  'yt-mealbar-promo-renderer', 'ytd-mealbar-promo-renderer',
+  'tp-yt-paper-dialog:has(yt-mealbar-promo-renderer)', 'ytm-mealbar-promo-renderer',
   'ytm-ad-slot-renderer', 'ytm-rich-item-renderer:has(ytm-ad-slot-renderer)',
   'ytm-promoted-sparkles-web-renderer', 'ytm-companion-ad-renderer',
-  'ytm-promoted-video-renderer', '.video-ads',
+  'ytm-promoted-video-renderer',
 ];
 export const YT_SKIP = [
   '.ytp-skip-ad-button', '.ytp-ad-skip-button', '.ytp-ad-skip-button-modern',

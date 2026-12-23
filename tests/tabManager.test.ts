@@ -17,6 +17,7 @@ vi.mock('electron', () => {
       setWindowOpenHandler: vi.fn(),
       loadURL: vi.fn().mockResolvedValue(undefined),
       setAudioMuted: vi.fn(),
+      executeJavaScript: vi.fn().mockResolvedValue(undefined),
       isDestroyed: vi.fn(() => false),
       close: vi.fn(),
       stop: vi.fn(),
@@ -175,5 +176,30 @@ describe('TabManager', () => {
       k.startsWith('priva-private-')
     );
     expect(privateKeys).toHaveLength(1);
+  });
+
+  it('destroys WebContentsView on internal navigation and mutes/pauses background tabs on switch', () => {
+    const t1 = manager.create({ url: 'https://www.youtube.com/watch?v=1', active: true });
+    const t2 = manager.create({ url: 'https://example.com', active: false });
+
+    const views = (manager as unknown as {
+      views: Map<string, { webContents: { setAudioMuted: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn>; executeJavaScript: ReturnType<typeof vi.fn> } }>;
+    }).views;
+    const v1 = views.get(t1.id)!;
+
+    // Switching away from t1 mutes and pauses media
+    manager.switch(t2.id);
+    expect(v1.webContents.setAudioMuted).toHaveBeenCalledWith(true);
+    expect(v1.webContents.executeJavaScript).toHaveBeenCalled();
+
+    // Switching back unmutes t1
+    manager.switch(t1.id);
+    expect(v1.webContents.setAudioMuted).toHaveBeenLastCalledWith(false);
+
+    // Navigating t1 to internal priva://newtab (e.g. Panic Wipe) destroys the WebContentsView
+    manager.navigate(t1.id, 'priva://newtab');
+    expect(v1.webContents.stop).toHaveBeenCalled();
+    expect(v1.webContents.close).toHaveBeenCalled();
+    expect(views.has(t1.id)).toBe(false);
   });
 });

@@ -41,6 +41,7 @@ export interface TabInfo {
   isPrivate: boolean;
   isAudible: boolean;
   isMuted: boolean;
+  backgroundPlay?: boolean;
   securityState: 'secure' | 'insecure' | 'internal' | 'warning';
   certificateInfo?: CertificateSummary;
   error?: string;
@@ -186,6 +187,17 @@ export interface PrivacyStats {
     timestamp: number;
     rule?: string;
   }>;
+  youtubeShield?: {
+    adsBlocked: number;
+    playerStatus: 'idle' | 'healthy' | 'recovering' | 'safe-mode';
+    lastError?: string;
+    lastCheckedAt?: number;
+    filterErrors: Array<{
+      listId: string;
+      message: string;
+      timestamp: number;
+    }>;
+  };
 }
 
 export interface SitePrivacySettings {
