@@ -729,10 +729,15 @@ export class PrivacyManager {
         return;
       }
 
+      const servers =
+        provider === 'cloudflare'
+          ? [dohUrl, 'https://dns.google/dns-query']
+          : [dohUrl];
+
       appInstance.configureHostResolver({
         enableBuiltInResolver: true,
-        secureDnsMode: 'secure',
-        secureDnsServers: [dohUrl],
+        secureDnsMode: 'automatic',
+        secureDnsServers: servers,
       });
     } catch (err) {
       console.warn('[PRIVA Privacy] Failed to configure DNS-over-HTTPS:', err);

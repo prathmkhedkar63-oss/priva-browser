@@ -767,6 +767,7 @@ export class TabManager {
         sandbox: true,
         webSecurity: true,
         allowRunningInsecureContent: false,
+        backgroundThrottling: false,
       },
     });
 

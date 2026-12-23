@@ -195,6 +195,9 @@ let tabManager: TabManager | null = null;
 let wipeOnExit: (() => Promise<void>) | null = null;
 let wiped = false;
 
+// Disable QUIC/HTTP3 to prevent UDP media chunk drops and buffering loops on Windows Electron
+app.commandLine.appendSwitch('disable-quic');
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
