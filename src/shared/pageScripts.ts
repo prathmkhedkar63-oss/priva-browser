@@ -244,9 +244,12 @@ if(YT||SK){
         if(SK&&v){
           if(!v.__pa){v.__pm=v.muted;v.__pr=v.playbackRate||1;v.__pa=1;console.debug('__priva:ad');}
           v.muted=true;v.playbackRate=16;
-          if(v.readyState>=1&&isFinite(v.duration)&&v.duration>0.1&&v.duration<=300&&v.currentTime<v.duration-0.05&&!v.__paSeeked){
+          if(v.readyState>=3&&!v.paused&&isFinite(v.duration)&&v.duration>0.5&&v.duration<=180&&v.currentTime<v.duration-0.5&&!v.__paSeeked){
             v.__paSeeked=1;
-            try{v.currentTime=Math.max(0,v.duration-0.01);}catch(e){}
+            try{
+              var bufEnd=v.buffered&&v.buffered.length?v.buffered.end(v.buffered.length-1):0;
+              if(bufEnd>=v.duration-1)v.currentTime=v.duration-0.25;
+            }catch(e){}
           }
           if(!v.__paRaf&&typeof requestAnimationFrame==='function'){
             v.__paRaf=1;

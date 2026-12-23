@@ -37,11 +37,6 @@ try {
     const script = `(function(){
 if(window.__privaYTStart)return;
 window.__privaYTStart=1;
-try{
-  if(window.localStorage&&!localStorage.getItem('yt-player-quality')){
-    localStorage.setItem('yt-player-quality',JSON.stringify({data:'hd1080',creation:Date.now(),expiration:Date.now()+2592000000}));
-  }
-}catch(e){}
 var prune=function(obj){
   if(!obj||typeof obj!=='object')return obj;
   try{
