@@ -809,6 +809,8 @@ export class TabManager {
     }
   }
 
+  private hiddenViewIds = new Set<string>();
+
   private syncViewVisibility(): void {
     const activeTab = this.getActiveTab();
     const shouldShowActiveView =
@@ -818,12 +820,14 @@ export class TabManager {
       if (view.webContents.isDestroyed()) continue;
       const tab = this.tabs.find((t) => t.id === id);
       if (shouldShowActiveView && activeTab && id === activeTab.id) {
+        this.hiddenViewIds.delete(id);
         view.setBounds(this.latestBounds);
         view.setVisible(true);
         view.webContents.setAudioMuted(Boolean(tab?.isMuted));
       } else {
         view.setVisible(false);
-        if (!tab?.backgroundPlay) {
+        if (!tab?.backgroundPlay && !this.hiddenViewIds.has(id)) {
+          this.hiddenViewIds.add(id);
           view.webContents.setAudioMuted(true);
           if (typeof view.webContents.executeJavaScript === 'function') {
             void view.webContents
