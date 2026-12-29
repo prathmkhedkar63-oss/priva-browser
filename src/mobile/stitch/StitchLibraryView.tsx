@@ -32,6 +32,7 @@ export function StitchPrivacyView({
   onUpdateSettings,
   onBack,
   onHome,
+  onToast,
 }: {
   stats: PrivacyStats;
   settings: PrivaSettings;
@@ -54,6 +55,13 @@ export function StitchPrivacyView({
   const latestUpdate = Math.max(0, ...filterLists.map((l) => l.lastUpdated || 0));
   const enabledLists = filterLists.filter((l) => l.enabled);
   const ytShield = stats.youtubeShield;
+  const freshnessLabel =
+    latestUpdate > 0
+      ? (() => {
+          const hrs = Math.max(0, Math.round((Date.now() - latestUpdate) / 3600000));
+          return hrs < 1 ? 'Updated <1h ago' : hrs < 24 ? `Updated ${hrs}h ago` : new Date(latestUpdate).toLocaleDateString();
+        })()
+      : 'Built-in lists';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col st-fade-in">
@@ -91,23 +99,30 @@ export function StitchPrivacyView({
           </span>
         </div>
 
-        {/* 2-Col Stat Cards */}
+        {/* 2-Col Stat Cards + Zero-Tracker Empty State */}
         <div className="grid grid-cols-2 gap-3">
           <div className="st-card rounded-2xl p-4 space-y-1">
             <div className="text-xs text-[var(--st-text-muted)]">Ads Blocked</div>
             <div className="text-2xl font-bold tabular-nums st-digit-roll">{totalAds.toLocaleString()}</div>
             <div className="text-[11px] font-medium" style={{ color: 'var(--st-primary)' }}>
-              EasyList
+              EasyList · {freshnessLabel}
             </div>
           </div>
           <div className="st-card rounded-2xl p-4 space-y-1">
             <div className="text-xs text-[var(--st-text-muted)]">Trackers Blocked</div>
             <div className="text-2xl font-bold tabular-nums st-digit-roll">{totalTrackers.toLocaleString()}</div>
             <div className="text-[11px] font-medium" style={{ color: 'var(--st-primary)' }}>
-              EasyPrivacy
+              EasyPrivacy · {enabledLists.length || 4} lists
             </div>
           </div>
         </div>
+
+        {totalAds + totalTrackers === 0 && (
+          <div className="st-card rounded-2xl p-3.5 text-xs text-[var(--st-text-muted)] flex items-center justify-between gap-3">
+            <span>No trackers or ads intercepted on this host yet — clean session.</span>
+            <span className="shrink-0 font-semibold" style={{ color: 'var(--st-success)' }}>Clean</span>
+          </div>
+        )}
 
         {/* Per-Site Shield Presets */}
         <div className="space-y-2">
@@ -314,9 +329,7 @@ export function StitchPrivacyView({
             </div>
             <div className="flex items-center justify-between px-4 py-2.5">
               <span className="text-[var(--st-text-muted)]">Last Filter Update</span>
-              <span className="st-mono text-[11px]">
-                {latestUpdate > 0 ? new Date(latestUpdate).toLocaleDateString() : 'Built-in'}
-              </span>
+              <span className="st-mono text-[11px]">{freshnessLabel}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-2.5">
               <span className="text-[var(--st-text-muted)]">YT Ad Requests Blocked</span>
@@ -344,6 +357,81 @@ export function StitchPrivacyView({
             </div>
           </div>
         </div>
+
+        {/* Blocked Requests Live Audit Log */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-xs font-semibold text-[var(--st-text-muted)]">
+              Blocked Requests Log
+            </span>
+            {currentHost && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await window.priva.privacy.toggleAllowlist(`https://${currentHost}`);
+                  onToast(`Toggled allowlist for ${currentHost}`);
+                }}
+                className="text-[11px] font-semibold"
+                style={{ color: 'var(--st-primary)' }}
+              >
+                Allow / Block {currentHost}
+              </button>
+            )}
+          </div>
+          {(() => {
+            const recent = (stats.recentBlocked || [])
+              .filter((ev) => !currentHost || ev.siteOrigin.includes(currentHost))
+              .slice(-8)
+              .reverse();
+            if (recent.length === 0) {
+              return (
+                <div className="st-card rounded-2xl p-3.5 text-xs text-[var(--st-text-muted)]">
+                  No blocked requests logged for this view yet.
+                </div>
+              );
+            }
+            return (
+              <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] text-xs">
+                {recent.map((ev, idx) => (
+                  <div key={`${ev.domain}-${ev.timestamp}-${idx}`} className="flex items-center justify-between gap-2 px-4 py-2.5">
+                    <div className="min-w-0">
+                      <div className="st-mono text-[11px] font-medium truncate">{ev.domain}</div>
+                      <div className="text-[10px] text-[var(--st-text-muted)] truncate">{ev.rule || ev.category}</div>
+                    </div>
+                    <span
+                      className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase shrink-0"
+                      style={{ backgroundColor: 'var(--st-primary-container)', color: 'var(--st-on-primary-container)' }}
+                    >
+                      {ev.category}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+
+        {/* One-Tap Reset Site Rules */}
+        <button
+          type="button"
+          onClick={async () => {
+            await onUpdateSettings({
+              privacy: {
+                ...settings.privacy,
+                adBlocking: true,
+                trackerBlocking: true,
+                thirdPartyCookieBlocking: true,
+                fingerprintingReduction: false,
+                cosmeticDisabledOrigins: [],
+              },
+            });
+            onToast('Site rules reset to balanced defaults');
+          }}
+          className="w-full h-11 rounded-2xl st-card text-xs font-semibold flex items-center justify-center gap-2 mobile-touch"
+          style={{ color: 'var(--st-text)' }}
+        >
+          Reset Site Rules &amp; Overrides
+        </button>
       </main>
     </div>
   );
@@ -491,13 +579,13 @@ export function StitchBookmarksView({
         ) : (
           <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
             {visible.map((b) => (
-              <div key={b.id} className="flex items-center gap-3 px-3.5 py-3">
+              <div key={b.id} className="flex items-center gap-2 pl-3.5 pr-1.5 py-2">
                 <button
                   type="button"
                   onClick={() => onOpenUrl(b.url)}
-                  className="flex-1 min-w-0 flex items-center gap-3 text-left mobile-touch"
+                  className="flex-1 min-w-0 flex items-center gap-3 text-left mobile-touch min-h-[44px]"
                 >
-                  <div className="w-9 h-9 rounded-full bg-[var(--st-surface)] border border-[var(--st-border)] flex items-center justify-center shrink-0">
+                  <div className="st-favicon-pill w-9 h-9">
                     <SiteFavicon url={b.url} favicon={b.favicon} title={b.title} size={18} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -513,7 +601,7 @@ export function StitchBookmarksView({
                     onToast('Bookmark removed');
                   }}
                   aria-label="Delete bookmark"
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] hover:text-red-400 mobile-touch shrink-0"
+                  className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] hover:text-red-400 mobile-touch shrink-0"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -574,13 +662,13 @@ export function StitchHistoryView({
         </div>
         <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
           {items.map((item) => (
-            <div key={item.id} className="flex items-center gap-3 px-3.5 py-3">
+            <div key={item.id} className="flex items-center gap-2 pl-3.5 pr-1.5 py-2">
               <button
                 type="button"
                 onClick={() => onOpenUrl(item.url)}
-                className="flex-1 min-w-0 flex items-center gap-3 text-left mobile-touch"
+                className="flex-1 min-w-0 flex items-center gap-3 text-left mobile-touch min-h-[44px]"
               >
-                <div className="w-8 h-8 rounded-full bg-[var(--st-surface)] border border-[var(--st-border)] flex items-center justify-center shrink-0">
+                <div className="st-favicon-pill w-8 h-8">
                   <SiteFavicon url={item.url} favicon={item.favicon} title={item.title} size={16} />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -598,7 +686,7 @@ export function StitchHistoryView({
                   await onRefresh();
                 }}
                 aria-label="Remove entry"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--st-text-muted)] mobile-touch shrink-0"
+                className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] mobile-touch shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -742,7 +830,7 @@ export function StitchDownloadsView({
                           type="button"
                           onClick={() => void window.priva.downloads.cancel(dl.id)}
                           aria-label="Cancel"
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--st-text-muted)]"
+                          className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] mobile-touch"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -758,41 +846,74 @@ export function StitchDownloadsView({
 
             {completed.length > 0 && (
               <section className="space-y-2.5">
-                <span className="text-xs font-semibold text-[var(--st-text-muted)]">Completed</span>
-                {completed.map((dl) => (
-                  <div key={dl.id} className="st-card rounded-2xl p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] flex items-center justify-center shrink-0">
-                          <Folder className="w-4 h-4" style={{ color: 'var(--st-primary)' }} />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold truncate">{dl.filename}</div>
-                          <div className="text-[11px] st-mono text-[var(--st-text-muted)]">
-                            {dl.totalBytes > 0 ? `${(dl.totalBytes / 1048576).toFixed(1)} MB` : 'Saved'} · {dl.state}
+                <span className="text-xs font-semibold text-[var(--st-text-muted)]">
+                  Completed &amp; Interrupted
+                </span>
+                {completed.map((dl) => {
+                  const isFailed = dl.state === 'interrupted' || dl.state === 'cancelled';
+                  return (
+                    <div key={dl.id} className="st-card rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                            style={{
+                              backgroundColor: isFailed ? 'var(--st-error-container)' : 'var(--st-surface)',
+                              borderColor: isFailed ? 'rgba(239, 68, 68, 0.35)' : 'var(--st-border)',
+                            }}
+                          >
+                            <Folder
+                              className="w-4 h-4"
+                              style={{ color: isFailed ? 'var(--st-error)' : 'var(--st-primary)' }}
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold truncate">{dl.filename}</div>
+                            <div className="text-[11px] st-mono text-[var(--st-text-muted)]">
+                              {dl.totalBytes > 0 ? `${(dl.totalBytes / 1048576).toFixed(1)} MB` : 'Saved'} ·{' '}
+                              <span style={{ color: isFailed ? 'var(--st-error)' : 'inherit' }}>{dl.state}</span>
+                            </div>
                           </div>
                         </div>
                       </div>
+                      <div className="flex items-center gap-2">
+                        {isFailed ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (dl.url) {
+                                void window.priva.tabs.create({ url: dl.url });
+                                onToast('Retrying download...');
+                              }
+                            }}
+                            className="flex-1 h-11 rounded-xl text-xs font-semibold text-[#0A0A0D] flex items-center justify-center gap-1.5 mobile-touch"
+                            style={{ backgroundColor: 'var(--st-primary)' }}
+                          >
+                            <span>Retry Download</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void window.priva.downloads.openFile(dl.id)}
+                              className="flex-1 h-11 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs font-medium flex items-center justify-center gap-1.5 mobile-touch"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Open file</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void window.priva.downloads.showInFolder(dl.id)}
+                              className="h-11 px-4 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs font-medium mobile-touch"
+                            >
+                              Folder
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void window.priva.downloads.openFile(dl.id)}
-                        className="flex-1 h-9 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs font-medium flex items-center justify-center gap-1.5"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Open file</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void window.priva.downloads.showInFolder(dl.id)}
-                        className="h-9 px-4 rounded-xl bg-[var(--st-surface)] border border-[var(--st-border)] text-xs font-medium"
-                      >
-                        Folder
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </section>
             )}
           </>

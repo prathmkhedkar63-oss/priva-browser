@@ -49,7 +49,7 @@ const INTERNAL_PAGE_TITLES: Record<string, string> = {
 };
 
 const MOBILE_USER_AGENT =
-  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36';
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36';
 
 export interface TabManagerOptions {
   mainWindow: BrowserWindow;
@@ -76,9 +76,11 @@ export class TabManager {
 
   private tabs: TabInfo[] = [];
   private readonly views = new Map<string, WebContentsView>();
+  private standbyNormalView: { view: WebContentsView; useTabPreload: boolean } | null = null;
   private readonly closedTabs: ClosedTabEntry[] = [];
   private latestBounds: Rectangle = { x: 0, y: 84, width: 1200, height: 716 };
   private userVisible = true;
+  private splitTabId: string | null = null;
   private privatePartition: string | null = null;
   private normalSessionInitialized = false;
   private defaultUserAgent = '';
@@ -144,6 +146,185 @@ export class TabManager {
   public setVisible(visible: boolean): void {
     this.userVisible = Boolean(visible);
     this.syncViewVisibility();
+  }
+
+  public setSplitTab(tabId: string | null): void {
+    const next = tabId && this.tabs.some((t) => t.id === tabId) ? tabId : null;
+    this.splitTabId = next;
+    if (next) {
+      const splitTab = this.tabs.find((t) => t.id === next);
+      if (splitTab && !isInternalUrl(splitTab.url)) {
+        const view = this.ensureView(splitTab);
+        if (view.webContents.getURL() !== splitTab.url) {
+          void view.webContents.loadURL(splitTab.url).catch(() => {});
+        }
+      }
+    }
+    this.syncViewVisibility();
+  }
+
+  public async executeMediaCommand(
+    tabId: string,
+    cmd: {
+      action:
+        | 'toggle-pure-audio'
+        | 'set-speed'
+        | 'set-eq'
+        | 'set-gain'
+        | 'next-track'
+        | 'prev-track'
+        | 'toggle-play'
+        | 'pause';
+      value?: string | number | boolean;
+    }
+  ): Promise<boolean> {
+    const view = this.views.get(tabId);
+    if (!view || view.webContents.isDestroyed()) return false;
+    let script = '';
+    switch (cmd.action) {
+      case 'toggle-pure-audio': {
+        const isLock = cmd.value === 'lock';
+        const enabled = isLock || Boolean(cmd.value);
+        script = `(() => {
+          const v = document.querySelector('video');
+          if (!v) return false;
+          v.style.opacity = ${enabled ? "'0'" : "''"};
+          v.style.pointerEvents = ${enabled ? "'none'" : "''"};
+          v.preservesPitch = true;
+          try {
+            const mp = document.getElementById('movie_player');
+            if (mp) {
+              if (${isLock}) {
+                if (typeof mp.setPlaybackQualityRange === 'function') mp.setPlaybackQualityRange('tiny', 'tiny');
+                if (typeof mp.setPlaybackQuality === 'function') mp.setPlaybackQuality('tiny');
+              } else if (!${enabled}) {
+                if (typeof mp.setPlaybackQualityRange === 'function') mp.setPlaybackQualityRange('small', 'hd1080');
+                if (typeof mp.setPlaybackQuality === 'function') mp.setPlaybackQuality('auto');
+              }
+            }
+          } catch {}
+          return true;
+        })()`;
+        break;
+      }
+      case 'set-speed': {
+        const rate = Math.min(3, Math.max(0.5, Number(cmd.value) || 1));
+        script = `(() => {
+          const v = document.querySelector('video,audio');
+          if (!v) return false;
+          v.preservesPitch = true;
+          v.playbackRate = ${rate};
+          return true;
+        })()`;
+        break;
+      }
+      case 'set-eq': {
+        const preset = typeof cmd.value === 'string' ? cmd.value : 'off';
+        const gain = preset === 'bass' ? 9 : preset === 'warm' ? 4 : preset === 'vocal' ? -4 : 0;
+        script = `(() => {
+          const el = document.querySelector('video,audio');
+          if (!el) return false;
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return false;
+          if (!el.__privaEq) {
+            const ctx = new Ctx();
+            const src = ctx.createMediaElementSource(el);
+            const low = ctx.createBiquadFilter();
+            low.type = 'lowshelf';
+            low.frequency.value = 180;
+            const gainNode = ctx.createGain();
+            gainNode.gain.value = 1;
+            src.connect(low);
+            low.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            el.__privaEq = { ctx, low, gainNode };
+          }
+          if (el.__privaEq.ctx.state === 'suspended') {
+            void el.__privaEq.ctx.resume();
+          }
+          el.__privaEq.low.gain.value = ${gain};
+          return true;
+        })()`;
+        break;
+      }
+      case 'set-gain': {
+        const boost = Math.min(2, Math.max(1, Number(cmd.value) || 1));
+        script = `(() => {
+          const el = document.querySelector('video,audio');
+          if (!el) return false;
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return false;
+          if (!el.__privaEq) {
+            const ctx = new Ctx();
+            const src = ctx.createMediaElementSource(el);
+            const low = ctx.createBiquadFilter();
+            low.type = 'lowshelf';
+            low.frequency.value = 180;
+            const gainNode = ctx.createGain();
+            gainNode.gain.value = 1;
+            src.connect(low);
+            low.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            el.__privaEq = { ctx, low, gainNode };
+          }
+          if (el.__privaEq.ctx.state === 'suspended') {
+            void el.__privaEq.ctx.resume();
+          }
+          el.__privaEq.gainNode.gain.value = ${boost};
+          return true;
+        })()`;
+        break;
+      }
+      case 'next-track':
+        script = `(() => {
+          const mp = document.getElementById('movie_player');
+          if (mp && typeof mp.nextVideo === 'function') { mp.nextVideo(); return true; }
+          const btn = document.querySelector('.ytp-next-button, button[aria-label*="Next" i], a[aria-label*="Next" i]');
+          if (btn && btn instanceof HTMLElement) { btn.click(); return true; }
+          const nextLink = document.querySelector('ytm-compact-video-renderer a[href*="/watch?v="], ytd-compact-video-renderer a[href*="/watch?v="]');
+          if (nextLink && nextLink instanceof HTMLElement) { nextLink.click(); return true; }
+          return false;
+        })()`;
+        break;
+      case 'prev-track':
+        script = `(() => {
+          const mp = document.getElementById('movie_player');
+          if (mp && typeof mp.previousVideo === 'function') { mp.previousVideo(); return true; }
+          const btn = document.querySelector('.ytp-prev-button, button[aria-label*="Previous" i]');
+          if (btn && btn instanceof HTMLElement) { btn.click(); return true; }
+          if (history.length > 1) { history.back(); return true; }
+          return false;
+        })()`;
+        break;
+      case 'toggle-play':
+        script = `(() => {
+          const v = document.querySelector('video,audio');
+          if (!v) return false;
+          const mp = document.getElementById('movie_player');
+          if (v.paused) {
+            if (mp && typeof mp.playVideo === 'function') mp.playVideo();
+            else void v.play();
+          } else {
+            if (mp && typeof mp.pauseVideo === 'function') mp.pauseVideo();
+            else v.pause();
+          }
+          return true;
+        })()`;
+        break;
+      case 'pause':
+        script = `(() => {
+          document.querySelectorAll('video,audio').forEach((m) => { if (!m.paused) m.pause(); });
+          return true;
+        })()`;
+        break;
+      default:
+        return false;
+    }
+    try {
+      return Boolean(await view.webContents.executeJavaScript(script));
+    } catch {
+      return false;
+    }
   }
 
   public create(opts?: { url?: string; isPrivate?: boolean; active?: boolean }): TabInfo {
@@ -728,7 +909,69 @@ export class TabManager {
     message?: string
   ) => void = () => {};
 
+  /**
+   * Pre-warms the normal session (DoH/Privacy hooks, YouTube socket preconnects,
+   * compiled page-script cache, and a standby WebContentsView) so the first
+   * YouTube video in a session starts without cold-start latency.
+   */
+  public warmUpNormalSession(): void {
+    try {
+      const sess = this.getNormalSession();
+      if (typeof sess.preconnect === 'function') {
+        const origins = [
+          'https://www.youtube.com',
+          'https://m.youtube.com',
+          'https://i.ytimg.com',
+          'https://www.gstatic.com',
+          'https://redirector.googlevideo.com',
+        ];
+        for (const url of origins) {
+          try {
+            sess.preconnect({ url, numSockets: 2 });
+          } catch {
+            // Ignore preconnect failures on offline/restricted environments
+          }
+        }
+      }
+      this.getCompiledPageScript();
+      if (!this.standbyNormalView && this.mainWindow && !this.mainWindow.isDestroyed()) {
+        const privacy = this.settingsService.get().privacy;
+        const useTabPreload = Boolean(privacy.adBlocking || privacy.youtubeAdRemoval);
+        const view = new WebContentsView({
+          webPreferences: {
+            session: sess,
+            preload: useTabPreload ? path.join(__dirname, '../tabPreload.js') : undefined,
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+            webSecurity: true,
+            allowRunningInsecureContent: false,
+            backgroundThrottling: false,
+          },
+        });
+        view.setVisible(false);
+        if (typeof (view as unknown as { setBackgroundColor?: (c: string) => void }).setBackgroundColor === 'function') {
+          (view as unknown as { setBackgroundColor: (c: string) => void }).setBackgroundColor('#000000');
+        }
+        void view.webContents.loadURL('about:blank').catch(() => {});
+        this.standbyNormalView = { view, useTabPreload };
+      }
+    } catch {
+      // Ignore warm-up failures
+    }
+  }
+
   public async cleanup(): Promise<void> {
+    if (this.standbyNormalView) {
+      try {
+        if (!this.standbyNormalView.view.webContents.isDestroyed()) {
+          this.standbyNormalView.view.webContents.close();
+        }
+      } catch {
+        // Ignore standby cleanup errors
+      }
+      this.standbyNormalView = null;
+    }
     for (const tabId of Array.from(this.views.keys())) {
       this.destroyView(tabId);
     }
@@ -757,21 +1000,35 @@ export class TabManager {
 
     const sess = tab.isPrivate ? this.getPrivateSession() : this.getNormalSession();
     const privacy = this.settingsService.get().privacy;
-    const useTabPreload = privacy.adBlocking || privacy.youtubeAdRemoval;
-    const view = new WebContentsView({
-      webPreferences: {
-        session: sess,
-        preload: useTabPreload ? path.join(__dirname, '../tabPreload.js') : undefined,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-        webSecurity: true,
-        allowRunningInsecureContent: false,
-        backgroundThrottling: false,
-      },
-    });
+    const useTabPreload = Boolean(privacy.adBlocking || privacy.youtubeAdRemoval);
+    let view: WebContentsView;
+    if (
+      !tab.isPrivate &&
+      this.standbyNormalView &&
+      this.standbyNormalView.useTabPreload === useTabPreload &&
+      !this.standbyNormalView.view.webContents.isDestroyed()
+    ) {
+      view = this.standbyNormalView.view;
+      this.standbyNormalView = null;
+    } else {
+      view = new WebContentsView({
+        webPreferences: {
+          session: sess,
+          preload: useTabPreload ? path.join(__dirname, '../tabPreload.js') : undefined,
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: true,
+          webSecurity: true,
+          allowRunningInsecureContent: false,
+          backgroundThrottling: false,
+        },
+      });
+    }
 
     view.setVisible(false);
+    if (typeof (view as unknown as { setBackgroundColor?: (c: string) => void }).setBackgroundColor === 'function') {
+      (view as unknown as { setBackgroundColor: (c: string) => void }).setBackgroundColor('#000000');
+    }
     if (typeof view.webContents.getUserAgent === 'function' && !this.defaultUserAgent) {
       this.defaultUserAgent = view.webContents.getUserAgent();
     }
@@ -816,13 +1073,34 @@ export class TabManager {
     const activeTab = this.getActiveTab();
     const shouldShowActiveView =
       this.userVisible && activeTab !== undefined && !isInternalUrl(activeTab.url);
+    const splitTab =
+      shouldShowActiveView && activeTab && this.splitTabId && this.splitTabId !== activeTab.id
+        ? this.tabs.find((t) => t.id === this.splitTabId && !isInternalUrl(t.url))
+        : undefined;
+    const isSplit = Boolean(splitTab && this.views.has(splitTab.id));
+    const halfH = Math.max(100, Math.floor(this.latestBounds.height * 0.5) - 18);
 
     for (const [id, view] of this.views.entries()) {
       if (view.webContents.isDestroyed()) continue;
       const tab = this.tabs.find((t) => t.id === id);
       if (shouldShowActiveView && activeTab && id === activeTab.id) {
         this.hiddenViewIds.delete(id);
-        view.setBounds(this.latestBounds);
+        view.setBounds(
+          isSplit
+            ? { x: this.latestBounds.x, y: this.latestBounds.y, width: this.latestBounds.width, height: halfH }
+            : this.latestBounds
+        );
+        view.setVisible(true);
+        view.webContents.setAudioMuted(Boolean(tab?.isMuted));
+      } else if (isSplit && splitTab && id === splitTab.id) {
+        this.hiddenViewIds.delete(id);
+        const topOffset = halfH + 36;
+        view.setBounds({
+          x: this.latestBounds.x,
+          y: this.latestBounds.y + topOffset,
+          width: this.latestBounds.width,
+          height: Math.max(100, this.latestBounds.height - topOffset),
+        });
         view.setVisible(true);
         view.webContents.setAudioMuted(Boolean(tab?.isMuted));
       } else {

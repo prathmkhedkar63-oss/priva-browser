@@ -217,6 +217,7 @@ export interface PrivaSettings {
     language: string;
     downloadDirectory: string;
     askWhereToSave: boolean;
+    volumeDoubleClickSkip?: boolean;
   };
   privacy: {
     adBlocking: boolean;

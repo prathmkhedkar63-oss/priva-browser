@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+- **Stitch AMOLED Obsidian Rebuild & Glossy Transparent Logo**: Incorporated all Stitch P0/P1/P2 suggestions (translucent floating dock, swipe-omnibox tab switching, 44dp touch targets, dark-favicon contrast pills, undo-close tab snackbar, biometric vault reveal & 30s clipboard auto-clear, live Privacy Dashboard audit log, offline archive search, persistent Reader Mode typography, and in-app GitHub release checker) plus the glossy transparent PRIVA wordmark and Android launcher icons.
+- **YouTube Dock Controller, Audio DJ & Ultra-Low-Battery Lock**: Added inline YouTube/audio quick controls, Pure Audio + DJ/EQ (`100%–200%` loudness boost, speed, bass/warm/vocal EQ, sleep timer), PRIVA Radio queue, Split-Screen Dual Tab View, Floating Chat-Head Tab Bubble, double-click volume skip, Stealth Curtain & Pocket Guard (`144p` audio-only while locked with automatic video restore on unlock), and Android incoming-call + headphone-disconnect auto-pause.
+- **Security & Privacy Hardening**: Added bounce-redirect unwrapping, Local Network Access Guard, CNAME cloaking defense, WebRTC UDP leak protection, 24-hour sensitive permission auto-expiry, and AES-256-GCM vault encryption.
+
 ## 2.0.1
 - **YouTube Playback & Shield Stability**: Fixed `m.youtube.com` false-positive Picture-in-Picture pause loop, prevented unbuffered MSE seek stalls, switched DNS-over-HTTPS to automatic with Google DoH fallback + QUIC disabled for reliable chunk streaming, and preserved YouTube recommendations/session across Panic Wipe.
 - **Branding & Audio/Background Polish**: Added the Option 3 Eclipse PRIVA logo, MediaSession lock-screen/notification controls, and lossless audio pitch preservation.

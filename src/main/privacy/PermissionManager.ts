@@ -177,21 +177,34 @@ export class PermissionManager {
     return `${origin}::${permission}`;
   }
 
+  private static readonly SENSITIVE_EXPIRY_MS = 24 * 60 * 60 * 1000;
+  private static readonly EXPIRING_PERMISSIONS = new Set<PermissionType>([
+    'camera',
+    'microphone',
+    'media',
+    'geolocation',
+  ]);
+
   private getSavedDecision(origin: string, permission: PermissionType): 'allow' | 'deny' | null {
     const records = this.storage.listPermissions();
+    const now = Date.now();
     for (const rec of records) {
-      if (rec.origin === origin && rec.permission === permission) {
-        return rec.decision;
-      }
-      // If user granted 'media' for this origin, also satisfy camera/microphone checks
-      if (
+      const isMatch =
         rec.origin === origin &&
-        rec.permission === 'media' &&
-        (permission === 'camera' || permission === 'microphone') &&
-        rec.decision === 'allow'
+        (rec.permission === permission ||
+          (rec.permission === 'media' &&
+            (permission === 'camera' || permission === 'microphone') &&
+            rec.decision === 'allow'));
+      if (!isMatch) continue;
+      if (
+        rec.decision === 'allow' &&
+        PermissionManager.EXPIRING_PERMISSIONS.has(rec.permission) &&
+        now - rec.updatedAt > PermissionManager.SENSITIVE_EXPIRY_MS
       ) {
-        return 'allow';
+        this.storage.deletePermission(rec.id);
+        return null;
       }
+      return rec.decision;
     }
     return null;
   }

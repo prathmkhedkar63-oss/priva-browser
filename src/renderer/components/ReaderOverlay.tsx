@@ -39,15 +39,46 @@ const THEME_STYLES: Record<
   },
 };
 
+const READER_PREFS_KEY = 'priva.reader.prefs.v1';
+
 export const ReaderOverlay: React.FC<ReaderOverlayProps> = ({
   article,
   isLoading = false,
   onSavePdf,
   onClose,
 }) => {
-  const [theme, setTheme] = useState<ReaderTheme>('dark');
-  const [fontSize, setFontSize] = useState(18);
-  const [fontFamily, setFontFamily] = useState<ReaderFont>('serif');
+  const [theme, setTheme] = useState<ReaderTheme>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') as { theme?: ReaderTheme };
+      return saved.theme === 'sepia' || saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  const [fontSize, setFontSize] = useState<number>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') as { fontSize?: number };
+      return typeof saved.fontSize === 'number' && saved.fontSize >= 12 && saved.fontSize <= 28 ? saved.fontSize : 18;
+    } catch {
+      return 18;
+    }
+  });
+  const [fontFamily, setFontFamily] = useState<ReaderFont>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') as { fontFamily?: ReaderFont };
+      return saved.fontFamily === 'sans' || saved.fontFamily === 'serif' ? saved.fontFamily : 'serif';
+    } catch {
+      return 'serif';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(READER_PREFS_KEY, JSON.stringify({ theme, fontSize, fontFamily }));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [theme, fontSize, fontFamily]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

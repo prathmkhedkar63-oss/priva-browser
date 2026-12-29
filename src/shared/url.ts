@@ -122,16 +122,49 @@ const TRACKING_PARAM_EXACT = new Set([
   'oly_anon_id', 'spm', 'si', '_ga', '_gl', 'rb_clickid', 's_cid', 'ref_src', 'ref_url',
 ]);
 
+const BOUNCE_REDIRECT_RULES: Array<{ host: RegExp; path?: RegExp; param: string }> = [
+  { host: /^(l|lm)\.facebook\.com$/i, param: 'u' },
+  { host: /^l\.instagram\.com$/i, param: 'u' },
+  { host: /^(www\.)?google\.com$/i, path: /^\/url$/i, param: 'q' },
+  { host: /^(www\.)?google\.com$/i, path: /^\/url$/i, param: 'url' },
+  { host: /^out\.reddit\.com$/i, param: 'url' },
+  { host: /^t\.umblr\.com$/i, param: 'z' },
+  { host: /^vk\.com$/i, path: /^\/away\.php$/i, param: 'to' },
+  { host: /^steamcommunity\.com$/i, path: /^\/linkfilter\/?$/i, param: 'url' },
+];
+
 /**
- * Removes well-known click-tracking query params (utm_*, fbclid, gclid, ...).
- * Returns the input untouched when nothing changes or the URL is not http(s).
+ * Unwraps known intermediary bounce/link-tracking redirectors to their clean http(s) destination.
  */
-export function stripTrackingParams(url: string): string {
+export function unwrapBounceRedirect(url: string): string {
   try {
     const u = new URL(url);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return url;
-    if (!u.search) return url;
-    let changed = false;
+    for (const rule of BOUNCE_REDIRECT_RULES) {
+      if (!rule.host.test(u.hostname)) continue;
+      if (rule.path && !rule.path.test(u.pathname)) continue;
+      const target = u.searchParams.get(rule.param);
+      if (target && /^https?:\/\//i.test(target)) {
+        return target;
+      }
+    }
+    return url;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Unwraps bounce redirects and removes well-known click-tracking query params (utm_*, fbclid, gclid, ...).
+ * Returns the input untouched when nothing changes or the URL is not http(s).
+ */
+export function stripTrackingParams(url: string): string {
+  const unwrapped = unwrapBounceRedirect(url);
+  try {
+    const u = new URL(unwrapped);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return unwrapped;
+    if (!u.search) return unwrapped;
+    let changed = unwrapped !== url;
     for (const key of [...u.searchParams.keys()]) {
       const k = key.toLowerCase();
       if (k.startsWith('utm_') || k.startsWith('pk_') || TRACKING_PARAM_EXACT.has(k)) {
@@ -139,8 +172,8 @@ export function stripTrackingParams(url: string): string {
         changed = true;
       }
     }
-    return changed ? u.toString() : url;
+    return changed ? u.toString() : unwrapped;
   } catch {
-    return url;
+    return unwrapped;
   }
 }

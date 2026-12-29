@@ -117,6 +117,7 @@ export const DEFAULT_SETTINGS: PrivaSettings = {
     language: 'en-US',
     downloadDirectory: '',
     askWhereToSave: true,
+    volumeDoubleClickSkip: true,
   },
   privacy: {
     adBlocking: true,

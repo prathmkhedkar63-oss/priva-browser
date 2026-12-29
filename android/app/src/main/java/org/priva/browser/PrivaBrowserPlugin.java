@@ -6,9 +6,11 @@ import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.app.PictureInPictureParams;
+import android.content.BroadcastReceiver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -18,6 +20,9 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
@@ -660,6 +665,11 @@ public class PrivaBrowserPlugin extends Plugin {
         }
     }
 
+    private AudioManager audioManager;
+    private AudioManager.OnAudioFocusChangeListener audioFocusListener;
+    private AudioFocusRequest audioFocusRequest;
+    private BroadcastReceiver noisyAudioReceiver;
+
     @Override
     public void load() {
         // Covers process kills where handleOnDestroy never ran.
@@ -667,10 +677,91 @@ public class PrivaBrowserPlugin extends Plugin {
             CookieManager.getInstance().removeAllCookies(null);
             WebStorage.getInstance().deleteAllData();
         }
+        setupAudioFocusMonitor();
+    }
+
+    private void setupAudioFocusMonitor() {
+        try {
+            audioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            if (audioManager == null) return;
+            audioFocusListener = focusChange -> {
+                if (
+                    focusChange == AudioManager.AUDIOFOCUS_LOSS ||
+                    focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+                    focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
+                ) {
+                    pauseAllTabMedia("audio-focus-loss");
+                }
+            };
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(
+                        new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                    .setOnAudioFocusChangeListener(audioFocusListener)
+                    .build();
+                audioManager.requestAudioFocus(audioFocusRequest);
+            } else {
+                audioManager.requestAudioFocus(
+                    audioFocusListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN
+                );
+            }
+            if (noisyAudioReceiver == null) {
+                noisyAudioReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                            pauseAllTabMedia("headphone-disconnected");
+                        }
+                    }
+                };
+                IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    getContext().registerReceiver(noisyAudioReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                } else {
+                    getContext().registerReceiver(noisyAudioReceiver, filter);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void pauseAllTabMedia(String reason) {
+        if (getActivity() == null) return;
+        getActivity().runOnUiThread(() -> {
+            for (WebView wv : tabViews.values()) {
+                if (wv != null) {
+                    wv.evaluateJavascript(
+                        "try{document.querySelectorAll('video,audio').forEach(function(m){if(!m.paused)m.pause();});}catch(e){}",
+                        null
+                    );
+                }
+            }
+            JSObject payload = new JSObject();
+            payload.put("reason", reason);
+            notifyListeners("audioInterrupted", payload);
+        });
     }
 
     @Override
     protected void handleOnDestroy() {
+        try {
+            if (noisyAudioReceiver != null) {
+                getContext().unregisterReceiver(noisyAudioReceiver);
+                noisyAudioReceiver = null;
+            }
+            if (audioManager != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
+                    audioManager.abandonAudioFocusRequest(audioFocusRequest);
+                } else if (audioFocusListener != null) {
+                    audioManager.abandonAudioFocus(audioFocusListener);
+                }
+            }
+        } catch (Throwable ignored) {}
         if (wipeOnExit) wipeAllData();
         super.handleOnDestroy();
     }

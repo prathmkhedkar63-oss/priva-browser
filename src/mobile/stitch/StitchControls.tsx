@@ -17,7 +17,7 @@ export function StitchSwitch({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className="st-rgb-switch mobile-touch"
+      className="st-rgb-switch"
     >
       <span className="st-rgb-switch-thumb" />
     </button>
@@ -47,7 +47,7 @@ export function StitchHeader({
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--st-text)] mobile-touch shrink-0 active:scale-95 transition-transform"
+          className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text)] mobile-touch shrink-0 active:scale-95 transition-transform"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -63,7 +63,7 @@ export function StitchHeader({
             type="button"
             onClick={onHome}
             aria-label="Home"
-            className="w-10 h-10 rounded-xl st-card flex items-center justify-center text-[var(--st-text-muted)] mobile-touch shrink-0"
+            className="w-11 h-11 rounded-xl st-card flex items-center justify-center text-[var(--st-text-muted)] mobile-touch shrink-0"
           >
             <Home className="w-4 h-4" />
           </button>

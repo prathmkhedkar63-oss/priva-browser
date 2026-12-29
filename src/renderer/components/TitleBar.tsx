@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Minus, Square, Copy, X, EyeOff } from 'lucide-react';
-import privaLogo from '../../../assets/priva-logo.svg';
+import privaLogo from '../../../assets/priva-logo.png';
 
 export interface TitleBarProps {
   isPrivate?: boolean;
@@ -62,7 +62,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
       {/* Left: PRIVA Brand + Private Mode Badge */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-1.5">
-          <img src={privaLogo} alt="PRIVA" className="w-5 h-5 object-contain" />
+          <img src={privaLogo} alt="PRIVA" className="h-4 w-auto object-contain" />
           <span className="text-xs font-semibold tracking-wide text-[var(--priva-text)]">
             PRIVA
           </span>

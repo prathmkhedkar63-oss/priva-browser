@@ -32,6 +32,7 @@ export interface PrivaAPI {
   view: {
     setBounds: (bounds: { x: number; y: number; width: number; height: number }) => Promise<void>;
     setVisible: (visible: boolean) => Promise<void>;
+    setSplit?: (tabId: string | null) => Promise<void>;
   };
   tabs: {
     list: () => Promise<TabInfo[]>;
@@ -60,6 +61,21 @@ export interface PrivaAPI {
     extractReader: (tabId: string) => Promise<ReaderArticle | null>;
     setDesktopMode: (tabId: string, enabled: boolean) => Promise<void>;
     setBackgroundPlay?: (tabId: string, enabled: boolean) => Promise<TabInfo[]>;
+    execMedia?: (
+      tabId: string,
+      cmd: {
+        action:
+          | 'toggle-pure-audio'
+          | 'set-speed'
+          | 'set-eq'
+          | 'set-gain'
+          | 'next-track'
+          | 'prev-track'
+          | 'toggle-play'
+          | 'pause';
+        value?: string | number | boolean;
+      }
+    ) => Promise<boolean>;
     onStateChanged: (cb: (tabs: TabInfo[]) => void) => () => void;
   };
   search: {

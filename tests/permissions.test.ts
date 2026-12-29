@@ -83,4 +83,30 @@ describe('PermissionManager', () => {
     expect(remaining).toHaveLength(0);
     expect(pm.checkPermission(null, 'microphone', 'https://untrusted.example.com')).toBe(false);
   });
+
+  it('auto-expires sensitive allow permissions older than 24 hours', () => {
+    const expiredAt = Date.now() - 25 * 60 * 60 * 1000;
+    const records = [
+      {
+        id: 'p-1',
+        origin: 'https://meet.example.com',
+        permission: 'camera' as const,
+        decision: 'allow' as const,
+        updatedAt: expiredAt,
+      },
+    ];
+    const pm = new PermissionManager({
+      storage: {
+        listPermissions: () => [...records],
+        upsertPermission: () => [...records],
+        deletePermission: (id) => {
+          const idx = records.findIndex((r) => r.id === id);
+          if (idx >= 0) records.splice(idx, 1);
+          return [...records];
+        },
+      },
+    });
+    expect(pm.checkPermission(null, 'camera', 'https://meet.example.com')).toBe(false);
+    expect(records).toHaveLength(0);
+  });
 });

@@ -150,6 +150,15 @@ describe('URL utilities & navigation input resolution', () => {
       expect(stripTrackingParams('priva://settings?utm_x=1')).toBe('priva://settings?utm_x=1');
     });
 
+    it('unwraps bounce redirectors and strips tracking params', () => {
+      expect(
+        stripTrackingParams('https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2Fpost%3Futm_source%3Dfb%26id%3D9')
+      ).toBe('https://example.com/post?id=9');
+      expect(
+        stripTrackingParams('https://www.google.com/url?q=https%3A%2F%2Fnews.ycombinator.com%2Fitem%3Fid%3D1')
+      ).toBe('https://news.ycombinator.com/item?id=1');
+    });
+
     it('does not treat domains starting with 10. or 192.168. as local', () => {
       expect(resolveNavigationInput('10.com').url).toBe('https://10.com');
       expect(resolveNavigationInput('10.0.0.5:8080').url).toBe('http://10.0.0.5:8080');

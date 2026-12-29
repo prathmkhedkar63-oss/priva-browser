@@ -96,6 +96,34 @@ export function registerBrowserIpcHandlers(deps: BrowserIpcDeps): void {
     }
   });
 
+  ipcMain.handle(IPC_CHANNELS.VIEW_SET_SPLIT, (_event, tabId: unknown) => {
+    if (tabId === null || typeof tabId === 'string') {
+      tabManager.setSplitTab(tabId);
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.TAB_EXEC_MEDIA, (_event, tabId: unknown, cmd: unknown) => {
+    if (typeof tabId !== 'string' || !isPlainObject(cmd)) return false;
+    const action = cmd.action;
+    if (
+      action !== 'toggle-pure-audio' &&
+      action !== 'set-speed' &&
+      action !== 'set-eq' &&
+      action !== 'set-gain' &&
+      action !== 'next-track' &&
+      action !== 'prev-track' &&
+      action !== 'toggle-play' &&
+      action !== 'pause'
+    ) {
+      return false;
+    }
+    const value =
+      typeof cmd.value === 'string' || typeof cmd.value === 'number' || typeof cmd.value === 'boolean'
+        ? cmd.value
+        : undefined;
+    return tabManager.executeMediaCommand(tabId, { action, value });
+  });
+
   // Tab management
   ipcMain.handle(IPC_CHANNELS.TAB_LIST, () => tabManager.list());
 

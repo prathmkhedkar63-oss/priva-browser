@@ -9,6 +9,8 @@ export const IPC_CHANNELS = {
   // Layout bounds for WebContentsView
   VIEW_SET_BOUNDS: 'priva:view:setBounds',
   VIEW_SET_VISIBLE: 'priva:view:setVisible',
+  VIEW_SET_SPLIT: 'priva:view:setSplit',
+  TAB_EXEC_MEDIA: 'priva:tab:execMedia',
 
   // Tab management
   TAB_LIST: 'priva:tab:list',

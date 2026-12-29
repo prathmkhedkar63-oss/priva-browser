@@ -38,7 +38,7 @@ import { getHostnameSafe } from '../../shared/url';
 import { resolveWallpaperStyle } from '../../shared/themes';
 import { SiteFavicon } from '../components/SiteFavicon';
 import { Button, IconButton } from '../ui';
-import privaLogo from '../../../assets/priva-logo.svg';
+import privaLogo from '../../../assets/priva-logo.png';
 
 export interface NewTabPageProps {
   activeTabId?: string;
@@ -540,7 +540,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ activeTabId, onNavigate 
           <img
             src={privaLogo}
             alt="PRIVA"
-            className="w-12 h-12 mx-auto mb-3"
+            className="h-12 w-auto mx-auto mb-3 object-contain"
           />
           <NewTabClock />
         </div>

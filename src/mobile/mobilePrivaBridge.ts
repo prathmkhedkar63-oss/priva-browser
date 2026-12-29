@@ -1054,6 +1054,9 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
           await PrivaNativeBrowser.setVisible({ visible });
         }
       },
+      setSplit: async () => {
+        // Handled natively in mobile shell layout
+      },
     },
 
     tabs: {
@@ -1358,6 +1361,7 @@ export function installMobilePrivaBridge(storage?: Storage): PrivaAPI {
         }
         return [...tabs];
       },
+      execMedia: async () => false,
 
       onStateChanged: (cb) => {
         tabListeners.add(cb);

@@ -16,6 +16,7 @@ import {
   Flame,
   Fingerprint,
   Globe,
+  Headphones,
   History,
   Layers,
   Lock,
@@ -23,7 +24,9 @@ import {
   Minimize2,
   Minus,
   Monitor,
+  Moon,
   MoreHorizontal,
+  Pause,
   PenTool,
   PictureInPicture2,
   Play,
@@ -38,6 +41,9 @@ import {
   Share2,
   Shield,
   ShieldCheck,
+  SkipBack,
+  SkipForward,
+  Sliders,
   SlidersHorizontal,
   Smartphone,
   Square,
@@ -79,7 +85,16 @@ import {
   StitchPrivacyView,
 } from './stitch/StitchLibraryView';
 import { ALL_BG_PRESETS, StitchSettingsView } from './stitch/StitchSettingsView';
-import privaLogoImg from './assets/priva-logo.jpg';
+import privaLogoImg from './assets/priva-logo.png';
+import { decryptVaultData, encryptVaultData } from './vaultCrypto';
+import {
+  DjAndRadioSheet,
+  type EqPreset,
+  FloatingTabBubble,
+  PocketGuardOverlay,
+  type RadioTrack,
+  StealthCurtainOverlay,
+} from './stitch/StitchPowerOverlays';
 
 const DocsPage = lazy(() =>
   import('../renderer/pages/DocsPage').then((m) => ({ default: m.DocsPage }))
@@ -190,6 +205,33 @@ export const StitchMobileApp: React.FC = () => {
   const [vaultUser, setVaultUser] = useState('');
   const [vaultPass, setVaultPass] = useState('');
   const [offlineItems, setOfflineItems] = useState<OfflineItem[]>([]);
+  const [offlineQuery, setOfflineQuery] = useState('');
+
+  // Power Media, Split-Screen, Bubble, Curtain & Pocket Guard state
+  const [curtainOpen, setCurtainOpen] = useState(false);
+  const [pocketGuardOpen, setPocketGuardOpen] = useState(false);
+  const [djSheetOpen, setDjSheetOpen] = useState(false);
+  const [pureAudio, setPureAudio] = useState(false);
+  const pureAudioBeforeLockRef = useRef(false);
+  const [djSpeed, setDjSpeed] = useState(1);
+  const [djEq, setDjEq] = useState<EqPreset>('off');
+  const [djGain, setDjGain] = useState(1);
+  const [sleepMinutes, setSleepMinutes] = useState(0);
+  const sleepTimerRef = useRef<number | null>(null);
+  const [splitTabId, setSplitTabId] = useState<string | null>(null);
+  const [bubbleTabId, setBubbleTabId] = useState<string | null>(null);
+  const [radioQueue, setRadioQueue] = useState<RadioTrack[]>(() => {
+    try {
+      const raw = localStorage.getItem('priva.radio.queue.v1');
+      return raw ? (JSON.parse(raw) as RadioTrack[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [radioIndex, setRadioIndex] = useState(0);
+  const [radioShuffle, setRadioShuffle] = useState(false);
+  const [radioRepeatOne, setRadioRepeatOne] = useState(false);
+  const lastVolTapRef = useRef<{ key: string; ts: number }>({ key: '', ts: 0 });
 
   const webViewportRef = useRef<HTMLDivElement>(null);
   const isNative = isPrivaNativeAvailable();
@@ -413,7 +455,145 @@ export const StitchMobileApp: React.FC = () => {
     Boolean(downloadPrompt) ||
     omniboxOpen ||
     readerOpen ||
-    qrOpen;
+    qrOpen ||
+    djSheetOpen ||
+    curtainOpen ||
+    pocketGuardOpen;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('priva.radio.queue.v1', JSON.stringify(radioQueue));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [radioQueue]);
+
+  useEffect(() => {
+    void window.priva.view.setSplit?.(view === 'browser' && !hasOverlay ? splitTabId : null);
+  }, [splitTabId, view, hasOverlay]);
+
+  const handleRadioNext = useCallback(() => {
+    if (radioQueue.length > 0) {
+      const nextIdx = radioRepeatOne
+        ? radioIndex
+        : radioShuffle
+        ? Math.floor(Math.random() * radioQueue.length)
+        : (radioIndex + 1) % radioQueue.length;
+      setRadioIndex(nextIdx);
+      const track = radioQueue[nextIdx];
+      if (track && activeTab) {
+        void window.priva.tabs.navigate(activeTab.id, track.url);
+        showToast(`Next: ${track.title}`);
+        return;
+      }
+    }
+    if (activeTab) {
+      void window.priva.tabs.execMedia?.(activeTab.id, { action: 'next-track' });
+      showToast('Next track');
+    }
+  }, [radioQueue, radioIndex, radioRepeatOne, radioShuffle, activeTab, showToast]);
+
+  const handleRadioPrev = useCallback(() => {
+    if (radioQueue.length > 0) {
+      const prevIdx = (radioIndex - 1 + radioQueue.length) % radioQueue.length;
+      setRadioIndex(prevIdx);
+      const track = radioQueue[prevIdx];
+      if (track && activeTab) {
+        void window.priva.tabs.navigate(activeTab.id, track.url);
+        showToast(`Previous: ${track.title}`);
+        return;
+      }
+    }
+    if (activeTab) {
+      void window.priva.tabs.execMedia?.(activeTab.id, { action: 'prev-track' });
+      showToast('Previous track');
+    }
+  }, [radioQueue, radioIndex, activeTab, showToast]);
+
+  useEffect(() => {
+    if (settings.general.volumeDoubleClickSkip === false) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'AudioVolumeUp' && e.key !== 'AudioVolumeDown') return;
+      const now = Date.now();
+      if (lastVolTapRef.current.key === e.key && now - lastVolTapRef.current.ts <= 380) {
+        e.preventDefault();
+        lastVolTapRef.current = { key: '', ts: 0 };
+        if (e.key === 'AudioVolumeUp') handleRadioNext();
+        else handleRadioPrev();
+      } else {
+        lastVolTapRef.current = { key: e.key, ts: now };
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [settings.general.volumeDoubleClickSkip, handleRadioNext, handleRadioPrev]);
+
+  const enterLockMode = useCallback(
+    (kind: 'curtain' | 'pocket') => {
+      pureAudioBeforeLockRef.current = pureAudio;
+      if (activeTab) {
+        if (!activeTab.backgroundPlay) {
+          void window.priva.tabs.setBackgroundPlay?.(activeTab.id, true);
+        }
+        setPureAudio(true);
+        void window.priva.tabs.execMedia?.(activeTab.id, { action: 'toggle-pure-audio', value: 'lock' });
+      }
+      if (kind === 'curtain') setCurtainOpen(true);
+      else setPocketGuardOpen(true);
+    },
+    [activeTab, pureAudio]
+  );
+
+  const exitLockMode = useCallback(() => {
+    setCurtainOpen(false);
+    setPocketGuardOpen(false);
+    const restore = pureAudioBeforeLockRef.current;
+    setPureAudio(restore);
+    if (activeTab) {
+      void window.priva.tabs.execMedia?.(activeTab.id, { action: 'toggle-pure-audio', value: restore });
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!isNative) return;
+    let sub: { remove: () => Promise<void> } | undefined;
+    void PrivaNativeBrowser.addListener('audioInterrupted', (data) => {
+      if (activeTab) {
+        void window.priva.tabs.execMedia?.(activeTab.id, { action: 'pause' });
+      }
+      document.querySelectorAll('video,audio').forEach((m) => {
+        if (m instanceof HTMLMediaElement && !m.paused) m.pause();
+      });
+      showToast(
+        data?.reason === 'headphone-disconnected'
+          ? 'Paused (headphones disconnected)'
+          : 'Playback stopped (incoming call / audio focus)'
+      );
+    }).then((h) => {
+      sub = h;
+    });
+    return () => {
+      void sub?.remove();
+    };
+  }, [isNative, activeTab, showToast]);
+
+  useEffect(() => {
+    if (sleepTimerRef.current) {
+      window.clearTimeout(sleepTimerRef.current);
+      sleepTimerRef.current = null;
+    }
+    if (sleepMinutes > 0) {
+      sleepTimerRef.current = window.setTimeout(() => {
+        if (activeTab) void window.priva.tabs.execMedia?.(activeTab.id, { action: 'pause' });
+        setSleepMinutes(0);
+        showToast('Sleep timer paused playback');
+      }, sleepMinutes * 60_000);
+    }
+    return () => {
+      if (sleepTimerRef.current) window.clearTimeout(sleepTimerRef.current);
+    };
+  }, [sleepMinutes, activeTab, showToast]);
+
 
   useEffect(() => {
     if (!hasRealWebView) return;
@@ -625,6 +805,17 @@ export const StitchMobileApp: React.FC = () => {
     setShowAddShortcut(false);
   };
 
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) {
+        setVaultUnlocked(false);
+        setRevealedIds(new Set());
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   const openVault = async () => {
     setView('vault');
     if (isNative && !vaultUnlocked) {
@@ -637,7 +828,8 @@ export const StitchMobileApp: React.FC = () => {
     }
     try {
       const raw = localStorage.getItem('priva.vault.credentials.v1');
-      setVaultCreds(raw ? (JSON.parse(raw) as VaultCred[]) : []);
+      const items = await decryptVaultData<VaultCred>(raw);
+      setVaultCreds(items);
     } catch {
       setVaultCreds([]);
     }
@@ -670,7 +862,7 @@ export const StitchMobileApp: React.FC = () => {
           style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <img src={privaLogoImg} alt="PRIVA" className="w-4 h-4 rounded object-cover shrink-0" />
+            <img src={privaLogoImg} alt="PRIVA" className="h-3.5 w-auto object-contain shrink-0" />
             <span className="text-[11px] font-medium text-[var(--st-text)] truncate">
               PRIVA Mobile Browser
             </span>
@@ -816,14 +1008,9 @@ export const StitchMobileApp: React.FC = () => {
             <>
               {/* Stitch 01 Clean Floating Header */}
               <header className="relative z-10 shrink-0 flex items-center justify-between px-4 pt-3 pb-2 max-w-2xl mx-auto w-full">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl overflow-hidden border border-[var(--st-border)] shrink-0 bg-black">
-                    <img src={privaLogoImg} alt="PRIVA" className="w-full h-full object-cover" />
-                  </div>
-                  <div>
-                    <div className="text-base font-bold tracking-tight leading-tight">PRIVA</div>
-                    <p className="text-[11px] text-[var(--st-text-muted)]">Private by default</p>
-                  </div>
+                <div className="flex flex-col items-start gap-0.5">
+                  <img src={privaLogoImg} alt="PRIVA" className="h-7 w-auto object-contain select-none" />
+                  <p className="text-[11px] text-[var(--st-text-muted)]">Private by default</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -904,7 +1091,7 @@ export const StitchMobileApp: React.FC = () => {
                     if (existingYt) {
                       void window.priva.tabs.switch(existingYt.id).then(() => setView('browser'));
                     } else {
-                      void navigateTo('https://www.youtube.com');
+                      void navigateTo('https://m.youtube.com');
                     }
                   }}
                   className="w-full rounded-2xl st-card p-3.5 flex items-center justify-between gap-3 text-left mobile-touch hover:border-[var(--st-primary)] transition-colors"
@@ -981,12 +1168,14 @@ export const StitchMobileApp: React.FC = () => {
                           className="w-full flex flex-col items-center gap-2 mobile-touch"
                         >
                           <div className="w-14 h-14 rounded-xl bg-[var(--st-surface-low)] border border-[var(--st-border)] flex items-center justify-center transition-all group-hover:border-[var(--st-primary)] active:scale-95">
-                            <SiteFavicon
-                              url={sc.url}
-                              title={sc.title}
-                              size={26}
-                              fallbackClassName="w-7 h-7 rounded-lg bg-[#1E1438] text-[#B59EFF] text-xs font-bold flex items-center justify-center shrink-0"
-                            />
+                            <span className="st-favicon-pill">
+                              <SiteFavicon
+                                url={sc.url}
+                                title={sc.title}
+                                size={24}
+                                fallbackClassName="w-6 h-6 rounded-lg bg-[#1E1438] text-[#B59EFF] text-xs font-bold flex items-center justify-center shrink-0"
+                              />
+                            </span>
                           </div>
                           <span className="text-[11px] text-[var(--st-text-muted)] truncate max-w-full">
                             {sc.title}
@@ -1024,7 +1213,9 @@ export const StitchMobileApp: React.FC = () => {
                   </div>
                   {recentHistory.length === 0 ? (
                     <div className="st-card rounded-2xl p-4 text-center text-xs text-[var(--st-text-muted)]">
-                      No recent visits yet. Search or tap a shortcut to start browsing.
+                      {isPrivate
+                        ? 'Private session active — recent visits are not recorded.'
+                        : 'No recent visits yet. Search or tap a shortcut to start browsing.'}
                     </div>
                   ) : (
                     <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
@@ -1035,7 +1226,7 @@ export const StitchMobileApp: React.FC = () => {
                           onClick={() => void navigateTo(item.url)}
                           className="w-full flex items-center gap-3 px-3.5 py-3 text-left mobile-touch"
                         >
-                          <div className="w-8 h-8 rounded-full bg-[var(--st-surface)] border border-[var(--st-border)] flex items-center justify-center shrink-0">
+                          <div className="st-favicon-pill w-8 h-8">
                             <SiteFavicon
                               url={item.url}
                               favicon={item.favicon}
@@ -1225,17 +1416,69 @@ export const StitchMobileApp: React.FC = () => {
 
           {/* Native WebView Full-Screen Viewport */}
           <div ref={webViewportRef} className="flex-1 min-h-0 relative bg-[var(--st-surface)]">
-            {activeTab?.error ? (
-              <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-3">
-                <Shield className="w-10 h-10 text-red-400" />
-                <p className="text-sm font-semibold">{activeTab.error}</p>
-                <button
-                  type="button"
-                  onClick={() => activeTab && void window.priva.tabs.reload(activeTab.id)}
-                  className="px-4 py-2 rounded-xl bg-[#8B5CF6] text-white text-xs font-semibold"
+            {splitTabId && (() => {
+              const splitTab = tabs.find((t) => t.id === splitTabId);
+              return (
+                <div
+                  className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-20 h-9 px-3 flex items-center justify-between border-y"
+                  style={{ backgroundColor: 'var(--st-surface-card)', borderColor: 'var(--st-primary)' }}
                 >
-                  Retry
-                </button>
+                  <span className="text-[11px] font-semibold truncate">
+                    Split: {splitTab?.title || getHostnameSafe(splitTab?.url || '') || 'Second Tab'}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (splitTabId) {
+                          const prevActive = activeTab?.id ?? null;
+                          void window.priva.tabs.switch(splitTabId);
+                          setSplitTabId(prevActive);
+                        }
+                      }}
+                      className="text-[11px] font-semibold text-[#8B5CF6]"
+                    >
+                      Swap
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSplitTabId(null)}
+                      className="text-[11px] font-semibold text-red-400"
+                    >
+                      Close Split
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+            {activeTab?.error ? (
+              <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-4 max-w-sm mx-auto">
+                <div
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center border"
+                  style={{ backgroundColor: 'var(--st-error-container)', borderColor: 'rgba(239, 68, 68, 0.35)' }}
+                >
+                  <Shield className="w-6 h-6 text-red-400" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">Page Could Not Load</p>
+                  <p className="text-xs text-[var(--st-text-muted)] break-words">{activeTab.error}</p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 w-full">
+                  <button
+                    type="button"
+                    onClick={() => activeTab && void window.priva.tabs.reload(activeTab.id)}
+                    className="h-11 px-5 rounded-xl bg-[#8B5CF6] text-[#0A0A0D] text-xs font-semibold mobile-touch"
+                  >
+                    Retry
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setView('offline')}
+                    className="h-11 px-4 rounded-xl st-card text-xs font-semibold mobile-touch"
+                  >
+                    Open Offline Archive
+                  </button>
+                </div>
               </div>
             ) : !hasRealWebView ? (
               <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2 text-xs text-[var(--st-text-muted)]">
@@ -1262,13 +1505,13 @@ export const StitchMobileApp: React.FC = () => {
                 />
               </div>
 
-              <div className="rounded-2xl bg-[#111115]/90 backdrop-blur-xl border border-white/10 overflow-hidden p-2 space-y-1.5">
-                <div className="h-10 px-1.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center gap-1">
+              <div className="rounded-2xl st-dock-glass overflow-hidden p-2 space-y-1.5">
+                <div className="h-11 px-1.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setView('privacy')}
                     aria-label="Shields"
-                    className="relative w-8 h-8 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors st-shield-pulse"
+                    className="relative w-10 h-10 rounded-lg bg-transparent hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors st-shield-pulse mobile-touch"
                   >
                     <Shield className="w-4 h-4 text-[#8B5CF6]" />
                     {siteBlockedCount > 0 && (
@@ -1280,20 +1523,43 @@ export const StitchMobileApp: React.FC = () => {
 
                   <button
                     type="button"
+                    onTouchStart={(e) => {
+                      const x = e.touches[0]?.clientX ?? 0;
+                      (e.currentTarget as HTMLButtonElement).dataset.swipeX = String(x);
+                    }}
+                    onTouchEnd={(e) => {
+                      const startX = Number((e.currentTarget as HTMLButtonElement).dataset.swipeX || '0');
+                      const endX = e.changedTouches[0]?.clientX ?? startX;
+                      const dx = endX - startX;
+                      if (Math.abs(dx) > 48 && tabs.length > 1 && activeTab) {
+                        const idx = tabs.findIndex((t) => t.id === activeTab.id);
+                        if (idx >= 0) {
+                          const nextIdx = dx < 0 ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+                          const target = tabs[nextIdx];
+                          if (target) {
+                            navigator.vibrate?.(10);
+                            void window.priva.tabs.switch(target.id);
+                            showToast(dx < 0 ? 'Next tab' : 'Previous tab');
+                          }
+                        }
+                      }
+                    }}
                     onClick={() => {
                       setQuery(activeUrl);
                       setOmniboxOpen(true);
                     }}
-                    className="flex-1 min-w-0 h-8 px-2 rounded-lg bg-transparent flex items-center gap-1.5 text-left"
+                    className="flex-1 min-w-0 h-9 px-2 rounded-lg bg-transparent flex items-center gap-1.5 text-left"
                   >
                     {activeTab && !isInternalUrl(activeUrl) && (
-                      <SiteFavicon
-                        url={activeUrl}
-                        favicon={activeTab.favicon}
-                        title={activeTab.title}
-                        size={14}
-                        fallbackClassName="w-3.5 h-3.5 rounded-sm bg-[#1E1438] text-[#B59EFF] text-[8px] font-bold flex items-center justify-center shrink-0"
-                      />
+                      <span className="st-favicon-pill">
+                        <SiteFavicon
+                          url={activeUrl}
+                          favicon={activeTab.favicon}
+                          title={activeTab.title}
+                          size={13}
+                          fallbackClassName="w-3.5 h-3.5 rounded-sm bg-[#1E1438] text-[#B59EFF] text-[8px] font-bold flex items-center justify-center shrink-0"
+                        />
+                      </span>
                     )}
                     <Lock className={`w-3 h-3 shrink-0 ${activeTab?.securityState === 'insecure' ? 'text-red-400' : 'text-emerald-400'}`} />
                     <span className="text-xs st-mono font-medium truncate flex-1 text-white/90">
@@ -1336,6 +1602,114 @@ export const StitchMobileApp: React.FC = () => {
                     <Flame className="w-3.5 h-3.5 st-fire-icon" />
                   </button>
                 </div>
+
+                {(/(^|\.)youtube\.com$/i.test(currentHost) || activeTab?.isAudible || pureAudio || radioQueue.length > 0) && (
+                  <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-xl bg-white/[0.04] border border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        bumpBrowserControls();
+                        handleRadioPrev();
+                      }}
+                      aria-label="Previous video or track"
+                      className="w-9 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/80"
+                    >
+                      <SkipBack className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        bumpBrowserControls();
+                        if (activeTab) void window.priva.tabs.execMedia?.(activeTab.id, { action: 'toggle-play' });
+                      }}
+                      aria-label={activeTab?.isAudible ? 'Pause media' : 'Play media'}
+                      className="w-9 h-8 rounded-lg bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 flex items-center justify-center text-[#DDD6FE]"
+                    >
+                      {activeTab?.isAudible ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        bumpBrowserControls();
+                        handleRadioNext();
+                      }}
+                      aria-label="Next video or track"
+                      className="w-9 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/80"
+                    >
+                      <SkipForward className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        bumpBrowserControls();
+                        const next = !pureAudio;
+                        setPureAudio(next);
+                        if (activeTab) {
+                          if (next && !activeTab.backgroundPlay) {
+                            void window.priva.tabs.setBackgroundPlay?.(activeTab.id, true);
+                          }
+                          void window.priva.tabs.execMedia?.(activeTab.id, { action: 'toggle-pure-audio', value: next });
+                        }
+                        showToast(next ? 'Pure Audio On' : 'Pure Audio Off');
+                      }}
+                      aria-label="Toggle Pure Audio"
+                      className="w-9 h-8 rounded-lg flex items-center justify-center transition-colors"
+                      style={
+                        pureAudio
+                          ? { backgroundColor: 'var(--st-primary)', color: '#0A0A0D' }
+                          : { color: 'rgba(255,255,255,0.8)' }
+                      }
+                    >
+                      <Headphones className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeTab && !activeTab.backgroundPlay) {
+                          void window.priva.tabs.setBackgroundPlay?.(activeTab.id, true);
+                        }
+                        setDjSheetOpen(true);
+                      }}
+                      aria-label="Audio DJ and PRIVA Radio"
+                      className="w-9 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-[#B59EFF]"
+                    >
+                      <Sliders className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => enterLockMode('curtain')}
+                      aria-label="Stealth Curtain OLED Blackout"
+                      className="w-9 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/80"
+                    >
+                      <Moon className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => enterLockMode('pocket')}
+                      aria-label="Pocket Guard Touch Lock"
+                      className="w-9 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/80"
+                    >
+                      <Lock className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!activeTab) return;
+                        if (!activeTab.backgroundPlay) {
+                          void window.priva.tabs.setBackgroundPlay?.(activeTab.id, true);
+                        }
+                        setSplitTabId(null);
+                        setBubbleTabId(activeTab.id);
+                        setView('home');
+                        showToast('Minimized to Floating Bubble');
+                      }}
+                      aria-label="Minimize to Floating Bubble"
+                      className="w-9 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-white/80"
+                    >
+                      <Minimize2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
 
                 <nav className="flex items-center justify-between px-2">
                   <button
@@ -1564,6 +1938,80 @@ export const StitchMobileApp: React.FC = () => {
                 <button type="button" onClick={() => isNative && isExternal && void PrivaNativeBrowser.addToHomeScreen({ title: activeTab?.title || currentHost, url: activeUrl })} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
                   <Smartphone className="w-4 h-4 text-[#8B5CF6]" />
                   <span className="text-xs font-medium">Add to Home</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('browser');
+                    setDjSheetOpen(true);
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch"
+                >
+                  <Wand2 className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">DJ &amp; Radio</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('browser');
+                    setCurtainOpen(true);
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch"
+                >
+                  <EyeOff className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">Stealth Curtain</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('browser');
+                    setPocketGuardOpen(true);
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch"
+                >
+                  <Lock className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">Pocket Guard</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (splitTabId) {
+                      setSplitTabId(null);
+                      showToast('Split Screen closed');
+                      return;
+                    }
+                    setBubbleTabId(null);
+                    const other = tabs.find((t) => t.id !== activeTab?.id && !isInternalUrl(t.url));
+                    if (other) {
+                      setSplitTabId(other.id);
+                      setView('browser');
+                      showToast(`Split Screen with ${other.title || 'Tab'}`);
+                    } else {
+                      const created = await window.priva.tabs.create({ url: 'https://duckduckgo.com', active: false });
+                      setSplitTabId(created.id);
+                      setView('browser');
+                      showToast('Split Screen opened');
+                    }
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch"
+                  style={splitTabId ? { borderColor: 'var(--st-primary)' } : undefined}
+                >
+                  <Layers className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">{splitTabId ? 'Exit Split' : 'Split Screen'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!activeTab) return;
+                    setSplitTabId(null);
+                    setBubbleTabId(activeTab.id);
+                    setView('home');
+                    showToast('Minimized to Floating Bubble');
+                  }}
+                  className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch"
+                >
+                  <Minimize2 className="w-4 h-4 text-[#8B5CF6]" />
+                  <span className="text-xs font-medium">Float Bubble</span>
                 </button>
                 <button type="button" onClick={() => isNative && void PrivaNativeBrowser.shareUrl({ url: activeUrl, title: activeTab?.title })} className="st-tile rounded-2xl p-3 flex flex-col items-start gap-2 mobile-touch">
                   <Share2 className="w-4 h-4 text-[#8B5CF6]" />
@@ -1877,14 +2325,14 @@ export const StitchMobileApp: React.FC = () => {
             {vaultUnlocked && (
               <>
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     if (!vaultSite || !vaultPass) return;
                     const next = [{ id: `v-${Date.now()}`, site: vaultSite, username: vaultUser, password: vaultPass }, ...vaultCreds];
                     setVaultCreds(next);
-                    localStorage.setItem('priva.vault.credentials.v1', JSON.stringify(next));
+                    localStorage.setItem('priva.vault.credentials.v1', await encryptVaultData(next));
                     setVaultSite(''); setVaultUser(''); setVaultPass('');
-                    showToast('Saved to local vault');
+                    showToast('Encrypted & saved to local vault');
                   }}
                   className="st-card rounded-2xl p-3.5 space-y-2"
                 >
@@ -1911,9 +2359,55 @@ export const StitchMobileApp: React.FC = () => {
                               <p className="text-xs st-mono text-[var(--st-text-muted)] mt-0.5">{shown ? c.password : '••••••••••••'}</p>
                             </div>
                             <div className="flex items-center gap-1">
-                              <button type="button" onClick={() => setRevealedIds((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })} className="p-2 rounded-lg st-card"><Eye className="w-3.5 h-3.5" /></button>
-                              <button type="button" onClick={() => { void navigator.clipboard?.writeText(c.password); showToast('Password copied'); }} className="p-2 rounded-lg st-card"><Copy className="w-3.5 h-3.5" /></button>
-                              <button type="button" onClick={() => { const next = vaultCreds.filter((x) => x.id !== c.id); setVaultCreds(next); localStorage.setItem('priva.vault.credentials.v1', JSON.stringify(next)); }} className="p-2 rounded-lg st-card text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <button
+                                type="button"
+                                aria-label={shown ? 'Hide password' : 'Reveal password'}
+                                onClick={async () => {
+                                  if (!shown && isNative) {
+                                    const res = await PrivaNativeBrowser.authenticateBiometric().catch(() => ({ authenticated: false }));
+                                    if (!res.authenticated) {
+                                      showToast('Biometric verification required to reveal');
+                                      return;
+                                    }
+                                  }
+                                  setRevealedIds((p) => {
+                                    const n = new Set(p);
+                                    if (n.has(c.id)) n.delete(c.id);
+                                    else n.add(c.id);
+                                    return n;
+                                  });
+                                }}
+                                className="w-11 h-11 rounded-xl st-card flex items-center justify-center mobile-touch"
+                              >
+                                {shown ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Copy password"
+                                onClick={() => {
+                                  void navigator.clipboard?.writeText(c.password);
+                                  const clearSec = settings.privacy.clipboardAutoClearSec ?? 30;
+                                  showToast(`Password copied · auto-clears in ${clearSec}s`);
+                                  window.setTimeout(() => {
+                                    void navigator.clipboard?.writeText('').catch(() => {});
+                                  }, clearSec * 1000);
+                                }}
+                                className="w-11 h-11 rounded-xl st-card flex items-center justify-center mobile-touch"
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Delete credential"
+                                onClick={async () => {
+                                  const next = vaultCreds.filter((x) => x.id !== c.id);
+                                  setVaultCreds(next);
+                                  localStorage.setItem('priva.vault.credentials.v1', await encryptVaultData(next));
+                                }}
+                                className="w-11 h-11 rounded-xl st-card flex items-center justify-center text-red-400 mobile-touch"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
                             </div>
                           </div>
                         );
@@ -1959,12 +2453,47 @@ export const StitchMobileApp: React.FC = () => {
             }
           />
           <main className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-6 space-y-3">
-            {offlineItems.length === 0 ? (
-              <div className="st-card rounded-2xl p-6 text-center text-xs text-[var(--st-text-muted)]">
-                No offline snapshots yet. Open any webpage and tap Save Page.
+            {offlineItems.length > 0 && (
+              <div className="flex items-center gap-2.5 px-3.5 h-11 rounded-full st-card">
+                <Search className="w-4 h-4 text-[var(--st-text-muted)] shrink-0" />
+                <input
+                  type="search"
+                  value={offlineQuery}
+                  onChange={(e) => setOfflineQuery(e.target.value)}
+                  placeholder="Search saved pages..."
+                  className="flex-1 bg-transparent text-sm focus:outline-none text-[var(--st-text)]"
+                />
               </div>
-            ) : (
-              offlineItems.map((it) => (
+            )}
+            {offlineItems.length >= 20 && (
+              <div
+                className="rounded-2xl px-4 py-3 border text-xs flex items-center justify-between gap-2"
+                style={{
+                  backgroundColor: 'var(--st-error-container)',
+                  borderColor: 'rgba(245, 158, 11, 0.35)',
+                  color: 'var(--st-on-error-container)',
+                }}
+              >
+                <span>Storage quota notice: {offlineItems.length} offline pages saved. Remove old snapshots to free space.</span>
+              </div>
+            )}
+            {(() => {
+              const q = offlineQuery.trim().toLowerCase();
+              const filteredOffline = q
+                ? offlineItems.filter(
+                    (it) => it.title.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)
+                  )
+                : offlineItems;
+              if (filteredOffline.length === 0) {
+                return (
+                  <div className="st-card rounded-2xl p-6 text-center text-xs text-[var(--st-text-muted)]">
+                    {offlineItems.length === 0
+                      ? 'No offline snapshots yet. Open any webpage and tap Save Page.'
+                      : 'No matching offline snapshots.'}
+                  </div>
+                );
+              }
+              return filteredOffline.map((it) => (
                 <div key={it.id} className="st-card rounded-2xl p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -1977,7 +2506,7 @@ export const StitchMobileApp: React.FC = () => {
                         await PrivaNativeBrowser.deleteOfflineArchive({ id: it.id });
                         setOfflineItems((p) => p.filter((x) => x.id !== it.id));
                       }}
-                      className="p-2 rounded-lg text-[var(--st-text-muted)] hover:text-red-400"
+                      className="w-11 h-11 rounded-xl flex items-center justify-center text-[var(--st-text-muted)] hover:text-red-400 mobile-touch shrink-0"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -1987,14 +2516,14 @@ export const StitchMobileApp: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void navigateTo(`file://${it.path}`)}
-                      className="font-semibold text-[#8B5CF6]"
+                      className="font-semibold text-[#8B5CF6] min-h-[44px] px-2 flex items-center"
                     >
                       Read Now
                     </button>
                   </div>
                 </div>
-              ))
-            )}
+              ));
+            })()}
           </main>
         </div>
       )}
@@ -2141,6 +2670,107 @@ export const StitchMobileApp: React.FC = () => {
       )}
 
       <FireSweepOverlay active={fireSweep} />
+      {djSheetOpen && (
+        <DjAndRadioSheet
+          pureAudio={pureAudio}
+          speed={djSpeed}
+          eqPreset={djEq}
+          gain={djGain}
+          sleepMinutes={sleepMinutes}
+          queue={radioQueue}
+          queueIndex={radioIndex}
+          shuffle={radioShuffle}
+          repeatOne={radioRepeatOne}
+          activeTitle={activeTab?.title || currentHost || 'Current Tab'}
+          activeUrl={activeUrl}
+          onTogglePureAudio={() => {
+            const next = !pureAudio;
+            setPureAudio(next);
+            if (activeTab) {
+              void window.priva.tabs.execMedia?.(activeTab.id, { action: 'toggle-pure-audio', value: next });
+            }
+            showToast(next ? 'Pure Audio Mode On' : 'Pure Audio Mode Off');
+          }}
+          onSetSpeed={(s) => {
+            setDjSpeed(s);
+            if (activeTab) void window.priva.tabs.execMedia?.(activeTab.id, { action: 'set-speed', value: s });
+            showToast(`Speed ${s}x`);
+          }}
+          onSetEq={(eq) => {
+            setDjEq(eq);
+            if (activeTab) void window.priva.tabs.execMedia?.(activeTab.id, { action: 'set-eq', value: eq });
+            showToast(`EQ: ${eq}`);
+          }}
+          onSetGain={(g) => {
+            setDjGain(g);
+            if (activeTab) void window.priva.tabs.execMedia?.(activeTab.id, { action: 'set-gain', value: g });
+            document.querySelectorAll('video,audio').forEach((el) => {
+              try {
+                const m = el as HTMLMediaElement & { __privaEq?: { gainNode: GainNode } };
+                if (m.__privaEq?.gainNode) m.__privaEq.gainNode.gain.value = g;
+              } catch {
+                // Ignore AudioContext errors
+              }
+            });
+            showToast(`Loudness ${Math.round(g * 100)}%`);
+          }}
+          onSetSleep={(m) => {
+            setSleepMinutes(m);
+            showToast(m > 0 ? `Sleep timer set for ${m}m` : 'Sleep timer off');
+          }}
+          onAddCurrentToQueue={() => {
+            if (!activeUrl.startsWith('http')) return;
+            setRadioQueue((prev) => [
+              ...prev,
+              { id: `rq-${Date.now()}`, title: activeTab?.title || currentHost || activeUrl, url: activeUrl },
+            ]);
+            showToast('Added to PRIVA Radio');
+          }}
+          onPlayTrackAt={(idx) => {
+            setRadioIndex(idx);
+            const tr = radioQueue[idx];
+            if (tr && activeTab) {
+              void window.priva.tabs.navigate(activeTab.id, tr.url);
+              setDjSheetOpen(false);
+            }
+          }}
+          onRemoveTrack={(id) => setRadioQueue((prev) => prev.filter((x) => x.id !== id))}
+          onNextTrack={handleRadioNext}
+          onPrevTrack={handleRadioPrev}
+          onToggleShuffle={() => setRadioShuffle((p) => !p)}
+          onToggleRepeatOne={() => setRadioRepeatOne((p) => !p)}
+          onOpenCurtain={() => enterLockMode('curtain')}
+          onClose={() => setDjSheetOpen(false)}
+        />
+      )}
+      {curtainOpen && (
+        <StealthCurtainOverlay
+          title={activeTab?.title || currentHost || 'Background Audio'}
+          isPlaying={Boolean(activeTab?.isAudible)}
+          onTogglePlay={() => activeTab && void window.priva.tabs.execMedia?.(activeTab.id, { action: 'toggle-play' })}
+          onPrev={handleRadioPrev}
+          onNext={handleRadioNext}
+          onUnlock={exitLockMode}
+        />
+      )}
+      {pocketGuardOpen && !curtainOpen && (
+        <PocketGuardOverlay onUnlock={exitLockMode} />
+      )}
+      {bubbleTabId && view !== 'browser' && !curtainOpen && !pocketGuardOpen && (() => {
+        const bTab = tabs.find((t) => t.id === bubbleTabId);
+        if (!bTab) return null;
+        return (
+          <FloatingTabBubble
+            tab={bTab}
+            onRestore={() => {
+              void window.priva.tabs.switch(bTab.id);
+              setBubbleTabId(null);
+              setView('browser');
+            }}
+            onClose={() => setBubbleTabId(null)}
+          />
+        );
+      })()}
       {readerOpen && (
         <ReaderOverlay article={readerArticle} isLoading={readerLoading} onClose={() => setReaderOpen(false)} />
       )}

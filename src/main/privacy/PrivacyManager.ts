@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import dns from 'node:dns';
 import type { App, Certificate, Session, WebContents } from 'electron';
 import { DEFAULT_FILTER_LISTS, DEFAULT_SETTINGS, DNS_PROVIDERS } from '../../shared/defaults';
 import { IPC_CHANNELS } from '../../shared/ipc';
@@ -129,6 +130,8 @@ export class PrivacyManager {
   private statsEmitTimer: ReturnType<typeof setTimeout> | null = null;
   private lastCertNotifyByHost = new Map<string, number>();
   private recentUpgrades = new Map<string, number>();
+  private cnameCache = new Map<string, { blocked: boolean; expiresAt: number }>();
+  private pendingCnameChecks = new Set<string>();
 
   constructor(options: PrivacyManagerOptions) {
     this.settings = options.settings ?? structuredClone(DEFAULT_SETTINGS);
@@ -368,6 +371,11 @@ export class PrivacyManager {
       this.normalSession = ses;
       void this.clearStaleYouTubeRejectCookie(ses);
     }
+    if (opts?.isPrivate || this.settings.privacy.webrtcPolicy === 'disable_non_proxied_udp') {
+      (ses as unknown as { setWebRTCIPHandlingPolicy?: (policy: string) => void }).setWebRTCIPHandlingPolicy?.(
+        'disable_non_proxied_udp'
+      );
+    }
 
     ses.setPermissionRequestHandler((wc, permission, callback, details) => {
       const origin = details?.requestingUrl || wc?.getURL() || '';
@@ -442,6 +450,32 @@ export class PrivacyManager {
       const siteOrigin = getOriginSafe(pageUrl) || getOriginSafe(url) || 'unknown';
       const siteSettings = siteOrigin !== 'unknown' ? this.getSiteSettings(siteOrigin) : undefined;
       const allowlist = this.getAllowlist();
+      const targetHost = getHostnameSafe(url);
+      const siteHost = getHostnameSafe(pageUrl);
+
+      // Local Network Access Guard: block public pages from probing localhost / private LAN IPs
+      if (
+        details.resourceType !== 'mainFrame' &&
+        targetHost &&
+        siteHost &&
+        isLocalHost(targetHost) &&
+        !isLocalHost(siteHost) &&
+        !allowlist.some((a) => siteOrigin.toLowerCase().includes(a.toLowerCase()))
+      ) {
+        this.recordBlockedEvent(url, 'tracker', siteOrigin, 'lan-access-guard');
+        callback({ cancel: true });
+        return;
+      }
+
+      // CNAME Cloaking Defense: block subdomains whose CNAME points to a known tracker
+      if (targetHost && details.resourceType !== 'mainFrame' && this.settings.privacy.trackerBlocking) {
+        const cnameResult = this.checkCnameCloak(targetHost, pageUrl, details.resourceType, siteSettings, allowlist);
+        if (cnameResult) {
+          this.recordBlockedEvent(url, 'tracker', siteOrigin, 'cname-cloak');
+          callback({ cancel: true });
+          return;
+        }
+      }
 
       const match = this.filterEngine.shouldBlock(
         url,
@@ -591,6 +625,20 @@ export class PrivacyManager {
           const url = `${c.secure ? 'https' : 'http'}://${cleanDom}${c.path || '/'}`;
           await ses.cookies.remove(url, c.name).catch(() => {});
         }
+      }
+      const prefCookies = await ses.cookies.get({ domain: 'youtube.com', name: 'PREF' });
+      if (prefCookies.length === 0 && typeof ses.cookies.set === 'function') {
+        await ses.cookies
+          .set({
+            url: 'https://www.youtube.com',
+            name: 'PREF',
+            value: 'f6=400&hl=en',
+            domain: '.youtube.com',
+            path: '/',
+            secure: true,
+            expirationDate: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365,
+          })
+          .catch(() => {});
       }
       await ses.cookies.flushStore?.().catch(() => {});
     } catch {
@@ -802,6 +850,50 @@ export class PrivacyManager {
     }
 
     await Promise.allSettled(tasks);
+  }
+
+  private checkCnameCloak(
+    hostname: string,
+    pageUrl: string,
+    resourceType: string,
+    siteSettings: SitePrivacySettings | undefined,
+    allowlist: string[]
+  ): boolean {
+    const h = hostname.toLowerCase();
+    const now = Date.now();
+    const cached = this.cnameCache.get(h);
+    if (cached && cached.expiresAt > now) {
+      return cached.blocked;
+    }
+    if (!/^(metrics|analytics|telemetry|track|tracker|pixel|collect|stats|s|beacon)\./i.test(h)) {
+      return false;
+    }
+    if (!this.pendingCnameChecks.has(h) && typeof dns.promises?.resolveCname === 'function') {
+      this.pendingCnameChecks.add(h);
+      void dns.promises
+        .resolveCname(h)
+        .then((targets) => {
+          const blocked = targets.some((target) =>
+            this.filterEngine.shouldBlock(
+              `https://${target}/`,
+              pageUrl,
+              resourceType,
+              this.settings,
+              siteSettings,
+              allowlist
+            ).blocked
+          );
+          if (this.cnameCache.size > 500) this.cnameCache.clear();
+          this.cnameCache.set(h, { blocked, expiresAt: Date.now() + 10 * 60 * 1000 });
+        })
+        .catch(() => {
+          this.cnameCache.set(h, { blocked: false, expiresAt: Date.now() + 5 * 60 * 1000 });
+        })
+        .finally(() => {
+          this.pendingCnameChecks.delete(h);
+        });
+    }
+    return false;
   }
 
   private resolvePageUrl(details: {

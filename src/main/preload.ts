@@ -21,6 +21,7 @@ const privaApi = {
     setBounds: (bounds: { x: number; y: number; width: number; height: number }) =>
       ipcRenderer.invoke('priva:view:setBounds', bounds),
     setVisible: (visible: boolean) => ipcRenderer.invoke('priva:view:setVisible', visible),
+    setSplit: (tabId: string | null) => ipcRenderer.invoke('priva:view:setSplit', tabId),
   },
   tabs: {
     list: () => ipcRenderer.invoke('priva:tab:list'),
@@ -41,6 +42,21 @@ const privaApi = {
     reload: (tabId: string) => ipcRenderer.invoke('priva:tab:reload', tabId),
     stop: (tabId: string) => ipcRenderer.invoke('priva:tab:stop', tabId),
     home: (tabId: string) => ipcRenderer.invoke('priva:tab:home', tabId),
+    execMedia: (
+      tabId: string,
+      cmd: {
+        action:
+          | 'toggle-pure-audio'
+          | 'set-speed'
+          | 'set-eq'
+          | 'set-gain'
+          | 'next-track'
+          | 'prev-track'
+          | 'toggle-play'
+          | 'pause';
+        value?: string | number | boolean;
+      }
+    ) => ipcRenderer.invoke('priva:tab:execMedia', tabId, cmd),
     openDevTools: (tabId: string) => ipcRenderer.invoke('priva:tab:devtools', tabId),
     findInPage: (tabId: string, query: string, opts?: { forward?: boolean; findNext?: boolean }) =>
       ipcRenderer.invoke('priva:tab:find', tabId, query, opts),

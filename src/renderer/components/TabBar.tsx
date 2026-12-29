@@ -18,7 +18,7 @@ import {
 import type { TabInfo } from '../../shared/types';
 import { ContextMenu, type ContextMenuItem } from './ContextMenu';
 import { SiteFavicon } from './SiteFavicon';
-import privaLogo from '../../../assets/priva-logo.svg';
+import privaLogo from '../../../assets/priva-logo.png';
 
 const TAB_GROUPS = [
   { id: 'work', name: 'Work', color: '#3B82F6' },
@@ -388,7 +388,7 @@ export const TabBar: React.FC<TabBarProps> = ({
     >
       {unified && (
         <div className="flex items-center gap-1.5 pr-2 shrink-0">
-          <img src={privaLogo} alt="PRIVA" className="w-4 h-4 object-contain" />
+          <img src={privaLogo} alt="PRIVA" className="h-4 w-auto object-contain" />
           <span className="text-[11px] font-semibold tracking-wide text-[var(--priva-text)]">
             PRIVA
           </span>

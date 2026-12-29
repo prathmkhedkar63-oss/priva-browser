@@ -27,6 +27,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
   const [tabSearch, setTabSearch] = useState('');
   const [tabFilter, setTabFilter] = useState<'all' | 'normal' | 'private'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [undoVisible, setUndoVisible] = useState(false);
 
   const visibleTabs = useMemo(() => {
     const q = tabSearch.trim().toLowerCase();
@@ -89,9 +90,41 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto mobile-scroll px-4 pb-4">
         <div className="grid grid-cols-1 min-[340px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-w-4xl mx-auto w-full">
           {visibleTabs.length === 0 && (
-            <p className="col-span-2 py-12 text-center text-xs text-[var(--st-text-muted)]">
-              No matching tabs
-            </p>
+            <div className="col-span-full py-12 px-4 flex flex-col items-center justify-center text-center st-card rounded-2xl space-y-3">
+              <div
+                className="w-11 h-11 rounded-2xl flex items-center justify-center border"
+                style={{ backgroundColor: 'var(--st-primary-container)', borderColor: 'var(--st-private-border)' }}
+              >
+                {tabFilter === 'private' ? (
+                  <EyeOff className="w-5 h-5" style={{ color: 'var(--st-secondary)' }} />
+                ) : (
+                  <Shield className="w-5 h-5" style={{ color: 'var(--st-primary)' }} />
+                )}
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">
+                  {tabSearch.trim()
+                    ? 'No matching tabs'
+                    : tabFilter === 'private'
+                    ? 'No private tabs open'
+                    : 'No open tabs'}
+                </p>
+                <p className="text-xs text-[var(--st-text-muted)]">
+                  {tabSearch.trim()
+                    ? 'Try a different search or open a new tab.'
+                    : 'Start a fresh session with a single tap.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onCreateTab(tabFilter === 'private')}
+                className="h-11 px-5 rounded-full text-xs font-semibold text-[#0A0A0D] flex items-center gap-1.5 mobile-touch"
+                style={{ backgroundColor: 'var(--st-primary)' }}
+              >
+                <Plus className="w-4 h-4" />
+                <span>{tabFilter === 'private' ? 'Open Private Tab' : 'Open New Tab'}</span>
+              </button>
+            </div>
           )}
           {visibleTabs.map((tab) => {
             const tabInternal = isInternalUrl(tab.url);
@@ -119,12 +152,12 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                 style={{
                   backgroundColor: cardBg,
                   borderColor: cardBorder,
-                  boxShadow: tab.active ? '0 0 0 1px var(--st-primary), 0 10px 24px rgba(0,0,0,0.65)' : '0 8px 18px rgba(0,0,0,0.55)',
+                  boxShadow: tab.active ? '0 0 0 1px var(--st-primary)' : 'none',
                 }}
               >
                 {/* Card Header */}
                 <div
-                  className="flex items-center justify-between gap-2 px-3 py-2.5 border-b"
+                  className="flex items-center justify-between gap-2 pl-3 pr-1 py-1 border-b min-h-[44px]"
                   style={{
                     borderColor: tab.isPrivate ? 'var(--st-private-border)' : 'var(--st-border)',
                     backgroundColor: tab.isPrivate ? 'var(--st-private-container)' : 'var(--st-surface-card)',
@@ -136,7 +169,9 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                     ) : tabInternal ? (
                       <Shield className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--st-primary)' }} />
                     ) : (
-                      <SiteFavicon url={tab.url} favicon={tab.favicon} title={tab.title} size={14} />
+                      <span className="st-favicon-pill">
+                        <SiteFavicon url={tab.url} favicon={tab.favicon} title={tab.title} size={13} />
+                      </span>
                     )}
                     <span className="text-xs font-semibold truncate">
                       {tab.title || (tabInternal ? 'New Tab' : tabHost || 'Tab')}
@@ -147,9 +182,11 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                     onClick={(e) => {
                       e.stopPropagation();
                       onCloseTab(tab.id);
+                      setUndoVisible(true);
+                      window.setTimeout(() => setUndoVisible(false), 3200);
                     }}
                     aria-label="Close tab"
-                    className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-text)] shrink-0"
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-text)] shrink-0 mobile-touch"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -179,7 +216,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
 
                 {/* Stitch Tab Quick Actions */}
                 <div
-                  className="px-2 py-1 border-t flex items-center justify-around"
+                  className="px-1 py-0.5 border-t flex items-center justify-around"
                   style={{
                     borderColor: tab.isPrivate ? 'var(--st-private-border)' : 'var(--st-border)',
                     backgroundColor: tab.isPrivate ? 'var(--st-private-container)' : 'var(--st-surface-card)',
@@ -196,7 +233,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                       setCopiedId(tab.id);
                       window.setTimeout(() => setCopiedId((prev) => (prev === tab.id ? null : prev)), 1400);
                     }}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-primary)]"
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-primary)] mobile-touch"
                   >
                     {copiedId === tab.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link2 className="w-3.5 h-3.5" />}
                   </button>
@@ -213,7 +250,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
                         window.setTimeout(() => setCopiedId((prev) => (prev === tab.id ? null : prev)), 1400);
                       }
                     }}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-primary)]"
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--st-text-muted)] hover:text-[var(--st-primary)] mobile-touch"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                   </button>
@@ -224,18 +261,38 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
         </div>
       </div>
 
+      {/* Undo Close Snackbar */}
+      {undoVisible && (
+        <div className="shrink-0 px-4 pb-2 max-w-4xl mx-auto w-full flex justify-center">
+          <div className="st-card rounded-full px-4 py-2 flex items-center gap-3 text-xs border border-[var(--st-border)]">
+            <span className="text-[var(--st-text-muted)]">Tab closed</span>
+            <button
+              type="button"
+              onClick={() => {
+                setUndoVisible(false);
+                onRestoreClosed();
+              }}
+              className="font-semibold"
+              style={{ color: 'var(--st-primary)' }}
+            >
+              Undo
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Stitch Bottom Bar */}
       <footer
         className="shrink-0 border-t mobile-safe-bottom"
         style={{ backgroundColor: 'var(--st-surface)', borderColor: 'var(--st-border)' }}
       >
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5 max-w-4xl mx-auto w-full">
+        <div className="flex items-center justify-between gap-2 px-3 py-2 max-w-4xl mx-auto w-full">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => onCreateTab(tabFilter === 'private')}
             aria-label="New tab"
-            className="w-10 h-10 rounded-full st-card flex items-center justify-center mobile-touch"
+            className="w-11 h-11 rounded-full st-card flex items-center justify-center mobile-touch"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -244,7 +301,7 @@ export const MobileTabGrid: React.FC<MobileTabGridProps> = ({
               type="button"
               onClick={onCloseAllTabs}
               aria-label="Close all tabs"
-              className="w-10 h-10 rounded-full border flex items-center justify-center mobile-touch st-panic-btn"
+              className="w-11 h-11 rounded-full border flex items-center justify-center mobile-touch st-panic-btn"
               style={{
                 backgroundColor: 'var(--st-error-container)',
                 borderColor: 'rgba(239, 68, 68, 0.45)',

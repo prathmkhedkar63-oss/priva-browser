@@ -1,5 +1,5 @@
-import React from 'react';
-import { ChevronRight, Flame, Lock, Palette, Upload } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight, Flame, Lock, Palette, RefreshCw, Upload } from 'lucide-react';
 import type { DnsProviderId, PrivaSettings, SearchEngineId, ThemeMode } from '../../shared/types';
 import { SEARCH_ENGINES } from '../../shared/defaults';
 import { StitchHeader, StitchSwitch } from './StitchControls';
@@ -365,6 +365,28 @@ export function StitchSettingsView({
           </div>
         </section>
 
+        {/* Media & Hardware Controls */}
+        <section className="space-y-2">
+          <div className="text-xs font-semibold text-[var(--st-text-muted)] px-0.5">Media &amp; Hardware Controls</div>
+          <div className="st-card rounded-2xl divide-y divide-[var(--st-border)] overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+              <div className="min-w-0">
+                <div className="text-sm font-medium">Double-Click Volume Skip</div>
+                <div className="text-xs text-[var(--st-text-muted)]">
+                  Double-press Vol+ / Vol- for Next / Previous video or audio
+                </div>
+              </div>
+              <StitchSwitch
+                checked={settings.general.volumeDoubleClickSkip !== false}
+                onChange={(v) =>
+                  void onUpdateSettings({ general: { ...settings.general, volumeDoubleClickSkip: v } })
+                }
+                label="Double-Click Volume Skip"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* Backup & About */}
         <section className="space-y-2">
           <div className="text-xs font-semibold text-[var(--st-text-muted)] px-0.5">Browser &amp; About</div>
@@ -390,11 +412,57 @@ export function StitchSettingsView({
             </label>
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-sm font-medium">PRIVA Version</span>
-              <span className="text-xs st-mono text-[var(--st-text-muted)]">v2.0.0 · Local Only</span>
+              <span className="text-xs st-mono text-[var(--st-text-muted)]">v2.0.2 · Local Only</span>
             </div>
+            <UpdateCheckerRow onToast={onToast} />
           </div>
         </section>
       </main>
     </div>
+  );
+}
+
+function UpdateCheckerRow({ onToast }: { onToast: (msg: string) => void }) {
+  const [checking, setChecking] = useState(false);
+  const [status, setStatus] = useState<string>('Check GitHub Releases');
+
+  const checkUpdates = async () => {
+    setChecking(true);
+    try {
+      const res = await fetch('https://api.github.com/repos/prathmkhedkar63-oss/priva-browser/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) throw new Error('Release check failed');
+      const data = (await res.json()) as { tag_name?: string; html_url?: string };
+      const latest = data.tag_name || 'v2.0.2';
+      if (latest !== 'v2.0.2' && data.html_url) {
+        setStatus(`Update available: ${latest}`);
+        onToast(`New release ${latest} available`);
+        void window.priva.tabs.create({ url: data.html_url });
+      } else {
+        setStatus('Up to date (v2.0.2)');
+        onToast('PRIVA is up to date');
+      }
+    } catch {
+      setStatus('Check failed (offline)');
+      onToast('Could not check releases');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={checking}
+      onClick={() => void checkUpdates()}
+      className="w-full flex items-center justify-between px-4 py-3.5 text-left mobile-touch"
+    >
+      <div className="flex items-center gap-2.5">
+        <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} style={{ color: 'var(--st-primary)' }} />
+        <span className="text-sm font-medium">Check for Updates</span>
+      </div>
+      <span className="text-xs text-[var(--st-text-muted)]">{status}</span>
+    </button>
   );
 }

@@ -19,8 +19,10 @@ const YT_EARLY_HIDE_CSS = [
   'yt-mealbar-promo-renderer,ytd-mealbar-promo-renderer,',
   'tp-yt-paper-dialog:has(yt-mealbar-promo-renderer),ytm-mealbar-promo-renderer,',
   'ytm-ad-slot-renderer,ytm-rich-item-renderer:has(ytm-ad-slot-renderer),',
-  'ytm-promoted-sparkles-web-renderer,ytm-companion-ad-renderer,ytm-promoted-video-renderer',
+  'ytm-promoted-sparkles-web-renderer,ytm-companion-ad-renderer,ytm-promoted-video-renderer,',
+  'ytm-open-app-button,[aria-label="Open App"],a[href*="play.google.com/store/apps/details?id=com.google.android.youtube"]',
   '{display:none!important;visibility:hidden!important;height:0!important;pointer-events:none!important}',
+  'html,body{color-scheme:dark}',
   '.ytp-ad-module,.video-ads{opacity:0!important;pointer-events:none!important}',
   '.html5-video-player.ad-showing video,.html5-video-player.ad-interrupting video{opacity:0!important}',
 ].join('');

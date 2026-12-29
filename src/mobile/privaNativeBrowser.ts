@@ -163,6 +163,10 @@ export interface PrivaNativeBrowserPlugin {
     eventName: 'tiltVeil',
     listenerFunc: (data: { active: boolean }) => void
   ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'audioInterrupted',
+    listenerFunc: (data: { reason: string }) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 export const PrivaNativeBrowser = registerPlugin<PrivaNativeBrowserPlugin>('PrivaBrowser');

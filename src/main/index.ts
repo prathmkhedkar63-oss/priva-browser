@@ -2,7 +2,7 @@ import { IPC_CHANNELS } from '../shared/ipc';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, nativeTheme } from 'electron';
 import type {
   FilterListInfo,
   PermissionType,
@@ -210,6 +210,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    nativeTheme.themeSource = 'dark';
     db = new PrivaDatabase();
     const bookmarkService = new BookmarkService(db);
     const historyService = new HistoryService(db);
@@ -250,7 +251,7 @@ if (!gotLock) {
       autoHideMenuBar: isMobilePreview ? true : false,
       title: isMobilePreview ? 'PRIVA Mobile Browser' : 'PRIVA',
       backgroundColor: '#000000',
-      icon: path.join(__dirname, '../../assets/priva-logo.jpg'),
+      icon: path.join(__dirname, '../../assets/priva-icon.png'),
       show: false,
       webPreferences: {
         preload: path.join(__dirname, 'preload.js'),
@@ -363,6 +364,9 @@ if (!gotLock) {
     if (!restored) {
       await tabManager.create({ url: initialUrl, active: true });
     }
+    setTimeout(() => {
+      tabManager?.warmUpNormalSession();
+    }, 350);
   });
 
   app.on('before-quit', async (event) => {
